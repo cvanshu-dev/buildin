@@ -64,16 +64,12 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       if (isCreator && action !== "CANCEL") throw new Error("BRAND_ONLY");
       const allowed: Record<string, string[]> = {
         PAUSE: ["ACTIVE"], RESUME: ["ON_HOLD"], COMPLETE: ["ACTIVE"],
-        CANCEL: ["PENDING_START", "ACTIVE", "ON_HOLD"],
+        CANCEL: ["PENDING_START", "NEGOTIATING", "AWAITING_PAYMENT", "ACTIVE", "ON_HOLD"],
       };
       if (!allowed[action].includes(collab.status)) throw new Error("INVALID_TRANSITION");
 
       if (action === "COMPLETE") {
-        const [agreement, unfinishedDeliverables] = await Promise.all([
-          tx.collaborationAgreement.findUnique({ where: { collaborationId: id }, select: { status: true } }),
-          tx.deliverable.count({ where: { collaborationId: id, status: { not: "APPROVED" } } }),
-        ]);
-        if (agreement?.status !== "EXECUTED") throw new Error("AGREEMENT_REQUIRED");
+        const unfinishedDeliverables = await tx.deliverable.count({ where: { collaborationId: id, status: { not: "APPROVED" } } });
         if (unfinishedDeliverables > 0) throw new Error("WORK_REMAINS");
       }
 
@@ -99,7 +95,6 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         BRAND_ONLY: "Only the brand can perform this action.",
         INVALID_TRANSITION: "This collaboration status transition is not allowed.",
         STATUS_CONFLICT: "The collaboration status changed. Refresh and retry.",
-        AGREEMENT_REQUIRED: "The agreement must be fully accepted before completing the collaboration.",
         WORK_REMAINS: "Approve every deliverable before completing the collaboration.",
       };
       if (messages[error.message]) return NextResponse.json({ error: messages[error.message] }, { status: 409 });
