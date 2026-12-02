@@ -2,14 +2,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Bell, BriefcaseBusiness, LayoutDashboard, Mail, UserRound } from "lucide-react";
-
+import { Bell, BarChart3, BriefcaseBusiness, LayoutDashboard, Mail, UserRound } from "lucide-react";
 const links = [
   { href: "/dashboard/creator", label: "Home", icon: LayoutDashboard, exact: true },
   { href: "/dashboard/creator/collaborations", label: "Collaborations", icon: BriefcaseBusiness },
   { href: "/dashboard/creator/invitations", label: "Invitations", icon: Mail },
   { href: "/dashboard/creator/notifications", label: "Notifications", icon: Bell },
   { href: "/dashboard/creator/profile", label: "My profile", icon: UserRound },
+  { href: "/dashboard/creator/analytics", label: "Analytics", icon: BarChart3 },
 ];
 
 export function CreatorWorkspaceNav({ collapsed = false }: { collapsed?: boolean }) {
