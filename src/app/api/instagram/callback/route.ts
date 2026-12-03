@@ -75,7 +75,7 @@ export async function GET(request: Request) {
   const appSecret = process.env.INSTAGRAM_APP_SECRET;
   const redirectUri = process.env.INSTAGRAM_REDIRECT_URI;
 
-  if (!code || !appId || !appSecret || !redirectUri) {
+  if (!code || !appId || !appSecret || !redirectUri || !process.env.INSTAGRAM_TOKEN_ENCRYPTION_KEY) {
     return redirectToAnalytics(url.origin, "config");
   }
 
@@ -110,15 +110,18 @@ export async function GET(request: Request) {
       accessToken
     );
 
-    const instagramAccount = accounts.data?.find(
+    const eligibleAccounts = (accounts.data ?? []).filter(
       (account) => account.id && account.username
     );
 
-    if (!instagramAccount?.id || !instagramAccount.username) {
+    if (eligibleAccounts.length !== 1) {
       throw new Error(
-        "No Instagram account was granted to this login. Check the configuration's Instagram assets and permissions."
+        eligibleAccounts.length === 0
+          ? "No eligible Instagram professional account was granted. Check Meta configuration, assets, and permissions."
+          : "More than one Instagram account was granted. Configure the Meta login flow to grant exactly one account before connecting."
       );
     }
+    const instagramAccount = eligibleAccounts[0];
 
     const creator = await prisma.creatorProfile.findUnique({
       where: { userId: user.id },
@@ -128,6 +131,8 @@ export async function GET(request: Request) {
     if (!creator) {
       throw new Error("Creator profile not found");
     }
+
+    const encryptedAccessToken = encryptInstagramToken(accessToken);
 
     await prisma.socialAccount.upsert({
       where: {
@@ -144,7 +149,7 @@ export async function GET(request: Request) {
         followers: instagramAccount.followers_count ?? null,
         source: "INSTAGRAM_OAUTH",
         instagramUserId: instagramAccount.id,
-        instagramAccessToken: encryptInstagramToken(accessToken),
+        instagramAccessToken: encryptedAccessToken,
         // SUAT may not return expires_in; null means no expiry was provided.
         instagramTokenExpiresAt: token.expires_in
           ? new Date(Date.now() + token.expires_in * 1000)
