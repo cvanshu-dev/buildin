@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { getCurrentUser } from "@/lib/current-user";
 
-const CONFIG_ID = "1150408640912970";
+const CONFIG_ID = process.env.INSTAGRAM_CONFIG_ID;
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -18,9 +18,9 @@ export async function GET() {
   const appId = process.env.INSTAGRAM_APP_ID;
   const redirectUri = process.env.INSTAGRAM_REDIRECT_URI;
 
-  if (!appId || !redirectUri) {
+  if (!appId || !redirectUri || !CONFIG_ID) {
     return NextResponse.json(
-      { error: "Instagram OAuth is not configured." },
+      { error: "Instagram OAuth is not configured. Set INSTAGRAM_APP_ID, INSTAGRAM_REDIRECT_URI, and INSTAGRAM_CONFIG_ID." },
       { status: 503 }
     );
   }
