@@ -4,42 +4,172 @@ import { getCurrentUser } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
 import { encryptInstagramToken } from "@/lib/instagram-token";
 
-type TokenResponse = { access_token?: string; user_id?: number; expires_in?: number; error_message?: string };
-type ProfileResponse = { id?: string; username?: string; account_type?: string; media_count?: number; followers_count?: number };
 const apiVersion = process.env.INSTAGRAM_GRAPH_API_VERSION || "v22.0";
+
+type GraphError = {
+  error?: { message?: string; type?: string; code?: number };
+};
+
+type TokenResponse = GraphError & {
+  access_token?: string;
+  token_type?: string;
+  expires_in?: number;
+};
+
+type GraphUserResponse = GraphError & {
+  id?: string;
+};
+
+type InstagramAccountsResponse = GraphError & {
+  data?: Array<{
+    id?: string;
+    username?: string;
+    account_type?: string;
+    followers_count?: number;
+    media_count?: number;
+  }>;
+};
+
+async function graphGet<T>(path: string, accessToken: string): Promise<T> {
+  const endpoint = new URL(`https://graph.facebook.com/${apiVersion}/${path}`);
+  endpoint.searchParams.set("access_token", accessToken);
+
+  const response = await fetch(endpoint, { cache: "no-store" });
+  const payload = (await response.json()) as T & GraphError;
+
+  if (!response.ok || payload.error) {
+    throw new Error(payload.error?.message || `Meta Graph request failed (${response.status})`);
+  }
+
+  return payload;
+}
+
+function redirectToAnalytics(origin: string, error?: string) {
+  const target = new URL("/dashboard/creator/analytics", origin);
+  if (error) target.searchParams.set("instagram_error", error);
+  return NextResponse.redirect(target);
+}
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
+  const cookieStore = await cookies();
+  const expectedState = cookieStore.get("instagram_oauth_state")?.value;
+  cookieStore.delete("instagram_oauth_state");
+
   const user = await getCurrentUser();
-  const stateCookie = (await cookies()).get("instagram_oauth_state")?.value;
-  (await cookies()).delete("instagram_oauth_state");
-  if (!user || user.role !== "CREATOR") return NextResponse.redirect(new URL("/login", url.origin));
-  if (!stateCookie || url.searchParams.get("state") !== stateCookie) return NextResponse.redirect(new URL("/dashboard/creator/analytics?instagram_error=state", url.origin));
+
+  if (!user || user.role !== "CREATOR") {
+    return NextResponse.redirect(new URL("/sign-in", url.origin));
+  }
+
+  if (!expectedState || url.searchParams.get("state") !== expectedState) {
+    return redirectToAnalytics(url.origin, "state");
+  }
+
+  if (url.searchParams.has("error")) {
+    return redirectToAnalytics(url.origin, "cancelled");
+  }
+
   const code = url.searchParams.get("code");
-  if (!code || url.searchParams.has("error")) return NextResponse.redirect(new URL("/dashboard/creator/analytics?instagram_error=cancelled", url.origin));
-  const appId = process.env.INSTAGRAM_APP_ID, appSecret = process.env.INSTAGRAM_APP_SECRET, redirectUri = process.env.INSTAGRAM_REDIRECT_URI;
-  if (!appId || !appSecret || !redirectUri) return NextResponse.redirect(new URL("/dashboard/creator/analytics?instagram_error=config", url.origin));
+  const appId = process.env.INSTAGRAM_APP_ID;
+  const appSecret = process.env.INSTAGRAM_APP_SECRET;
+  const redirectUri = process.env.INSTAGRAM_REDIRECT_URI;
+
+  if (!code || !appId || !appSecret || !redirectUri) {
+    return redirectToAnalytics(url.origin, "config");
+  }
+
   try {
-    const body = new URLSearchParams({ client_id: appId, client_secret: appSecret, grant_type: "authorization_code", redirect_uri: redirectUri, code });
-    const tokenResponse = await fetch("https://api.instagram.com/oauth/access_token", { method: "POST", body });
-    const token = await tokenResponse.json() as TokenResponse;
-    if (!tokenResponse.ok || !token.access_token || !token.user_id) throw new Error(token.error_message || "Token exchange failed");
-    const longResponse = await fetch("https://graph.instagram.com/access_token?grant_type=ig_exchange&client_secret=" + encodeURIComponent(appSecret) + "&access_token=" + encodeURIComponent(token.access_token));
-    const longToken = await longResponse.json() as TokenResponse;
-    const accessToken = longResponse.ok && longToken.access_token ? longToken.access_token : token.access_token;
-    const expiresIn = longToken.expires_in ?? token.expires_in ?? 3600;
-    const profileResponse = await fetch(`https://graph.instagram.com/${apiVersion}/me?fields=id,username,account_type,media_count,followers_count&access_token=${encodeURIComponent(accessToken)}`);
-    const profile = await profileResponse.json() as ProfileResponse;
-    if (!profileResponse.ok || !profile.id || !profile.username) throw new Error("Could not read Instagram profile");
-    const creator = await prisma.creatorProfile.findUnique({ where: { userId: user.id }, select: { id: true } });
-    if (!creator) throw new Error("Creator profile not found");
-    await prisma.socialAccount.upsert({
-      where: { creatorProfileId_platform: { creatorProfileId: creator.id, platform: "INSTAGRAM" } },
-      create: { creatorProfileId: creator.id, platform: "INSTAGRAM", handle: profile.username, profileUrl: `https://www.instagram.com/${profile.username}/`, followers: profile.followers_count ?? null, source: "INSTAGRAM_OAUTH", instagramUserId: profile.id, instagramAccessToken: encryptInstagramToken(accessToken), instagramTokenExpiresAt: new Date(Date.now() + expiresIn * 1000) },
-      update: { handle: profile.username, profileUrl: `https://www.instagram.com/${profile.username}/`, followers: profile.followers_count ?? null, source: "INSTAGRAM_OAUTH", instagramUserId: profile.id, instagramAccessToken: encryptInstagramToken(accessToken), instagramTokenExpiresAt: new Date(Date.now() + expiresIn * 1000) },
+    // Facebook Login for Business authorization-code exchange.
+    const tokenUrl = new URL(`https://graph.facebook.com/${apiVersion}/oauth/access_token`);
+    tokenUrl.search = new URLSearchParams({
+      client_id: appId,
+      client_secret: appSecret,
+      redirect_uri: redirectUri,
+      code,
+    }).toString();
+
+    const tokenResponse = await fetch(tokenUrl, { cache: "no-store" });
+    const token = (await tokenResponse.json()) as TokenResponse;
+
+    if (!tokenResponse.ok || !token.access_token || token.error) {
+      throw new Error(token.error?.message || "Meta token exchange failed");
+    }
+
+    const accessToken = token.access_token;
+
+    // Identify the Meta user/system user associated with this token.
+    const metaUser = await graphGet<GraphUserResponse>("me?fields=id", accessToken);
+    if (!metaUser.id) {
+      throw new Error("Meta did not return a user ID");
+    }
+
+    // Find Instagram accounts the configuration granted to this token.
+    const accounts = await graphGet<InstagramAccountsResponse>(
+      `${metaUser.id}/assigned_instagram_accounts?fields=id,username,account_type,followers_count,media_count`,
+      accessToken
+    );
+
+    const instagramAccount = accounts.data?.find(
+      (account) => account.id && account.username
+    );
+
+    if (!instagramAccount?.id || !instagramAccount.username) {
+      throw new Error(
+        "No Instagram account was granted to this login. Check the configuration's Instagram assets and permissions."
+      );
+    }
+
+    const creator = await prisma.creatorProfile.findUnique({
+      where: { userId: user.id },
+      select: { id: true },
     });
-    return NextResponse.redirect(new URL("/dashboard/creator/analytics?instagram_connected=1", url.origin));
-  } catch {
-    return NextResponse.redirect(new URL("/dashboard/creator/analytics?instagram_error=connect", url.origin));
+
+    if (!creator) {
+      throw new Error("Creator profile not found");
+    }
+
+    await prisma.socialAccount.upsert({
+      where: {
+        creatorProfileId_platform: {
+          creatorProfileId: creator.id,
+          platform: "INSTAGRAM",
+        },
+      },
+      create: {
+        creatorProfileId: creator.id,
+        platform: "INSTAGRAM",
+        handle: instagramAccount.username,
+        profileUrl: `https://www.instagram.com/${instagramAccount.username}/`,
+        followers: instagramAccount.followers_count ?? null,
+        source: "INSTAGRAM_OAUTH",
+        instagramUserId: instagramAccount.id,
+        instagramAccessToken: encryptInstagramToken(accessToken),
+        // SUAT may not return expires_in; null means no expiry was provided.
+        instagramTokenExpiresAt: token.expires_in
+          ? new Date(Date.now() + token.expires_in * 1000)
+          : null,
+      },
+      update: {
+        handle: instagramAccount.username,
+        profileUrl: `https://www.instagram.com/${instagramAccount.username}/`,
+        followers: instagramAccount.followers_count ?? null,
+        source: "INSTAGRAM_OAUTH",
+        instagramUserId: instagramAccount.id,
+        instagramAccessToken: encryptInstagramToken(accessToken),
+        instagramTokenExpiresAt: token.expires_in
+          ? new Date(Date.now() + token.expires_in * 1000)
+          : null,
+      },
+    });
+
+    return redirectToAnalytics(url.origin, "connected");
+  } catch (error) {
+    // Do not log the authorization code, access token, or full request URL.
+    console.error(
+      "Instagram callback failed:",
+      error instanceof Error ? error.message : "Unknown error"
+    );
+    return redirectToAnalytics(url.origin, "connect");
   }
 }
