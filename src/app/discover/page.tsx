@@ -14,7 +14,7 @@ type Creator = {
   rating: number | null;
   reviewCount: number;
   portfolioItems: { id: string; title: string; mediaUrl: string }[];
-  socialAccounts: { platform: string; handle: string; followers: number | null }[];
+  socialAccounts: { platform: string; handle: string; followers: number | null; source?: string }[];
 };
 
 export default function DiscoverPage() {
@@ -67,7 +67,7 @@ export default function DiscoverPage() {
               <div className="mt-3 flex flex-wrap gap-2">
                 {creator.categories.map((item) => <span key={item} className="rounded-full bg-white/10 px-3 py-1 text-xs">{item}</span>)}
               </div>
-              <p className="mt-4 text-xs text-slate-600">{creator.socialAccounts.map((social) => social.platform + " · " + (social.followers ?? "—")).join(" / ")}</p>
+              <div className="mt-4 space-y-1 text-xs text-slate-600">{creator.socialAccounts.map((social) => <p key={social.platform}>{social.platform} · {social.followers == null ? "Followers n/a" : social.followers.toLocaleString("en-IN") + " followers"}{social.platform === "INSTAGRAM" && social.source === "INSTAGRAM_OAUTH" ? " · Connected" : ""}</p>)}</div>
               <Link className="mt-5 inline-block text-sm text-blue-700" href={"/creators/" + creator.id}>View public profile →</Link>
             </article>
           ))}

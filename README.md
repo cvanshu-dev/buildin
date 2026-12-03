@@ -17,9 +17,10 @@ Public account types are **BRAND** and **CREATOR**. Modelling, UGC and other dis
 3. Copy environment template: `cp .env.example .env`.
 4. Configure `DATABASE_URL`, `DIRECT_URL` (the direct, non-pooled PostgreSQL URL for Prisma migrations), `BETTER_AUTH_URL` and a strong `BETTER_AUTH_SECRET`.
 5. Configure Resend using `RESEND_API_KEY`, `RESEND_FROM_EMAIL` and `CONTACT_EMAIL`.
-6. Run `npx prisma generate`.
-7. Apply migrations: `npx prisma migrate dev`.
-8. Start: `npm run dev`.
+6. To enable creator Instagram analytics, configure `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, `INSTAGRAM_REDIRECT_URI` and a strong `INSTAGRAM_TOKEN_ENCRYPTION_KEY` in `.env`, then configure the same redirect URL and Instagram Login permissions in Meta for Developers.
+7. Run `npx prisma generate`.
+8. Apply migrations: `npx prisma migrate dev`.
+9. Start: `npm run dev`.
 
 ## Useful commands
 - `npm run dev` — development server
@@ -94,7 +95,7 @@ The presence of a database model or API route does not by itself prove that ever
 - Complete manual creator/brand verification and reviewer workflows.
 - Add evidence upload and review where needed, with clear status and audit history.
 - Add reporting, blocking, account suspension and appeal workflows.
-- Keep Instagram username entry as a simple social-profile field. Instagram analytics, Apify, scraping and Meta OAuth are deferred and excluded from this release.
+- Creator Instagram Login and official Meta account/post insights are available when the Meta app and permissions are configured. Unsupported account/post metrics are shown as unavailable; no scraping is used.
 
 ### Phase 10 — Notifications and operations
 - Verify in-app and email notifications for every key campaign, application, collaboration, agreement and deliverable event.
@@ -118,7 +119,9 @@ The presence of a database model or API route does not by itself prove that ever
 - Transaction ledger, admin finance dashboard and payment webhooks.
 - Razorpay integration and production payment testing.
 
-### Deferred optional integration — Instagram analytics
-- Reassess only after obtaining a compliant, documented data-access route and legal review.
-- No Apify token, scraper, Instagram OAuth connection or analytics UI is part of the current release.
+### Instagram creator analytics
+- Creators can connect an Instagram Business or Creator account using Instagram Login and review account and recent-post insights from Meta.
+- Long-lived access tokens are encrypted at rest and refreshed before expiry. Creators can disconnect and remove the saved token.
+- Brands can see whether an Instagram account is connected and its latest synced follower count on public creator discovery/profile surfaces.
+- Meta app setup, permission review, account eligibility and production redirect URLs are required for live external accounts. Instagram does not provide every metric for every account or post; the dashboard must preserve unavailable states rather than invent values.
 

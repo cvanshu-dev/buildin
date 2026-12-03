@@ -55,7 +55,7 @@ export async function GET(request: Request) {
           select: { id: true, title: true, mediaUrl: true, mediaType: true },
         },
         socialAccounts: {
-          select: { platform: true, handle: true, followers: true },
+          select: { platform: true, handle: true, followers: true, source: true },
         },
       },
     }),

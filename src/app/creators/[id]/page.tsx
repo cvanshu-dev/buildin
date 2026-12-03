@@ -39,6 +39,7 @@ export default async function PublicCreatorProfilePage({
           handle: true,
           profileUrl: true,
           followers: true,
+          source: true,
         },
       },
     },
@@ -138,7 +139,10 @@ export default async function PublicCreatorProfilePage({
                 <a key={account.id} href={account.profileUrl} target="_blank" rel="noreferrer" className="rounded-xl border border-slate-200 px-4 py-3 text-sm hover:border-lime-300/50">
                   {account.platform} · {account.handle}
                   {typeof account.followers === "number" && (
-                    <span className="ml-2 text-slate-600">{account.followers.toLocaleString()} followers</span>
+                    <span className="ml-2 text-slate-600">
+                      {account.followers.toLocaleString()} followers
+                      {account.source === "INSTAGRAM_OAUTH" && account.platform === "INSTAGRAM" ? " · Connected to Instagram" : ""}
+                    </span>
                   )}
                 </a>
               ))}
