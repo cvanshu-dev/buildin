@@ -81,7 +81,7 @@ export function ProfileWorkspace({
   const [portfolioMediaType, setPortfolioMediaType] = useState<"IMAGE" | "VIDEO">("IMAGE");
   const [portfolioPublicId, setPortfolioPublicId] = useState("");
   const [portfolioResourceType, setPortfolioResourceType] = useState<"image" | "video" | "raw" | "">("");
-  const [platform, setPlatform] = useState("INSTAGRAM");
+  const [platform, setPlatform] = useState("YOUTUBE");
   const [creatorSection, setCreatorSection] = useState<"profile" | "portfolio" | "social" | "verification">("profile");
   const [handle, setHandle] = useState("");
 
@@ -460,6 +460,7 @@ export function ProfileWorkspace({
 
             <p className="mt-1 text-xs text-slate-600">Upload images or videos directly to your portfolio, or paste a hosted media URL.</p>
 
+            <a href="/dashboard/creator/analytics" className="mt-2 inline-block text-sm font-medium text-blue-700 underline">Connect Instagram and view analytics</a>
             <div className="mt-4 grid gap-3 md:grid-cols-2">
               <input
                 className="rounded-xl bg-slate-50 p-3"
@@ -496,7 +497,7 @@ export function ProfileWorkspace({
           </section>}
 
           {creatorSection === "social" && <section className={panel}>
-            <h2 className="font-semibold">Social accounts</h2><p className="mt-1 text-xs text-slate-600">Enter your public Instagram username only. You do not need to connect Instagram or share your password.</p>
+            <h2 className="font-semibold">Social accounts</h2><p className="mt-1 text-xs text-slate-600">Add public social handles here. To connect Instagram for verified insights, use the Instagram analytics page; never enter your Instagram password.</p>
 
             <div className="mt-4 grid gap-3 md:grid-cols-2">
               <select
@@ -507,7 +508,6 @@ export function ProfileWorkspace({
                 }
               >
                 {[
-                  "INSTAGRAM",
                   "YOUTUBE",
                   "TIKTOK",
                   "FACEBOOK",
