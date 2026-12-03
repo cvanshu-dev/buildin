@@ -12,7 +12,7 @@ const updateSchema=z.object({
  budgetMin:z.number().int().min(0).nullable().optional(),budgetMax:z.number().int().min(0).nullable().optional(),
  slots:z.number().int().min(1).max(100).optional(),applicationDeadline:z.string().datetime().nullable().optional(),
  startDate:z.string().datetime().nullable().optional(),endDate:z.string().datetime().nullable().optional(),
- managementMode:z.enum(["SELF_SERVICE","MANAGED"]).optional(),status:z.enum(["DRAFT","PUBLISHED","PAUSED","CLOSED"]).optional()
+status:z.enum(["DRAFT","PUBLISHED","PAUSED","CLOSED"]).optional()
 }).refine(v=>Object.keys(v).length>0,"Provide at least one field to update.");
 const transitions:Record<string,string[]>={DRAFT:["PUBLISHED"],PUBLISHED:["PAUSED","CLOSED"],PAUSED:["PUBLISHED","CLOSED"],CLOSED:[]};
 export async function PATCH(request:Request,context:{params:Promise<{id:string}>}){
