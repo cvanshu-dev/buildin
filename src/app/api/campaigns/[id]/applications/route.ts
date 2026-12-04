@@ -38,27 +38,25 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
   const { id } = await context.params;
   const parsed = applySchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid application." }, { status: 400 });
-  }
+  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid application." }, { status: 400 });
 
   const [profile, campaign] = await Promise.all([
-    prisma.creatorProfile.findUnique({ where: { userId: user.id }, select: { id: true, isPublic: true } }),
+    prisma.creatorProfile.findUnique({ where: { userId: user.id }, select: { id: true, isPublic: true, socialAccounts: { select: { platform: true, followers: true } } } }),
     prisma.campaign.findFirst({
       where: {
         id, status: "PUBLISHED",
         OR: [{ applicationDeadline: null }, { applicationDeadline: { gte: new Date() } }],
       },
-      select: { id: true },
+      select: { id: true, instagramMinFollowers: true, youtubeMinFollowers: true },
     }),
   ]);
 
-  if (!profile?.isPublic) {
-    return NextResponse.json({ error: "Publish your creator profile before applying." }, { status: 403 });
-  }
-  if (!campaign) {
-    return NextResponse.json({ error: "Campaign is not accepting applications." }, { status: 404 });
-  }
+  if (!profile?.isPublic) return NextResponse.json({ error: "Publish your creator profile before applying." }, { status: 403 });
+  if (!campaign) return NextResponse.json({ error: "Campaign is not accepting applications." }, { status: 404 });
+
+  const instagram = campaign.instagramMinFollowers == null || !!profile.socialAccounts.find(a => a.platform === "INSTAGRAM" && (a.followers ?? 0) >= campaign.instagramMinFollowers);
+  const youtube = campaign.youtubeMinFollowers == null || !!profile.socialAccounts.find(a => a.platform === "YOUTUBE" && (a.followers ?? 0) >= campaign.youtubeMinFollowers);
+  if (!instagram || !youtube) return NextResponse.json({ error: "Your connected audience size does not meet this campaign’s minimum follower requirement." }, { status: 403 });
 
   try {
     const application = await prisma.campaignApplication.create({
