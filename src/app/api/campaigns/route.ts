@@ -46,6 +46,12 @@ export async function POST(request:Request){
  const d=parsed.data;
  const { coverImagePublicId, ...campaignData } = d;
  if (campaignData.subjectUrl === "") campaignData.subjectUrl = null;
+ if (campaignData.campaignType === "CONTENT_CREATION") {
+  campaignData.subjectName = null;
+  campaignData.subjectUrl = null;
+  campaignData.subjectDescription = null;
+  campaignData.subjectValue = null;
+ }
  let media = null;
  if (campaignData.coverImageUrl || coverImagePublicId) {
   if (!campaignData.coverImageUrl || !coverImagePublicId) return NextResponse.json({error:"A verified campaign cover upload is required."},{status:400});
