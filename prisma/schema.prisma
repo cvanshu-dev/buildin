@@ -197,6 +197,11 @@ model Campaign {
   brandId        String
   title          String
   brief          String
+  campaignType   String   @default("PRODUCT")
+  subjectName    String?
+  subjectUrl     String?
+  subjectDescription String?
+  subjectValue   Int?
   coverImageUrl  String?
   objectives     String[]
   categories     String[]
