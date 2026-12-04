@@ -8,7 +8,7 @@ const updateSchema=z.object({
  title:z.string().trim().min(4).max(120).optional(),brief:z.string().trim().min(30).max(5000).optional(),
  campaignType:z.enum(["PRODUCT","SERVICE","BUSINESS","EVENT","CONTENT_CREATION","OTHER"]).optional(),
  subjectName:z.string().trim().max(160).nullable().optional(),
- subjectUrl:z.string().trim().url().max(2048).nullable().optional().or(z.literal("")),
+ subjectUrl:z.union([z.string().trim().url().max(2048),z.literal("")]).nullable().optional(),
  subjectDescription:z.string().trim().max(2000).nullable().optional(),
  subjectValue:z.number().int().min(0).nullable().optional(),
  coverImageUrl:z.string().url().max(2048).nullable().optional(),
