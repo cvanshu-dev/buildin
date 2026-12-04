@@ -21,7 +21,8 @@ const schema = z.object({
  applicationDeadline:z.string().datetime().optional().nullable(),startDate:z.string().datetime().optional().nullable(),endDate:z.string().datetime().optional().nullable(),
  status:z.enum(["DRAFT","PUBLISHED"]).default("DRAFT"),
 }).refine(v=>v.budgetMin==null||v.budgetMax==null||v.budgetMax>=v.budgetMin,"Maximum budget must be greater than minimum.")
-.refine(v=>!v.startDate||!v.endDate||new Date(v.endDate)>=new Date(v.startDate),"Campaign end date must be after its start date.");
+.refine(v=>!v.startDate||!v.endDate||new Date(v.endDate)>=new Date(v.startDate),"Campaign end date must be after its start date.")
+.refine(v=>v.campaignType==="CONTENT_CREATION"||Boolean(v.subjectName?.trim()),"Add the product, service, business or event name.");
 
 export async function GET(){
  const user=await getCurrentUser();if(!user)return NextResponse.json({error:"Unauthorized"},{status:401});
@@ -44,6 +45,7 @@ export async function POST(request:Request){
  if(!owner)return NextResponse.json({error:"Only the brand owner can create campaigns."},{status:403});
  const d=parsed.data;
  const { coverImagePublicId, ...campaignData } = d;
+ if (campaignData.subjectUrl === "") campaignData.subjectUrl = null;
  let media = null;
  if (campaignData.coverImageUrl || coverImagePublicId) {
   if (!campaignData.coverImageUrl || !coverImagePublicId) return NextResponse.json({error:"A verified campaign cover upload is required."},{status:400});
