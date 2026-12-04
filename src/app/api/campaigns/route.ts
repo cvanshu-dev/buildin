@@ -5,6 +5,11 @@ import { prisma } from "@/lib/prisma";
 
 const schema = z.object({
  title:z.string().trim().min(4).max(120), brief:z.string().trim().min(30).max(5000),
+ campaignType:z.enum(["PRODUCT","SERVICE","BUSINESS","EVENT","CONTENT_CREATION","OTHER"]).default("PRODUCT"),
+ subjectName:z.string().trim().max(160).optional().nullable(),
+ subjectUrl:z.string().trim().url().max(2048).optional().nullable().or(z.literal("")),
+ subjectDescription:z.string().trim().max(2000).optional().nullable(),
+ subjectValue:z.number().int().min(0).optional().nullable(),
  coverImageUrl:z.string().url().max(2048).nullable().optional(),
  coverImagePublicId:z.string().min(1).max(240).nullable().optional(),
  objectives:z.array(z.string().trim().min(2).max(100)).max(10).default([]),
