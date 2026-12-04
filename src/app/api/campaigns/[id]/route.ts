@@ -27,7 +27,9 @@ export async function PATCH(request:Request,context:{params:Promise<{id:string}>
  if(!parsed.success)return NextResponse.json({error:parsed.error.issues[0]?.message??"Invalid update."},{status:400});
  const campaign=await prisma.campaign.findFirst({where:{id,brand:{members:{some:{userId:user.id,title:"Owner"}}}}});
  if(!campaign)return NextResponse.json({error:"Campaign not found."},{status:404});
- const d=parsed.data,nextMin=d.budgetMin!==undefined?d.budgetMin:campaign.budgetMin,nextMax=d.budgetMax!==undefined?d.budgetMax:campaign.budgetMax;
+ const d=parsed.data;
+ if (d.subjectUrl === "") d.subjectUrl = null;
+ const nextMin=d.budgetMin!==undefined?d.budgetMin:campaign.budgetMin,nextMax=d.budgetMax!==undefined?d.budgetMax:campaign.budgetMax;
  if(nextMin!=null&&nextMax!=null&&nextMax<nextMin)return NextResponse.json({error:"Maximum budget must be greater than minimum."},{status:400});
  const start=d.startDate!==undefined?(d.startDate?new Date(d.startDate):null):campaign.startDate;
  const end=d.endDate!==undefined?(d.endDate?new Date(d.endDate):null):campaign.endDate;
