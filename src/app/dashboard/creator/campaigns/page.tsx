@@ -5,7 +5,7 @@ import { CreatorWorkspaceNav } from "@/components/creator-workspace-nav";
 import { useEffect, useMemo, useState } from "react";
 
 type Campaign = {
-  id: string; title: string; brief: string; categories: string[]; platforms: string[];
+  id: string; title: string; brief: string | null; productType: string | null; productName: string | null; productDescription: string | null; productUrl: string | null; productValue: number | null; creatorTypes: string[]; instagramMinFollowers: number | null; youtubeMinFollowers: number | null; categories: string[]; platforms: string[];
   location: string | null; budgetMin: number | null; budgetMax: number | null;
   applicationDeadline: string | null; startDate: string | null; endDate: string | null;
   brand: { name: string; industry: string | null; city: string | null; state?: string | null };
@@ -47,7 +47,7 @@ export default function CreatorCampaigns() {
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
     return items.filter((item) => {
-      const matchesTerm = !term || [item.title, item.brief, item.brand.name, item.brand.industry || "", item.location || ""].join(" ").toLowerCase().includes(term);
+      const matchesTerm = !term || [item.title, item.productName || "", item.productDescription || "", item.brief || "", item.brand.name, item.brand.industry || "", item.location || ""].join(" ").toLowerCase().includes(term);
       return matchesTerm && (category === "ALL" || item.categories.includes(category));
     });
   }, [items, query, category]);
@@ -81,7 +81,7 @@ export default function CreatorCampaigns() {
         <p className="text-sm text-slate-600">{filtered.length} campaigns</p>
       </div>
       <div className="mt-6 grid gap-3 md:grid-cols-[1fr_240px]">
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search campaign, brand, brief or location" className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm" />
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search campaign, product, brand or location" className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm" />
         <select value={category} onChange={(e) => setCategory(e.target.value)} className="rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-900"><option value="ALL">All categories</option>{categories.map((item) => <option key={item} value={item}>{item}</option>)}</select>
       </div>
       {(error || notice) && <p role="status" className={`mt-4 rounded-xl border p-3 text-sm ${error ? "border-red-200 bg-red-50 text-red-700" : "border-emerald-200 bg-emerald-50 text-emerald-700"}`}>{error || notice}</p>}
@@ -91,9 +91,9 @@ export default function CreatorCampaigns() {
             const status = applied.get(campaign.id);
             return <article key={campaign.id} className="rounded-2xl border border-slate-200 bg-white/[.025] p-5">
               <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs text-blue-700">{campaign.brand.name}{campaign.brand.industry ? " · " + campaign.brand.industry : ""}</p><h2 className="mt-2 text-xl font-semibold">{campaign.title}</h2></div>{status && <span className="rounded-full border border-slate-200 px-3 py-1 text-xs text-slate-700">{status.replaceAll("_", " ")}</span>}</div>
-              <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-700">{campaign.brief}</p>
+              <div className="mt-3"><p className="text-sm font-medium">{campaign.productType==="SERVICE"?"Service":"Product"} · {campaign.productName||"Campaign opportunity"}</p>{(campaign.productDescription||campaign.brief)&&<p className="mt-1 whitespace-pre-line text-sm leading-6 text-slate-600">{campaign.productDescription||campaign.brief}</p>}{campaign.productUrl&&<a href={campaign.productUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-medium text-blue-700 underline">View product / service ↗</a>}</div>
               <div className="mt-4 flex flex-wrap gap-2">{campaign.categories.map((item) => <span key={item} className="rounded-full bg-slate-50 px-3 py-1 text-xs text-slate-700">{item}</span>)}</div>
-              <div className="mt-4 grid grid-cols-2 gap-3 text-sm"><div><p className="text-xs text-slate-500">Budget range</p><p className="mt-1">{money(campaign.budgetMin)} – {money(campaign.budgetMax)}</p></div><div><p className="text-xs text-slate-500">Platforms</p><p className="mt-1">{campaign.platforms.length ? campaign.platforms.join(", ") : "Flexible"}</p></div><div><p className="text-xs text-slate-500">Location</p><p className="mt-1">{campaign.location || [campaign.brand.city, campaign.brand.state].filter(Boolean).join(", ") || "Remote"}</p></div><div><p className="text-xs text-slate-500">Deadline</p><p className="mt-1">{campaign.applicationDeadline ? new Date(campaign.applicationDeadline).toLocaleDateString("en-IN") : "Not specified"}</p></div></div>
+              <div className="mt-3 flex flex-wrap gap-2">{campaign.creatorTypes.map((type)=><span key={type} className="rounded-full bg-slate-50 px-2.5 py-1 text-xs text-slate-600">{type.replaceAll("_"," ")}</span>)}</div>{(campaign.instagramMinFollowers!=null||campaign.youtubeMinFollowers!=null)&&<p className="mt-2 text-xs text-slate-500">Minimum audience: {[campaign.instagramMinFollowers!=null?"Instagram "+campaign.instagramMinFollowers.toLocaleString("en-IN"):"",campaign.youtubeMinFollowers!=null?"YouTube "+campaign.youtubeMinFollowers.toLocaleString("en-IN"):""].filter(Boolean).join(" · ")}</p>}<div className="mt-4 grid grid-cols-2 gap-3 text-sm"><div><p className="text-xs text-slate-500">Budget range</p><p className="mt-1">{money(campaign.budgetMin)} – {money(campaign.budgetMax)}</p></div><div><p className="text-xs text-slate-500">Platforms</p><p className="mt-1">{campaign.platforms.length ? campaign.platforms.join(", ") : "Flexible"}</p></div><div><p className="text-xs text-slate-500">Location</p><p className="mt-1">{campaign.location || [campaign.brand.city, campaign.brand.state].filter(Boolean).join(", ") || "Remote"}</p></div><div><p className="text-xs text-slate-500">Deadline</p><p className="mt-1">{campaign.applicationDeadline ? new Date(campaign.applicationDeadline).toLocaleDateString("en-IN") : "Not specified"}</p></div></div>
               {!status ? <div className="mt-5 border-t border-slate-200 pt-4"><label className="block text-xs text-slate-600">Your pitch (minimum 20 characters)<textarea rows={3} maxLength={2000} value={pitches[campaign.id] || ""} onChange={(e) => setPitches((current) => ({ ...current, [campaign.id]: e.target.value }))} placeholder="Explain why you fit this campaign and what you can deliver…" className="mt-2 w-full rounded-xl bg-slate-50 p-3 text-sm text-slate-900" /></label><label className="mt-3 block text-xs text-slate-600">Your proposed rate in INR (optional)<input type="number" min="0" step="1" value={rates[campaign.id] || ""} onChange={(e) => setRates((current) => ({ ...current, [campaign.id]: e.target.value }))} placeholder="e.g. 5000" className="mt-2 w-full rounded-xl bg-slate-50 p-3 text-sm text-slate-900" /></label><button disabled={busy === campaign.id} onClick={() => void apply(campaign.id)} className="mt-4 rounded-full bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busy === campaign.id ? "Submitting…" : "Submit application"}</button></div> : <p className="mt-5 border-t border-slate-200 pt-4 text-sm text-slate-600">You have already applied. Track the decision from your creator dashboard.</p>}
             </article>;
           })}
