@@ -29,6 +29,9 @@ export async function PATCH(request:Request,context:{params:Promise<{id:string}>
  if(!campaign)return NextResponse.json({error:"Campaign not found."},{status:404});
  const d=parsed.data;
  if (d.subjectUrl === "") d.subjectUrl = null;
+ const nextCampaignType=d.campaignType??campaign.campaignType;
+ const nextSubjectName=d.subjectName!==undefined?d.subjectName:campaign.subjectName;
+ if(nextCampaignType!=="CONTENT_CREATION"&&!nextSubjectName?.trim())return NextResponse.json({error:"Add the product, service, business or event name."},{status:400});
  const nextMin=d.budgetMin!==undefined?d.budgetMin:campaign.budgetMin,nextMax=d.budgetMax!==undefined?d.budgetMax:campaign.budgetMax;
  if(nextMin!=null&&nextMax!=null&&nextMax<nextMin)return NextResponse.json({error:"Maximum budget must be greater than minimum."},{status:400});
  const start=d.startDate!==undefined?(d.startDate?new Date(d.startDate):null):campaign.startDate;
