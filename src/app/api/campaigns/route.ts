@@ -14,7 +14,6 @@ const schema = z.object({
  budgetMin:z.number().int().min(0).optional().nullable(),budgetMax:z.number().int().min(0).optional().nullable(),
  slots:z.number().int().min(1).max(100).default(1),
  applicationDeadline:z.string().datetime().optional().nullable(),startDate:z.string().datetime().optional().nullable(),endDate:z.string().datetime().optional().nullable(),
- managementMode:z.enum(["SELF_SERVICE","MANAGED"]).default("SELF_SERVICE"),
  status:z.enum(["DRAFT","PUBLISHED"]).default("DRAFT"),
 }).refine(v=>v.budgetMin==null||v.budgetMax==null||v.budgetMax>=v.budgetMin,"Maximum budget must be greater than minimum.")
 .refine(v=>!v.startDate||!v.endDate||new Date(v.endDate)>=new Date(v.startDate),"Campaign end date must be after its start date.");
@@ -49,7 +48,7 @@ export async function POST(request:Request){
   if (!media) return NextResponse.json({error:"Campaign cover upload is not verified, already attached, or not owned by this account."},{status:403});
  }
  const campaign = await prisma.$transaction(async (tx) => {
-  const created = await tx.campaign.create({data:{...campaignData,brandId:owner.brandId,applicationDeadline:d.applicationDeadline?new Date(d.applicationDeadline):null,startDate:d.startDate?new Date(d.startDate):null,endDate:d.endDate?new Date(d.endDate):null}});
+  const created = await tx.campaign.create({data:{...campaignData,managementMode:"SELF_SERVICE",brandId:owner.brandId,applicationDeadline:d.applicationDeadline?new Date(d.applicationDeadline):null,startDate:d.startDate?new Date(d.startDate):null,endDate:d.endDate?new Date(d.endDate):null}});
   if (media) {
    const linked = await tx.mediaAsset.updateMany({where:{id:media.id,ownerUserId:user.id,context:"campaign-cover",linkedAt:null},data:{linkedAt:new Date()}});
    if (linked.count !== 1) throw new Error("MEDIA_ALREADY_LINKED");
