@@ -213,6 +213,19 @@ model Campaign {
   endDate        DateTime?
   status         String   @default("DRAFT")
   managementMode String   @default("SELF_SERVICE")
+  promotionType  String?
+  promotionTarget String?
+  promotionName  String?
+  campaignLocationType String?
+  creatorCategories String[] @default([])
+  creatorType    String?
+  audienceLocation String?
+  contentFormats Json     @default("[]")
+  deliverableQuantities Json @default("{}")
+  compensationType String?
+  productValue   Int?
+  productDeliveryRequired Boolean?
+  totalBudget    Int?
   assignedManagerId String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt

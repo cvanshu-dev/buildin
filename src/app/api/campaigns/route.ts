@@ -9,23 +9,63 @@ const schema = z.object({
  coverImagePublicId:z.string().min(1).max(240).nullable().optional(),
  objectives:z.array(z.string().trim().min(2).max(100)).max(10).default([]),
  categories:z.array(z.string().trim().min(1).max(50)).min(1).max(12),
- platforms:z.array(z.string().trim().min(1).max(30)).max(8).default([]),
+ platforms:z.array(z.enum(["INSTAGRAM","YOUTUBE"])).min(1).max(2),
  deliverables:z.array(z.string().trim().min(2).max(300)).max(20).default([]),
+ contentFormats:z.array(z.string().trim().min(1).max(80)).max(10).default([]),
+ deliverableQuantities:z.record(z.string().trim().min(1).max(80),z.number().int().min(1).max(100)).default({}),
  minimumFollowers:z.record(z.string().trim().min(1).max(30),z.number().int().min(0).max(100000000)).default({}),
+ creatorCategories:z.array(z.string().trim().min(1).max(50)).max(12).default([]),
+ promotionType:z.enum(["PRODUCT_PROMOTION","SERVICE_PROMOTION","BUSINESS_PROMOTION","EVENT_PROMOTION","BRAND_AWARENESS"]).optional(),
+ promotionTarget:z.enum(["PRODUCT","SERVICE","BUSINESS_STORE","EVENT","APP_WEBSITE"]).optional(),
+ promotionName:z.string().trim().min(2).max(120).optional(),
+ campaignLocationType:z.enum(["ONLINE","SPECIFIC_CITY","MULTIPLE_CITIES","PAN_INDIA"]).optional(),
+ creatorType:z.enum(["UGC","INFLUENCER","BOTH"]).optional(),
+ audienceLocation:z.string().trim().max(100).optional(),
+ compensationType:z.enum(["PAID","EXCHANGE","PAID_AND_EXCHANGE"]).optional(),
+ productValue:z.number().int().min(0).max(100000000).optional().nullable(),
+ productDeliveryRequired:z.boolean().optional().nullable(),
+ totalBudget:z.number().int().min(1).max(1000000000).optional(),
  location:z.string().trim().max(100).optional().nullable(),
  budgetMin:z.number().int().min(0).optional().nullable(),budgetMax:z.number().int().min(0).optional().nullable(),
  slots:z.number().int().min(1).max(100).default(1),
  applicationDeadline:z.string().datetime().optional().nullable(),startDate:z.string().datetime().optional().nullable(),endDate:z.string().datetime().optional().nullable(),
- managementMode:z.enum(["SELF_SERVICE","MANAGED"]).default("SELF_SERVICE"),
+ managementMode:z.literal("SELF_SERVICE").default("SELF_SERVICE"),
  status:z.enum(["DRAFT","PUBLISHED"]).default("DRAFT"),
 }).refine(v=>v.budgetMin==null||v.budgetMax==null||v.budgetMax>=v.budgetMin,"Maximum budget must be greater than minimum.")
-.refine(v=>!v.startDate||!v.endDate||new Date(v.endDate)>=new Date(v.startDate),"Campaign end date must be after its start date.");
+.refine(v=>!v.startDate||!v.endDate||new Date(v.endDate)>=new Date(v.startDate),"Campaign end date must be after its start date.")
+.refine(v=>v.status!=="PUBLISHED"||(Boolean(v.promotionType&&v.promotionTarget&&v.promotionName&&v.creatorType&&v.compensationType&&v.totalBudget)&&v.applicationDeadline!=null&&v.startDate!=null&&v.endDate!=null&&v.deliverables.length>0&&v.contentFormats.length>0&&v.creatorCategories.length>0),"Complete the campaign requirements, budget, deliverables and timeline before publishing.")
+.refine(v=>v.status!=="PUBLISHED"||!v.applicationDeadline||new Date(v.applicationDeadline)>new Date(),"Application deadline must be in the future.")
+.refine(v=>v.status!=="PUBLISHED"||!["EXCHANGE","PAID_AND_EXCHANGE"].includes(v.compensationType??"")||v.productValue!=null,"Enter the product or service value for exchange campaigns.")
+.refine(v=>v.budgetMin==null||v.totalBudget==null||v.budgetMin<=v.totalBudget,"Minimum creator payout cannot exceed the total campaign budget.")
+.refine(v=>v.budgetMax==null||v.totalBudget==null||v.budgetMax<=v.totalBudget,"Maximum creator payout cannot exceed the total campaign budget.")
+.refine(v=>!v.applicationDeadline||!v.startDate||new Date(v.applicationDeadline)<=new Date(v.startDate),"Application deadline must be on or before the campaign start date.")
+.refine(v=>v.deliverables.every(item=>Object.hasOwn(v.deliverableQuantities,item)),"Add a quantity for each selected deliverable.")
+.refine(v=>v.platforms.every(platform=>Object.hasOwn(v.minimumFollowers,platform)),"Set the minimum follower tier for every selected platform.")
+.refine(v=>v.contentFormats.every(item=>(v.platforms.includes("INSTAGRAM")&&["Reel","Story","Feed post","Carousel"].includes(item))||(v.platforms.includes("YOUTUBE")&&["YouTube Short","Dedicated video","Integrated video"].includes(item))),"Choose content formats that match the selected platform.")
+.refine(v=>v.deliverables.every(item=>(v.platforms.includes("INSTAGRAM")&&["Reel","Story","Feed post","Carousel"].includes(item))||(v.platforms.includes("YOUTUBE")&&["YouTube Short","Dedicated video","Integrated video"].includes(item))),"Choose deliverables that match the selected platform.");
 
 export async function GET(){
  const user=await getCurrentUser();if(!user)return NextResponse.json({error:"Unauthorized"},{status:401});
  if(user.role==="CREATOR"){
-  const campaigns=await prisma.campaign.findMany({where:{status:"PUBLISHED",OR:[{applicationDeadline:null},{applicationDeadline:{gte:new Date()}}]},orderBy:{createdAt:"desc"},take:100,select:{id:true,title:true,brief:true,objectives:true,categories:true,platforms:true,deliverables:true,minimumFollowers:true,location:true,budgetMin:true,budgetMax:true,currency:true,slots:true,applicationDeadline:true,startDate:true,endDate:true,_count:{select:{applications:{where:{status:"ACCEPTED"}}}},brand:{select:{name:true,industry:true,city:true,state:true}}}});
-  return NextResponse.json({campaigns:campaigns.filter(campaign=>campaign._count.applications<campaign.slots)});
+  const [profile,campaigns]=await Promise.all([
+   prisma.creatorProfile.findUnique({where:{userId:user.id},select:{id:true,categories:true,specialties:true,city:true,state:true,socialAccounts:{select:{platform:true,followers:true}}}}),
+   prisma.campaign.findMany({where:{status:"PUBLISHED",OR:[{applicationDeadline:null},{applicationDeadline:{gte:new Date()}}]},orderBy:{createdAt:"desc"},take:100,select:{id:true,title:true,brief:true,objectives:true,categories:true,creatorCategories:true,creatorType:true,platforms:true,contentFormats:true,deliverables:true,deliverableQuantities:true,minimumFollowers:true,promotionType:true,promotionTarget:true,promotionName:true,compensationType:true,productValue:true,productDeliveryRequired:true,totalBudget:true,location:true,audienceLocation:true,budgetMin:true,budgetMax:true,currency:true,slots:true,applicationDeadline:true,startDate:true,endDate:true,_count:{select:{applications:{where:{status:"ACCEPTED"}}}},brand:{select:{name:true,industry:true,city:true,state:true}}}}),
+  ]);
+  if(!profile)return NextResponse.json({campaigns:[]});
+  const profileCategories=new Set([...profile.categories,...profile.specialties].map(value=>value.trim().toLowerCase()));
+  const accounts=new Map(profile.socialAccounts.map(account=>[account.platform.toUpperCase(),account.followers]));
+  const eligible=campaigns.filter(campaign=>{
+   if(campaign._count.applications>=campaign.slots)return false;
+   const wantedCategories=campaign.creatorCategories.map(value=>value.trim().toLowerCase());
+   if(wantedCategories.length&&!wantedCategories.some(value=>[...profileCategories].some(category=>category.includes(value)||value.includes(category))))return false;
+   const minimums=campaign.minimumFollowers as Record<string,number>;
+   return campaign.platforms.every(platform=>{
+    const followers=accounts.get(platform.toUpperCase());
+    const minimum=Number(minimums[platform]??0);
+    return followers!==undefined&&(minimum<=0||followers!==null&&followers>=minimum);
+   });
+  });
+  return NextResponse.json({campaigns:eligible});
  }
  if(user.role!=="BRAND")return NextResponse.json({error:"Forbidden"},{status:403});
  const owner=await prisma.brandMember.findFirst({where:{userId:user.id,title:"Owner"},select:{brandId:true}});
@@ -41,6 +81,7 @@ export async function POST(request:Request){
  const owner=await prisma.brandMember.findFirst({where:{userId:user.id,title:"Owner"},select:{brandId:true}});
  if(!owner)return NextResponse.json({error:"Only the brand owner can create campaigns."},{status:403});
  const d=parsed.data;
+ if(d.status==="PUBLISHED"&&d.applicationDeadline&&new Date(d.applicationDeadline)<=new Date())return NextResponse.json({error:"Application deadline must be in the future."},{status:400});
  const { coverImagePublicId, ...campaignData } = d;
  let media = null;
  if (campaignData.coverImageUrl || coverImagePublicId) {

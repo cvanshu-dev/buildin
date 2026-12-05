@@ -1,0 +1,731 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { ArrowLeft, ArrowRight, Check, Clock3, ImagePlus, Instagram, Youtube } from "lucide-react";
+import { MediaUploader } from "@/components/media-uploader";
+
+type Campaign = {
+  id: string;
+  title: string;
+  brief: string;
+  coverImageUrl?: string | null;
+  status: string;
+  managementMode: string;
+  objectives: string[];
+  categories: string[];
+  creatorCategories?: string[];
+  platforms: string[];
+  deliverables: string[];
+  contentFormats?: string[];
+  deliverableQuantities?: Record<string, number>;
+  minimumFollowers: Record<string, number>;
+  location: string | null;
+  campaignLocationType?: string | null;
+  promotionType?: string | null;
+  promotionTarget?: string | null;
+  promotionName?: string | null;
+  creatorType?: string | null;
+  audienceLocation?: string | null;
+  compensationType?: string | null;
+  productValue?: number | null;
+  productDeliveryRequired?: boolean | null;
+  totalBudget?: number | null;
+  budgetMin: number | null;
+  budgetMax: number | null;
+  slots: number;
+  applicationDeadline: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  _count?: { applications: number };
+};
+
+type FormState = {
+  title: string;
+  category: string;
+  platforms: string[];
+  promotionType: string;
+  promotionTarget: string;
+  promotionName: string;
+  campaignLocationType: string;
+  location: string;
+  coverImageUrl: string;
+  coverImagePublicId: string;
+  contentFormats: string[];
+  creatorCategories: string[];
+  creatorType: string;
+  minimumFollowers: Record<string, number>;
+  audienceLocation: string;
+  audienceLocationDetail: string;
+  deliverableQuantities: Record<string, number>;
+  compensationType: string;
+  productValue: string;
+  productDeliveryRequired: string;
+  totalBudget: string;
+  budgetMin: string;
+  budgetMax: string;
+  slots: string;
+  applicationDeadline: string;
+  startDate: string;
+  endDate: string;
+};
+
+const steps = [
+  { title: "Campaign basics", subtitle: "What are you promoting, and where?" },
+  { title: "Campaign requirements", subtitle: "Choose your creator and content fit." },
+  { title: "Budget and timeline", subtitle: "Set a clear budget and schedule." },
+  { title: "Review and publish", subtitle: "Check the details before creators see it." },
+];
+const campaignCategories = ["Fashion", "Beauty", "Food & Beverage", "Fitness", "Travel", "Technology", "Lifestyle", "Education", "Other"];
+const creatorCategories = ["Fashion", "Beauty & Skincare", "Fitness & Wellness", "Food & Beverage", "Travel", "Lifestyle", "Technology", "Gaming", "Education", "Entertainment", "Finance", "Other"];
+const formats: Record<string, string[]> = {
+  INSTAGRAM: ["Reel", "Story", "Feed post", "Carousel"],
+  YOUTUBE: ["YouTube Short", "Dedicated video", "Integrated video"],
+};
+const followerTiers = [
+  { label: "Any audience", value: 0 },
+  { label: "Nano · 1,000+", value: 1_000 },
+  { label: "Micro · 10,000+", value: 10_000 },
+  { label: "Mid-tier · 50,000+", value: 50_000 },
+  { label: "Macro · 100,000+", value: 100_000 },
+  { label: "Mega · 500,000+", value: 500_000 },
+];
+const promotionTypes = [
+  ["PRODUCT_PROMOTION", "Product promotion"],
+  ["SERVICE_PROMOTION", "Service promotion"],
+  ["BUSINESS_PROMOTION", "Business promotion"],
+  ["EVENT_PROMOTION", "Event promotion"],
+  ["BRAND_AWARENESS", "Brand awareness"],
+];
+const promotionTargets = [
+  ["PRODUCT", "Product"],
+  ["SERVICE", "Service"],
+  ["BUSINESS_STORE", "Business / Store"],
+  ["EVENT", "Event"],
+  ["APP_WEBSITE", "App / Website"],
+];
+const locationTypes = [
+  ["ONLINE", "Online"],
+  ["SPECIFIC_CITY", "Specific city"],
+  ["MULTIPLE_CITIES", "Multiple cities"],
+  ["PAN_INDIA", "Pan India"],
+];
+const creatorTypes = [
+  ["UGC", "UGC creator", "Creates content for your brand"],
+  ["INFLUENCER", "Influencer", "Promotes your brand to their audience"],
+  ["BOTH", "Both", "Creates content and promotes it"],
+];
+const compensationTypes = [
+  ["PAID", "Paid collaboration", "Creator compensation is paid"],
+  ["EXCHANGE", "Product / service exchange", "Offer value in exchange for content"],
+  ["PAID_AND_EXCHANGE", "Paid + product / service", "Combine creator pay and an exchange"],
+];
+const audienceLocations = ["Any location", "India", "Specific state", "Specific city"];
+const platformNames: Record<string, string> = { INSTAGRAM: "Instagram", YOUTUBE: "YouTube" };
+const amount = (value: number | null | undefined) => new Intl.NumberFormat("en-IN", {
+  style: "currency", currency: "INR", maximumFractionDigits: 0,
+}).format(value ?? 0);
+const toInputDate = (value: string | null | undefined) => value ? new Date(value).toISOString().slice(0, 16) : "";
+
+function blankForm(): FormState {
+  return {
+    title: "", category: "", platforms: ["INSTAGRAM"], promotionType: "", promotionTarget: "",
+    promotionName: "", campaignLocationType: "ONLINE", location: "", coverImageUrl: "",
+    coverImagePublicId: "", contentFormats: [], creatorCategories: [], creatorType: "",
+    minimumFollowers: { INSTAGRAM: 0 }, audienceLocation: "Any location", audienceLocationDetail: "",
+    deliverableQuantities: {}, compensationType: "PAID", productValue: "",
+    productDeliveryRequired: "true", totalBudget: "", budgetMin: "", budgetMax: "", slots: "1",
+    applicationDeadline: "", startDate: "", endDate: "",
+  };
+}
+
+export function BrandCampaignBuilder({
+  campaigns,
+  brandName,
+  busy,
+  onReload,
+  onLoadApps,
+  onCampaignAction,
+}: {
+  campaigns: Campaign[];
+  brandName: string;
+  busy: boolean;
+  onReload: () => Promise<void>;
+  onLoadApps: (id: string) => Promise<void>;
+  onCampaignAction: (id: string, status: string) => Promise<void>;
+}) {
+  const [form, setForm] = useState<FormState>(blankForm);
+  const [step, setStep] = useState(0);
+  const [editing, setEditing] = useState<Campaign | null>(null);
+  const [working, setWorking] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  const averageBudget = useMemo(() => {
+    const total = Number(form.totalBudget);
+    const slots = Number(form.slots);
+    return total > 0 && slots > 0 ? Math.floor(total / slots) : 0;
+  }, [form.slots, form.totalBudget]);
+
+  function update<K extends keyof FormState>(key: K, value: FormState[K]) {
+    setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  function togglePlatform(platform: string) {
+    setForm((current) => {
+      const platforms = current.platforms.includes(platform)
+        ? current.platforms.filter((item) => item !== platform)
+        : [...current.platforms, platform];
+      const availableFormats = platforms.flatMap((item) => formats[item] ?? []);
+      const deliverableQuantities = Object.fromEntries(
+        Object.entries(current.deliverableQuantities).filter(([item]) => availableFormats.includes(item)),
+      );
+      const minimumFollowers = Object.fromEntries(
+        platforms.map((item) => [item, current.minimumFollowers[item] ?? 0]),
+      );
+      return {
+        ...current,
+        platforms,
+        contentFormats: current.contentFormats.filter((item) => availableFormats.includes(item)),
+        deliverableQuantities,
+        minimumFollowers,
+      };
+    });
+  }
+
+  function toggleValue(key: "contentFormats" | "creatorCategories", value: string) {
+    update(key, form[key].includes(value) ? form[key].filter((item) => item !== value) : [...form[key], value]);
+  }
+
+  function validateStep(target: number) {
+    if (target > 0 && (!form.title.trim() || !form.category || !form.platforms.length || !form.promotionType || !form.promotionTarget || form.promotionName.trim().length < 2)) {
+      setError("Complete the campaign basics before continuing.");
+      return false;
+    }
+    if (target > 0 && ["SPECIFIC_CITY", "MULTIPLE_CITIES"].includes(form.campaignLocationType) && !form.location.trim()) {
+      setError("Enter the city or cities for this campaign.");
+      return false;
+    }
+    if (target > 1 && (!form.contentFormats.length || !form.creatorCategories.length || !form.creatorType || !form.platforms.every((item) => form.minimumFollowers[item] !== undefined) || !Object.keys(form.deliverableQuantities).length)) {
+      setError("Choose creator categories, content formats, audience requirements and at least one deliverable.");
+      return false;
+    }
+    if (target > 2) {
+      const total = Number(form.totalBudget);
+      const creators = Number(form.slots);
+      if (!Number.isInteger(total) || total < 1 || !Number.isInteger(creators) || creators < 1) {
+        setError("Enter a total campaign budget and a valid number of creators.");
+        return false;
+      }
+      if (form.budgetMin && form.budgetMax && Number(form.budgetMax) < Number(form.budgetMin)) {
+        setError("Maximum creator payout must be at least the minimum payout.");
+        return false;
+      }
+      if ((form.budgetMin && Number(form.budgetMin) > total) || (form.budgetMax && Number(form.budgetMax) > total)) {
+        setError("Creator payout limits cannot exceed the total campaign budget.");
+        return false;
+      }
+      if (!form.applicationDeadline || new Date(form.applicationDeadline) <= new Date() || !form.startDate || !form.endDate || new Date(form.endDate) < new Date(form.startDate)) {
+        setError("Choose a future application deadline and valid campaign start and end dates.");
+        return false;
+      }
+      if (new Date(form.applicationDeadline) > new Date(form.startDate)) {
+        setError("Application deadline must be on or before the campaign start date.");
+        return false;
+      }
+      if (["Specific state", "Specific city"].includes(form.audienceLocation) && !form.audienceLocationDetail.trim()) {
+        setError("Enter the state or city where you want to reach an audience.");
+        return false;
+      }
+      if (["EXCHANGE", "PAID_AND_EXCHANGE"].includes(form.compensationType) && (form.productValue === "" || Number(form.productValue) < 0)) {
+        setError("Enter the product or service value for an exchange campaign.");
+        return false;
+      }
+    }
+    setError("");
+    return true;
+  }
+
+  function createPayload(status: "DRAFT" | "PUBLISHED") {
+    const nextStatus = editing && editing.status !== "DRAFT" ? editing.status : status;
+    const deliverables = Object.entries(form.deliverableQuantities).map(([name]) => name);
+    const deliverableSummary = Object.entries(form.deliverableQuantities)
+      .map(([name, quantity]) => `${quantity} × ${name}`)
+      .join(", ");
+    const audience = form.audienceLocation === "Any location"
+      ? "Any location"
+      : [form.audienceLocation, form.audienceLocationDetail.trim()].filter(Boolean).join(": ");
+    const brief = [
+      `${form.promotionType.replaceAll("_", " ").toLowerCase()} for ${form.promotionName.trim() || "a brand offering"}.`,
+      form.creatorType ? `Looking for ${form.creatorType.toLowerCase()} creators.` : "",
+      deliverableSummary ? `Requested deliverables: ${deliverableSummary}.` : "",
+    ].filter(Boolean).join(" ");
+    return {
+      title: form.title.trim(),
+      brief: brief.length >= 30 ? brief : `Campaign from ${brandName}: ${brief} Creators can review the campaign details here.`,
+      coverImageUrl: form.coverImageUrl || null,
+      ...(form.coverImagePublicId ? { coverImagePublicId: form.coverImagePublicId } : {}),
+      objectives: form.promotionType ? [form.promotionType.replaceAll("_", " ").toLowerCase()] : [],
+      categories: form.category ? [form.category] : ["Other"],
+      creatorCategories: form.creatorCategories,
+      platforms: form.platforms,
+      deliverables,
+      contentFormats: form.contentFormats,
+      deliverableQuantities: form.deliverableQuantities,
+      minimumFollowers: form.minimumFollowers,
+      promotionType: form.promotionType || undefined,
+      promotionTarget: form.promotionTarget || undefined,
+      promotionName: form.promotionName.trim() || undefined,
+      campaignLocationType: form.campaignLocationType || undefined,
+      creatorType: form.creatorType || undefined,
+      audienceLocation: audience,
+      compensationType: form.compensationType || undefined,
+      productValue: form.productValue ? Number(form.productValue) : null,
+      productDeliveryRequired: ["EXCHANGE", "PAID_AND_EXCHANGE"].includes(form.compensationType)
+        ? form.productDeliveryRequired === "true"
+        : null,
+      totalBudget: form.totalBudget ? Number(form.totalBudget) : undefined,
+      location: form.location.trim() || (form.campaignLocationType === "PAN_INDIA" ? "Pan India" : form.campaignLocationType === "ONLINE" ? "Online" : null),
+      budgetMin: form.budgetMin ? Number(form.budgetMin) : null,
+      budgetMax: form.budgetMax ? Number(form.budgetMax) : null,
+      slots: Number(form.slots) || 1,
+      applicationDeadline: form.applicationDeadline ? new Date(form.applicationDeadline).toISOString() : null,
+      startDate: form.startDate ? new Date(form.startDate).toISOString() : null,
+      endDate: form.endDate ? new Date(form.endDate).toISOString() : null,
+      managementMode: "SELF_SERVICE",
+      status: nextStatus,
+    };
+  }
+
+  async function save(status: "DRAFT" | "PUBLISHED") {
+    if (status === "PUBLISHED" && !validateStep(3)) return;
+    if (!form.title.trim() || form.title.trim().length < 4) {
+      setError("Campaign name must contain at least 4 characters.");
+      setStep(0);
+      return;
+    }
+    setWorking(true);
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch(editing ? `/api/campaigns/${editing.id}` : "/api/campaigns", {
+        method: editing ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(createPayload(status)),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Unable to save campaign.");
+      setMessage(editing ? "Campaign changes saved." : status === "PUBLISHED" ? "Campaign published. Creators can now discover it." : "Campaign saved as a draft.");
+      setEditing(null);
+      setForm(blankForm());
+      setStep(0);
+      await onReload();
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Unable to save campaign.");
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  function editCampaign(campaign: Campaign) {
+    const quantities = campaign.deliverableQuantities ?? {};
+    const audience = campaign.audienceLocation ?? "Any location";
+    const [audienceType, ...audienceDetails] = audience === "Any location" ? ["Any location"] : audience.split(": ");
+    setEditing(campaign);
+    setStep(0);
+    setMessage("");
+    setError("");
+    setForm({
+      ...blankForm(),
+      title: campaign.title,
+      category: campaign.categories[0] ?? "",
+      platforms: campaign.platforms.filter((item) => ["INSTAGRAM", "YOUTUBE"].includes(item)),
+      promotionType: campaign.promotionType ?? "",
+      promotionTarget: campaign.promotionTarget ?? "",
+      promotionName: campaign.promotionName ?? "",
+      campaignLocationType: campaign.campaignLocationType ?? "ONLINE",
+      location: campaign.location ?? "",
+      coverImageUrl: campaign.coverImageUrl ?? "",
+      contentFormats: campaign.contentFormats ?? [],
+      creatorCategories: campaign.creatorCategories ?? [],
+      creatorType: campaign.creatorType ?? "",
+      minimumFollowers: campaign.minimumFollowers ?? {},
+      audienceLocation: audienceType,
+      audienceLocationDetail: audienceDetails.join(": "),
+      deliverableQuantities: quantities,
+      compensationType: campaign.compensationType ?? "PAID",
+      productValue: campaign.productValue?.toString() ?? "",
+      productDeliveryRequired: campaign.productDeliveryRequired === false ? "false" : "true",
+      totalBudget: campaign.totalBudget?.toString() ?? "",
+      budgetMin: campaign.budgetMin?.toString() ?? "",
+      budgetMax: campaign.budgetMax?.toString() ?? "",
+      slots: String(campaign.slots),
+      applicationDeadline: toInputDate(campaign.applicationDeadline),
+      startDate: toInputDate(campaign.startDate),
+      endDate: toInputDate(campaign.endDate),
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function duplicateCampaign(campaign: Campaign) {
+    setWorking(true);
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch("/api/campaigns", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: `${campaign.title} (Copy)`.slice(0, 120),
+          brief: campaign.brief,
+          objectives: campaign.objectives ?? [],
+          categories: campaign.categories,
+          creatorCategories: campaign.creatorCategories ?? [],
+          platforms: campaign.platforms,
+          deliverables: campaign.deliverables ?? [],
+          contentFormats: campaign.contentFormats ?? [],
+          deliverableQuantities: campaign.deliverableQuantities ?? {},
+          minimumFollowers: campaign.minimumFollowers ?? {},
+          promotionType: campaign.promotionType,
+          promotionTarget: campaign.promotionTarget,
+          promotionName: campaign.promotionName,
+          campaignLocationType: campaign.campaignLocationType,
+          creatorType: campaign.creatorType,
+          audienceLocation: campaign.audienceLocation,
+          compensationType: campaign.compensationType,
+          productValue: campaign.productValue,
+          productDeliveryRequired: campaign.productDeliveryRequired,
+          totalBudget: campaign.totalBudget,
+          location: campaign.location,
+          budgetMin: campaign.budgetMin,
+          budgetMax: campaign.budgetMax,
+          slots: campaign.slots,
+          managementMode: "SELF_SERVICE",
+          status: "DRAFT",
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Unable to duplicate campaign.");
+      setMessage("Campaign duplicated as a draft.");
+      await onReload();
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Unable to duplicate campaign.");
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  const availableFormats = form.platforms.flatMap((platform) => formats[platform] ?? []);
+  const countByStatus = (status: string) => campaigns.filter((campaign) => campaign.status === status).length;
+
+  return (
+    <div className="space-y-7">
+      {message && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{message}</p>}
+      {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+
+      <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+        <div className="border-b border-slate-100 bg-gradient-to-r from-fuchsia-50 via-white to-orange-50 px-5 py-5 sm:px-8">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[.18em] text-fuchsia-700">{editing ? "Edit campaign" : "Create campaign"}</p>
+              <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">{steps[step].title}</h2>
+              <p className="mt-1 text-sm text-slate-600">{steps[step].subtitle}</p>
+            </div>
+            <span className="rounded-full border border-white bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-600">Self-managed campaign</span>
+          </div>
+          <div className="mt-6 grid grid-cols-4 gap-2" aria-label={`Step ${step + 1} of 4`}>
+            {steps.map((item, index) => <button key={item.title} type="button" onClick={() => index < step && setStep(index)} className="group text-left" aria-current={index === step ? "step" : undefined}>
+              <span className={`block h-1.5 rounded-full transition ${index <= step ? "bg-gradient-to-r from-fuchsia-600 to-orange-500" : "bg-slate-200"}`} />
+              <span className={`mt-2 hidden text-[11px] font-semibold sm:block ${index === step ? "text-slate-900" : "text-slate-400"}`}>{String(index + 1).padStart(2, "0")} · {item.title}</span>
+            </button>)}
+          </div>
+        </div>
+
+        <div className="grid gap-7 p-5 sm:p-8 xl:grid-cols-[minmax(0,1.4fr)_minmax(250px,.6fr)]">
+          <div className="min-w-0">
+            {step === 0 && <div className="space-y-6">
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Field label="Campaign name" hint="Give your campaign a clear, memorable title." className="sm:col-span-2">
+                  <input autoFocus maxLength={120} value={form.title} onChange={(event) => update("title", event.target.value)} placeholder="e.g. New Summer Collection" className={inputClass} />
+                </Field>
+                <Field label="Brand">
+                  <div className={`${inputClass} flex items-center bg-slate-50 font-medium`}>{brandName}<span className="ml-auto text-xs text-emerald-700">Verified</span></div>
+                </Field>
+                <Field label="Campaign category">
+                  <select value={form.category} onChange={(event) => update("category", event.target.value)} className={inputClass}>
+                    <option value="">Select a category</option>{campaignCategories.map((item) => <option key={item}>{item}</option>)}
+                  </select>
+                </Field>
+              </div>
+
+              <Field label="Choose your platforms" hint="Select one or both. Content options adapt to your selection.">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <PlatformCard selected={form.platforms.includes("INSTAGRAM")} title="Instagram" subtitle="Reels · Stories · Posts" onClick={() => togglePlatform("INSTAGRAM")} icon={<Instagram size={21} />} />
+                  <PlatformCard selected={form.platforms.includes("YOUTUBE")} title="YouTube" subtitle="Shorts · Videos" onClick={() => togglePlatform("YOUTUBE")} icon={<Youtube size={21} />} />
+                </div>
+              </Field>
+
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Field label="Promotion type">
+                  <select value={form.promotionType} onChange={(event) => update("promotionType", event.target.value)} className={inputClass}>
+                    <option value="">What is your campaign goal?</option>{promotionTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                </Field>
+                <Field label="What are you promoting?">
+                  <select value={form.promotionTarget} onChange={(event) => update("promotionTarget", event.target.value)} className={inputClass}>
+                    <option value="">Choose what you are promoting</option>{promotionTargets.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                </Field>
+                <Field label="Product or service name" className="sm:col-span-2">
+                  <input maxLength={120} value={form.promotionName} onChange={(event) => update("promotionName", event.target.value)} placeholder="e.g. Daily Glow Serum" className={inputClass} />
+                </Field>
+                <Field label="Campaign location">
+                  <select value={form.campaignLocationType} onChange={(event) => update("campaignLocationType", event.target.value)} className={inputClass}>
+                    {locationTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                </Field>
+                {["SPECIFIC_CITY", "MULTIPLE_CITIES"].includes(form.campaignLocationType) && <Field label={form.campaignLocationType === "SPECIFIC_CITY" ? "City" : "Cities"} hint="Separate multiple cities with commas.">
+                  <input maxLength={100} value={form.location} onChange={(event) => update("location", event.target.value)} placeholder={form.campaignLocationType === "SPECIFIC_CITY" ? "e.g. Mumbai" : "e.g. Mumbai, Pune, Delhi"} className={inputClass} />
+                </Field>}
+              </div>
+
+              <Field label="Campaign cover" hint="Optional · JPG or PNG · up to 8 MB">
+                {form.coverImageUrl && <img src={form.coverImageUrl} alt="Campaign cover preview" className="mb-3 h-40 w-full rounded-2xl object-cover" />}
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-4">
+                  <div className="mb-3 flex items-center gap-2 text-sm font-medium text-slate-700"><ImagePlus size={17} />{form.coverImageUrl ? "Replace cover image" : "Upload a campaign cover"}</div>
+                  <MediaUploader context="campaign-cover" accept="image/jpeg,image/png,image/webp" maxSizeMb={8} onUpload={(asset) => {
+                    update("coverImageUrl", asset.secure_url);
+                    update("coverImagePublicId", asset.public_id);
+                  }} />
+                </div>
+              </Field>
+            </div>}
+
+            {step === 1 && <div className="space-y-6">
+              <Field label="Content format" hint="The content style a creator can make. Select all that apply.">
+                <div className="flex flex-wrap gap-2">{availableFormats.map((item) => <Chip key={item} active={form.contentFormats.includes(item)} onClick={() => toggleValue("contentFormats", item)}>{item}</Chip>)}</div>
+                {!availableFormats.length && <p className="text-sm text-amber-700">Select Instagram or YouTube in Campaign basics.</p>}
+              </Field>
+
+              <Field label="Creator category" hint="Choose the creator niches most relevant to this campaign.">
+                <div className="flex flex-wrap gap-2">{creatorCategories.map((item) => <Chip key={item} active={form.creatorCategories.includes(item)} onClick={() => toggleValue("creatorCategories", item)}>{item}</Chip>)}</div>
+              </Field>
+
+              <Field label="What kind of creator are you looking for?">
+                <div className="grid gap-3 md:grid-cols-3">{creatorTypes.map(([value, title, description]) => <ChoiceCard key={value} selected={form.creatorType === value} onClick={() => update("creatorType", value)} title={title} description={description} />)}</div>
+              </Field>
+
+              <Field label="Minimum followers" hint="Choose the minimum audience size for each selected platform. UGC creators can use “Any audience”.">
+                <div className="grid gap-3 sm:grid-cols-2">{form.platforms.map((platform) => <label key={platform} className="rounded-2xl border border-slate-200 p-4">
+                  <span className="block text-sm font-semibold text-slate-800">{platformNames[platform]}</span>
+                  <select value={form.minimumFollowers[platform] ?? 0} onChange={(event) => update("minimumFollowers", { ...form.minimumFollowers, [platform]: Number(event.target.value) })} className={`${inputClass} mt-2`}>
+                    {followerTiers.map((tier) => <option key={tier.value} value={tier.value}>{tier.label}</option>)}
+                  </select>
+                </label>)}</div>
+              </Field>
+
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Field label="Audience location" hint="Optional target. Creators can self-assess; audience demographics aren’t verified yet.">
+                  <select value={form.audienceLocation} onChange={(event) => update("audienceLocation", event.target.value)} className={inputClass}>
+                    {audienceLocations.map((item) => <option key={item}>{item}</option>)}
+                  </select>
+                </Field>
+                {["Specific state", "Specific city"].includes(form.audienceLocation) && <Field label={form.audienceLocation === "Specific state" ? "State" : "City"}>
+                  <input maxLength={80} value={form.audienceLocationDetail} onChange={(event) => update("audienceLocationDetail", event.target.value)} placeholder={form.audienceLocation === "Specific state" ? "e.g. Maharashtra" : "e.g. Mumbai"} className={inputClass} />
+                </Field>}
+              </div>
+
+              <Field label="Deliverables" hint="What the creator must deliver. Set quantities separately for each item.">
+                <div className="space-y-2">{availableFormats.map((item) => {
+                  const quantity = form.deliverableQuantities[item];
+                  return <div key={item} className={`flex items-center justify-between gap-3 rounded-xl border p-3 ${quantity ? "border-fuchsia-200 bg-fuchsia-50/60" : "border-slate-200 bg-white"}`}>
+                    <label className="flex min-w-0 items-center gap-3 text-sm font-medium text-slate-800">
+                      <input type="checkbox" checked={Boolean(quantity)} onChange={(event) => update("deliverableQuantities", event.target.checked ? { ...form.deliverableQuantities, [item]: 1 } : Object.fromEntries(Object.entries(form.deliverableQuantities).filter(([name]) => name !== item)))} className="size-4 accent-fuchsia-600" />
+                      {item}
+                    </label>
+                    {quantity && <div className="flex items-center gap-2 text-xs text-slate-500"><span>Quantity</span><input aria-label={`${item} quantity`} type="number" min={1} max={100} value={quantity} onChange={(event) => update("deliverableQuantities", { ...form.deliverableQuantities, [item]: Math.max(1, Number(event.target.value) || 1) })} className="w-16 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-center text-sm text-slate-900" /></div>}
+                  </div>;
+                })}</div>
+                {!availableFormats.length && <p className="text-sm text-slate-500">Choose a platform first to see deliverable options.</p>}
+              </Field>
+
+              <Field label="Product or service arrangement">
+                <div className="grid gap-3 md:grid-cols-3">{compensationTypes.map(([value, title, description]) => <ChoiceCard key={value} selected={form.compensationType === value} onClick={() => update("compensationType", value)} title={title} description={description} />)}</div>
+              </Field>
+              {["EXCHANGE", "PAID_AND_EXCHANGE"].includes(form.compensationType) && <div className="grid gap-4 rounded-2xl border border-orange-200 bg-orange-50/60 p-4 sm:grid-cols-2">
+                <Field label="Product / service value (₹)">
+                  <input type="number" min={0} step={1} value={form.productValue} onChange={(event) => update("productValue", event.target.value)} placeholder="e.g. 2500" className={inputClass} />
+                </Field>
+                <Field label="Product delivery required?">
+                  <select value={form.productDeliveryRequired} onChange={(event) => update("productDeliveryRequired", event.target.value)} className={inputClass}><option value="true">Yes, ship or arrange delivery</option><option value="false">No, creator collects / accesses it</option></select>
+                </Field>
+              </div>}
+            </div>}
+
+            {step === 2 && <div className="space-y-6">
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Field label="Total campaign budget (₹)" hint="Your total planned spend for this campaign.">
+                  <input autoFocus type="number" min={1} step={1} value={form.totalBudget} onChange={(event) => update("totalBudget", event.target.value)} placeholder="e.g. 20000" className={inputClass} />
+                </Field>
+                <Field label="Number of creators">
+                  <input type="number" min={1} max={100} step={1} value={form.slots} onChange={(event) => update("slots", event.target.value)} className={inputClass} />
+                </Field>
+                <Field label="Minimum creator payout (₹)" hint="Optional">
+                  <input type="number" min={0} step={1} value={form.budgetMin} onChange={(event) => update("budgetMin", event.target.value)} placeholder="Not specified" className={inputClass} />
+                </Field>
+                <Field label="Maximum creator payout (₹)" hint="Optional">
+                  <input type="number" min={0} step={1} value={form.budgetMax} onChange={(event) => update("budgetMax", event.target.value)} placeholder="Not specified" className={inputClass} />
+                </Field>
+              </div>
+
+              <section className="rounded-2xl bg-slate-950 p-5 text-white">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-300"><span className="text-orange-300">₹</span> Budget snapshot</div>
+                <div className="mt-4 grid grid-cols-3 gap-3">
+                  <div><p className="text-xs text-slate-400">Total budget</p><p className="mt-1 text-lg font-bold">{form.totalBudget ? amount(Number(form.totalBudget)) : "—"}</p></div>
+                  <div><p className="text-xs text-slate-400">Creators needed</p><p className="mt-1 text-lg font-bold">{form.slots || "—"}</p></div>
+                  <div><p className="text-xs text-slate-400">Avg. per creator</p><p className="mt-1 text-lg font-bold">{averageBudget ? amount(averageBudget) : "—"}</p></div>
+                </div>
+                <p className="mt-3 text-[11px] text-slate-400">Average is total budget divided by creators; final creator payouts may vary.</p>
+              </section>
+
+              <div className="grid gap-5 sm:grid-cols-3">
+                <Field label="Application deadline">
+                  <input type="datetime-local" value={form.applicationDeadline} onChange={(event) => update("applicationDeadline", event.target.value)} className={inputClass} />
+                </Field>
+                <Field label="Campaign starts">
+                  <input type="datetime-local" value={form.startDate} onChange={(event) => update("startDate", event.target.value)} className={inputClass} />
+                </Field>
+                <Field label="Campaign ends">
+                  <input type="datetime-local" value={form.endDate} onChange={(event) => update("endDate", event.target.value)} className={inputClass} />
+                </Field>
+              </div>
+            </div>}
+
+            {step === 3 && <CampaignPreview form={form} brandName={brandName} averageBudget={averageBudget} />}
+
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
+              <div className="flex gap-2">
+                {step > 0 && <button type="button" onClick={() => { setError(""); setStep((current) => current - 1); }} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"><ArrowLeft size={16} /> Back</button>}
+                {editing && <button type="button" onClick={() => { setEditing(null); setForm(blankForm()); setStep(0); setError(""); }} className="rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-500 hover:bg-slate-50">Cancel edit</button>}
+              </div>
+              {step < 3 ? <button type="button" onClick={() => { if (validateStep(step + 1)) setStep((current) => current + 1); }} className="inline-flex items-center gap-2 rounded-xl bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">Continue <ArrowRight size={16} /></button> : <div className="flex flex-wrap gap-2">
+                {(!editing || editing.status === "DRAFT") && <button type="button" disabled={working || busy} onClick={() => void save("DRAFT")} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">{working ? "Saving…" : "Save as draft"}</button>}
+                <button type="button" disabled={working || busy} onClick={() => void save("PUBLISHED")} className="rounded-xl bg-gradient-to-r from-fuchsia-600 to-orange-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:brightness-105 disabled:opacity-50">{working ? "Saving…" : editing ? "Save changes" : "Publish campaign"}</button>
+              </div>}
+            </div>
+          </div>
+
+          <aside className="hidden xl:block">
+            <div className="sticky top-6 rounded-2xl border border-slate-200 bg-slate-50 p-5">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Campaign at a glance</p>
+              <h3 className="mt-3 break-words text-lg font-bold text-slate-950">{form.title || "Your campaign title"}</h3>
+              <p className="mt-1 text-sm text-slate-500">{brandName}</p>
+              <div className="mt-4 flex flex-wrap gap-1.5">{form.platforms.map((item) => <span key={item} className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-700">{platformNames[item]}</span>)}{form.category && <span className="rounded-full bg-white px-2.5 py-1 text-xs text-slate-600">{form.category}</span>}</div>
+              <div className="my-4 border-t border-slate-200" />
+              <SummaryLine label="Promotion" value={form.promotionName || "Add product or service"} />
+              <SummaryLine label="Creator type" value={creatorTypes.find(([value]) => value === form.creatorType)?.[1] ?? "Choose a creator type"} />
+              <SummaryLine label="Deliverables" value={Object.entries(form.deliverableQuantities).map(([item, quantity]) => `${quantity} × ${item}`).join(", ") || "Select deliverables"} />
+              <SummaryLine label="Campaign budget" value={form.totalBudget ? amount(Number(form.totalBudget)) : "Set a budget"} />
+              <SummaryLine label="Creators" value={form.slots || "1"} />
+              <div className="mt-4 flex items-center gap-2 text-xs text-slate-500"><Clock3 size={14} />{form.applicationDeadline ? `Apply by ${new Date(form.applicationDeadline).toLocaleDateString("en-IN")}` : "Set an application deadline"}</div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section>
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Campaign workspace</p><h2 className="mt-1 text-xl font-bold text-slate-950">Your campaigns <span className="text-slate-400">({campaigns.length})</span></h2></div>
+          <div className="flex flex-wrap gap-2 text-xs text-slate-500">{["DRAFT", "PUBLISHED", "PAUSED", "CLOSED"].map((status) => <span key={status} className="rounded-full border border-slate-200 bg-white px-3 py-1.5">{status.toLowerCase()} <b className="ml-1 text-slate-800">{countByStatus(status)}</b></span>)}</div>
+        </div>
+        {campaigns.length ? <div className="grid gap-3 xl:grid-cols-2">
+          {campaigns.map((campaign) => <CampaignCard key={campaign.id} campaign={campaign} busy={working || busy} onApps={() => onLoadApps(campaign.id)} onEdit={() => editCampaign(campaign)} onDuplicate={() => void duplicateCampaign(campaign)} onAction={(status) => void onCampaignAction(campaign.id, status)} />)}
+        </div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center"><p className="font-semibold text-slate-900">Your campaign list starts here</p><p className="mt-1 text-sm text-slate-500">Create a draft to review your setup, then publish when you’re ready.</p></div>}
+      </section>
+    </div>
+  );
+}
+
+const inputClass = "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-fuchsia-400 focus:ring-4 focus:ring-fuchsia-500/10";
+
+function Field({ label, hint, className = "", children }: { label: string; hint?: string; className?: string; children: React.ReactNode }) {
+  return <label className={`block min-w-0 ${className}`}><span className="block text-sm font-semibold text-slate-800">{label}</span>{hint && <span className="mt-1 block text-xs leading-5 text-slate-500">{hint}</span>}<div className="mt-2">{children}</div></label>;
+}
+function Chip({ active, children, onClick }: { active: boolean; children: React.ReactNode; onClick: () => void }) {
+  return <button type="button" onClick={onClick} aria-pressed={active} className={`rounded-full border px-3.5 py-2 text-sm font-medium transition ${active ? "border-fuchsia-300 bg-fuchsia-50 text-fuchsia-800" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`}>{active && <Check size={14} className="mr-1 inline" />}{children}</button>;
+}
+function ChoiceCard({ selected, title, description, onClick }: { selected: boolean; title: string; description: string; onClick: () => void }) {
+  return <button type="button" onClick={onClick} aria-pressed={selected} className={`rounded-2xl border p-4 text-left transition ${selected ? "border-fuchsia-300 bg-fuchsia-50/70 ring-2 ring-fuchsia-100" : "border-slate-200 hover:border-slate-300"}`}><span className="flex items-start justify-between gap-2 text-sm font-bold text-slate-900">{title}{selected && <Check size={16} className="shrink-0 text-fuchsia-700" />}</span><span className="mt-1 block text-xs leading-5 text-slate-500">{description}</span></button>;
+}
+function PlatformCard({ selected, title, subtitle, icon, onClick }: { selected: boolean; title: string; subtitle: string; icon: React.ReactNode; onClick: () => void }) {
+  return <button type="button" onClick={onClick} aria-pressed={selected} className={`flex items-center gap-3 rounded-2xl border p-4 text-left transition ${selected ? "border-fuchsia-300 bg-gradient-to-br from-fuchsia-50 to-orange-50 ring-2 ring-fuchsia-100" : "border-slate-200 hover:border-slate-300"}`}><span className={`grid size-11 shrink-0 place-items-center rounded-xl ${selected ? "bg-gradient-to-br from-fuchsia-600 to-orange-500 text-white" : "bg-slate-100 text-slate-500"}`}>{icon}</span><span className="min-w-0 flex-1"><span className="block font-bold text-slate-900">{title}</span><span className="mt-0.5 block text-xs text-slate-500">{subtitle}</span></span><span className={`grid size-5 place-items-center rounded-full border ${selected ? "border-fuchsia-600 bg-fuchsia-600 text-white" : "border-slate-300"}`}>{selected && <Check size={13} />}</span></button>;
+}
+function SummaryLine({ label, value }: { label: string; value: string }) {
+  return <div className="flex items-start justify-between gap-3 py-2 text-xs"><span className="shrink-0 text-slate-500">{label}</span><span className="max-w-[65%] text-right font-semibold text-slate-800">{value}</span></div>;
+}
+
+function CampaignPreview({ form, brandName, averageBudget }: { form: FormState; brandName: string; averageBudget: number }) {
+  const target = promotionTargets.find(([value]) => value === form.promotionTarget)?.[1] ?? "Not selected";
+  const creatorType = creatorTypes.find(([value]) => value === form.creatorType)?.[1] ?? "Not selected";
+  const compensation = compensationTypes.find(([value]) => value === form.compensationType)?.[1] ?? "Not selected";
+  const location = locationTypes.find(([value]) => value === form.campaignLocationType)?.[1] ?? "Online";
+  const audience = form.audienceLocation === "Any location" ? "Any location" : `${form.audienceLocation}${form.audienceLocationDetail ? ` · ${form.audienceLocationDetail}` : ""}`;
+  return <div className="space-y-4">
+    <div><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Creator-facing preview</p><h3 className="mt-1 text-lg font-bold text-slate-950">Review every detail before publishing.</h3></div>
+    <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      {form.coverImageUrl ? <img src={form.coverImageUrl} alt="" className="h-48 w-full object-cover" /> : <div className="grid h-36 place-items-center bg-gradient-to-br from-fuchsia-100 via-pink-50 to-orange-100 text-sm font-semibold text-fuchsia-700">Campaign cover image (optional)</div>}
+      <div className="space-y-4 p-5">
+        <div><p className="text-xs font-semibold text-fuchsia-700">{brandName} · {form.category || "Campaign category"}</p><h4 className="mt-1 text-xl font-bold text-slate-950">{form.title || "Campaign name"}</h4></div>
+        <div className="flex flex-wrap gap-2">{form.platforms.map((item) => <span key={item} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold">{platformNames[item]}</span>)}{form.contentFormats.map((item) => <span key={item} className="rounded-full bg-fuchsia-50 px-3 py-1 text-xs text-fuchsia-800">{item}</span>)}</div>
+        <div className="grid gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-2">
+          <PreviewLine label="Promoting" value={`${form.promotionName || "Product / service name"} · ${target}`} />
+          <PreviewLine label="Creator type" value={creatorType} />
+          <PreviewLine label="Creator categories" value={form.creatorCategories.join(", ") || "Not selected"} />
+          <PreviewLine label="Minimum followers" value={form.platforms.map((platform) => `${platformNames[platform]} ${new Intl.NumberFormat("en-IN").format(form.minimumFollowers[platform] ?? 0)}+`).join(" · ") || "Any"} />
+          <PreviewLine label="Deliverables" value={Object.entries(form.deliverableQuantities).map(([item, quantity]) => `${quantity} × ${item}`).join(", ") || "Not selected"} />
+          <PreviewLine label="Compensation" value={compensation} />
+          {["EXCHANGE", "PAID_AND_EXCHANGE"].includes(form.compensationType) && <PreviewLine label="Product / service value" value={form.productValue ? amount(Number(form.productValue)) : "Not set"} />}
+          <PreviewLine label="Budget" value={form.totalBudget ? `${amount(Number(form.totalBudget))} total · ${averageBudget ? amount(averageBudget) + " avg/creator" : ""}` : "Not set"} />
+          <PreviewLine label="Creators needed" value={form.slots || "1"} />
+          <PreviewLine label="Application deadline" value={form.applicationDeadline ? new Date(form.applicationDeadline).toLocaleString("en-IN") : "Not set"} />
+          <PreviewLine label="Campaign dates" value={form.startDate && form.endDate ? `${new Date(form.startDate).toLocaleDateString("en-IN")} – ${new Date(form.endDate).toLocaleDateString("en-IN")}` : "Not set"} />
+          <PreviewLine label="Campaign location" value={form.location || location} />
+          <PreviewLine label="Audience location" value={audience} />
+        </div>
+        <p className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-900">Creators apply through Buildin. Once you publish, eligible creators can discover and apply to this campaign.</p>
+      </div>
+    </article>
+  </div>;
+}
+function PreviewLine({ label, value }: { label: string; value: string }) {
+  return <div><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{label}</p><p className="mt-1 break-words text-sm font-medium text-slate-900">{value}</p></div>;
+}
+
+function CampaignCard({ campaign, busy, onApps, onEdit, onDuplicate, onAction }: {
+  campaign: Campaign;
+  busy: boolean;
+  onApps: () => void;
+  onEdit: () => void;
+  onDuplicate: () => void;
+  onAction: (status: string) => void;
+}) {
+  const quantities = campaign.deliverableQuantities ?? {};
+  const deliverables = campaign.deliverables.map((item) => `${quantities[item] ?? 1} × ${item}`);
+  return <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    {campaign.coverImageUrl && <img src={campaign.coverImageUrl} alt="" className="h-36 w-full object-cover" />}
+    <div className="p-5">
+      <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="truncate font-bold text-slate-950">{campaign.title}</h3><p className="mt-1 text-xs text-slate-500">{campaign.categories.join(", ") || "Uncategorized"} · {campaign.platforms.map((item) => platformNames[item] ?? item).join(", ")}</p></div><span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${campaign.status === "PUBLISHED" ? "bg-emerald-50 text-emerald-700" : campaign.status === "DRAFT" ? "bg-slate-100 text-slate-700" : "bg-amber-50 text-amber-800"}`}>{campaign.status}</span></div>
+      <p className="mt-3 line-clamp-2 text-sm text-slate-600">{campaign.promotionName ? `${campaign.promotionName} · ${campaign.brief}` : campaign.brief}</p>
+      <div className="mt-3 flex flex-wrap gap-1.5">{deliverables.slice(0, 3).map((item) => <span key={item} className="rounded-full bg-fuchsia-50 px-2.5 py-1 text-xs text-fuchsia-800">{item}</span>)}</div>
+      <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-500"><span>{campaign._count?.applications ?? 0} applications</span><span>{campaign.slots} creators</span><span>{amount(campaign.totalBudget ?? campaign.budgetMax ?? campaign.budgetMin)}</span></div>
+      <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+        <button type="button" onClick={onApps} disabled={busy} className="rounded-xl bg-slate-950 px-3.5 py-2 text-sm font-semibold text-white disabled:opacity-50">Applications</button>
+        <button type="button" onClick={onEdit} disabled={busy} className="rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50">Edit</button>
+        <button type="button" onClick={onDuplicate} disabled={busy} className="rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50">Duplicate</button>
+        {campaign.status === "DRAFT" && <button type="button" onClick={() => onAction("PUBLISHED")} disabled={busy} className="rounded-xl border border-emerald-200 px-3.5 py-2 text-sm font-semibold text-emerald-700 disabled:opacity-50">Publish</button>}
+        {campaign.status === "PUBLISHED" && <button type="button" onClick={() => onAction("PAUSED")} disabled={busy} className="rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-semibold text-slate-600 disabled:opacity-50">Pause</button>}
+        {campaign.status === "PAUSED" && <button type="button" onClick={() => onAction("PUBLISHED")} disabled={busy} className="rounded-xl border border-emerald-200 px-3.5 py-2 text-sm font-semibold text-emerald-700 disabled:opacity-50">Resume</button>}
+        {["PUBLISHED", "PAUSED"].includes(campaign.status) && <button type="button" onClick={() => onAction("CLOSED")} disabled={busy} className="rounded-xl border border-red-200 px-3.5 py-2 text-sm font-semibold text-red-700 disabled:opacity-50">Close</button>}
+      </div>
+    </div>
+  </article>;
+}

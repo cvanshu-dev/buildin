@@ -43,13 +43,32 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   }
 
   const [profile, campaign] = await Promise.all([
-    prisma.creatorProfile.findUnique({ where: { userId: user.id }, select: { id: true, isPublic: true } }),
+    prisma.creatorProfile.findUnique({
+      where: { userId: user.id },
+      select: {
+        id: true,
+        isPublic: true,
+        categories: true,
+        specialties: true,
+        city: true,
+        state: true,
+        socialAccounts: { select: { platform: true, followers: true } },
+      },
+    }),
     prisma.campaign.findFirst({
       where: {
         id, status: "PUBLISHED",
         OR: [{ applicationDeadline: null }, { applicationDeadline: { gte: new Date() } }],
       },
-      select: { id: true },
+      select: {
+        id: true,
+        platforms: true,
+        creatorCategories: true,
+        minimumFollowers: true,
+        audienceLocation: true,
+        slots: true,
+        _count: { select: { applications: { where: { status: "ACCEPTED" } } } },
+      },
     }),
   ]);
 
@@ -59,7 +78,30 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!campaign) {
     return NextResponse.json({ error: "Campaign is not accepting applications." }, { status: 404 });
   }
-
+  if (campaign._count.applications >= campaign.slots) {
+    return NextResponse.json({ error: "All creator slots for this campaign have been filled." }, { status: 409 });
+  }
+  const creatorCategories = new Set([...profile.categories, ...profile.specialties].map((value) => value.trim().toLowerCase()));
+  if (campaign.creatorCategories.length && !campaign.creatorCategories.some((value) => {
+    const required = value.trim().toLowerCase();
+    return [...creatorCategories].some((category) => category.includes(required) || required.includes(category));
+  })) {
+    return NextResponse.json({ error: "Your creator categories don’t match this campaign’s requirements." }, { status: 403 });
+  }
+  const socialAccounts = new Map(profile.socialAccounts.map((account) => [account.platform.toUpperCase(), account.followers]));
+  const minimumFollowers = campaign.minimumFollowers as Record<string, number>;
+  const missingPlatform = campaign.platforms.find((platform) => !socialAccounts.has(platform.toUpperCase()));
+  if (missingPlatform) {
+    return NextResponse.json({ error: `Add your ${missingPlatform} account to your creator profile before applying.` }, { status: 403 });
+  }
+  const belowMinimum = campaign.platforms.find((platform) => {
+    const minimum = Number(minimumFollowers[platform] ?? 0);
+    const followers = socialAccounts.get(platform.toUpperCase());
+    return minimum > 0 && (followers == null || followers < minimum);
+  });
+  if (belowMinimum) {
+    return NextResponse.json({ error: `Your ${belowMinimum} account does not meet the minimum follower requirement.` }, { status: 403 });
+  }
   try {
     const application = await prisma.campaignApplication.create({
       data: { campaignId: id, creatorProfileId: profile.id, ...parsed.data },

@@ -85,6 +85,7 @@ export function ProfileWorkspace({
   const [platform, setPlatform] = useState("INSTAGRAM");
   const [creatorSection, setCreatorSection] = useState<"profile" | "portfolio" | "social" | "verification">("profile");
   const [handle, setHandle] = useState("");
+  const [socialProfileUrl, setSocialProfileUrl] = useState("");
 
   // Load profile and latest verification status.
   const load = useCallback(async () => {
@@ -299,6 +300,7 @@ export function ProfileWorkspace({
         body: JSON.stringify({
           platform,
           handle,
+          ...(socialProfileUrl.trim() ? { profileUrl: socialProfileUrl.trim() } : {}),
         }),
       });
 
@@ -313,6 +315,7 @@ export function ProfileWorkspace({
       }
 
       setHandle("");
+      setSocialProfileUrl("");
       setUrl("");
       setMessage("Social account saved.");
 
@@ -504,9 +507,10 @@ export function ProfileWorkspace({
               <select
                 className="rounded-xl border border-slate-200 bg-white p-3 text-slate-900"
                 value={platform}
-                onChange={(event) =>
-                  setPlatform(event.target.value)
-                }
+                onChange={(event) => {
+                  setPlatform(event.target.value);
+                  setSocialProfileUrl("");
+                }}
               >
                 {[
                   "INSTAGRAM",
@@ -530,6 +534,13 @@ export function ProfileWorkspace({
                   setHandle(event.target.value)
                 }
               />
+              {platform !== "INSTAGRAM" && <input
+                type="url"
+                className="rounded-xl border border-slate-200 bg-slate-50 p-3"
+                placeholder="https://youtube.com/@yourchannel"
+                value={socialProfileUrl}
+                onChange={(event) => setSocialProfileUrl(event.target.value)}
+              />}
 
             </div>
 
