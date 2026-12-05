@@ -12,6 +12,7 @@ const updateSchema=z.object({
  subjectDescription:z.string().trim().max(2000).nullable().optional(),
  subjectValue:z.number().int().min(0).nullable().optional(),
  coverImageUrl:z.string().url().max(2048).nullable().optional(),
+ coverImagePublicId:z.string().min(1).max(240).nullable().optional(),
  objectives:z.array(z.string().trim().min(2).max(100)).max(10).optional(),categories:z.array(z.string().trim().min(1).max(50)).min(1).max(12).optional(),
  platforms:z.array(z.string().trim().min(1).max(30)).max(8).optional(),location:z.string().trim().max(100).nullable().optional(),
  budgetMin:z.number().int().min(0).nullable().optional(),budgetMax:z.number().int().min(0).nullable().optional(),
@@ -29,6 +30,16 @@ export async function PATCH(request:Request,context:{params:Promise<{id:string}>
  if(!campaign)return NextResponse.json({error:"Campaign not found."},{status:404});
  const d=parsed.data;
  if (d.subjectUrl === "") d.subjectUrl = null;
+ const { coverImagePublicId, ...campaignData } = d;
+ let verifiedCover = null;
+ if (coverImagePublicId) {
+  const coverUrl = campaignData.coverImageUrl;
+  if (!coverUrl) return NextResponse.json({error:"A verified campaign cover upload is required."},{status:400});
+  const parsedCoverUrl = new URL(coverUrl);
+  if (parsedCoverUrl.protocol !== "https:" || parsedCoverUrl.hostname !== "res.cloudinary.com") return NextResponse.json({error:"Campaign cover must be hosted on Cloudinary."},{status:400});
+  verifiedCover = await prisma.mediaAsset.findFirst({where:{ownerUserId:user.id,publicId:coverImagePublicId,context:"campaign-cover",resourceType:"image",secureUrl:coverUrl,linkedAt:null},select:{id:true}});
+  if (!verifiedCover) return NextResponse.json({error:"Campaign cover upload is not verified, already attached, or not owned by this account."},{status:403});
+ }
  const nextCampaignType=d.campaignType??campaign.campaignType;
  const nextSubjectName=d.subjectName!==undefined?d.subjectName:campaign.subjectName;
  if(nextCampaignType!=="CONTENT_CREATION"&&!nextSubjectName?.trim())return NextResponse.json({error:"Add the product, service, business or event name."},{status:400});
@@ -47,7 +58,12 @@ export async function PATCH(request:Request,context:{params:Promise<{id:string}>
    if(d.status&&d.status!==current.status&&!transitions[current.status]?.includes(d.status))throw new Error("STATUS_CONFLICT");
    const accepted=await tx.campaignApplication.count({where:{campaignId:id,status:"ACCEPTED"}});
    if((d.slots??current.slots)<accepted)throw new Error("SLOTS_BELOW_ACCEPTED");
-   return tx.campaign.update({where:{id},data:{...d,...(d.applicationDeadline!==undefined?{applicationDeadline:deadline}:{}),...(d.startDate!==undefined?{startDate:start}:{}),...(d.endDate!==undefined?{endDate:end}:{})}});
+   const updated = await tx.campaign.update({where:{id},data:{...campaignData,...(d.applicationDeadline!==undefined?{applicationDeadline:deadline}:{}),...(d.startDate!==undefined?{startDate:start}:{}),...(d.endDate!==undefined?{endDate:end}:{})}});
+   if (verifiedCover) {
+    const linked = await tx.mediaAsset.updateMany({where:{id:verifiedCover.id,ownerUserId:user.id,context:"campaign-cover",linkedAt:null},data:{linkedAt:new Date()}});
+    if (linked.count !== 1) throw new Error("MEDIA_ALREADY_LINKED");
+   }
+   return updated;
   },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
   return NextResponse.json({campaign:updated});
  }catch(e){
