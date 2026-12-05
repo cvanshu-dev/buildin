@@ -17,7 +17,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
       ],
     },
     include: {
-      campaign: { select: { id: true, title: true, brief: true, startDate: true, endDate: true, brand: { select: { name: true } } } },
+      campaign: { select: { id: true, title: true, brief: true, productType: true, productName: true, productUrl: true, productDescription: true, startDate: true, endDate: true, brand: { select: { name: true } } } },
       creatorProfile: { select: { id: true, displayName: true, userId: true } },
       messages: { orderBy: { createdAt: "asc" }, take: 100, include: { sender: { select: { id: true, name: true } } } },
       deliverables: {

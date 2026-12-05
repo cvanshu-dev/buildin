@@ -196,16 +196,19 @@ model Campaign {
   id             String   @id @default(cuid())
   brandId        String
   title          String
-  brief          String
-  campaignType   String   @default("PRODUCT")
-  subjectName    String?
-  subjectUrl     String?
-  subjectDescription String?
-  subjectValue   Int?
+  brief          String?
   coverImageUrl  String?
+  productType    String?
+  productName    String?
+  productUrl     String?
+  productDescription String? @db.VarChar(500)
+  productValue   Int?
   objectives     String[]
   categories     String[]
   platforms      String[]
+  creatorTypes   String[] @default([])
+  instagramMinFollowers Int?
+  youtubeMinFollowers Int?
   location       String?
   budgetMin      Int?
   budgetMax      Int?

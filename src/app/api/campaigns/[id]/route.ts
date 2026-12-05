@@ -5,20 +5,28 @@ import { getCurrentUser } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
 
 const updateSchema=z.object({
- title:z.string().trim().min(4).max(120).optional(),brief:z.string().trim().min(30).max(5000).optional(),
- campaignType:z.enum(["PRODUCT","SERVICE","BUSINESS","EVENT","CONTENT_CREATION","OTHER"]).optional(),
- subjectName:z.string().trim().max(160).nullable().optional(),
- subjectUrl:z.union([z.string().trim().url().max(2048),z.literal("")]).nullable().optional(),
- subjectDescription:z.string().trim().max(2000).nullable().optional(),
- subjectValue:z.number().int().min(0).nullable().optional(),
+ title:z.string().trim().min(4).max(120).optional(),
+ brief:z.string().trim().max(5000).nullable().optional(),
  coverImageUrl:z.string().url().max(2048).nullable().optional(),
- objectives:z.array(z.string().trim().min(2).max(100)).max(10).optional(),categories:z.array(z.string().trim().min(1).max(50)).min(1).max(12).optional(),
- platforms:z.array(z.string().trim().min(1).max(30)).max(8).optional(),location:z.string().trim().max(100).nullable().optional(),
+ productType:z.enum(["PRODUCT","SERVICE"]).optional(),
+ productName:z.string().trim().min(2).max(120).optional(),
+ productUrl:z.string().url().max(2048).nullable().optional(),
+ productDescription:z.string().trim().max(500).nullable().optional(),
+ productValue:z.number().int().min(0).nullable().optional(),
+ objectives:z.array(z.string().trim().min(2).max(100)).max(10).optional(),
+ categories:z.array(z.string().trim().min(1).max(50)).min(1).max(30).optional(),
+ platforms:z.array(z.enum(["INSTAGRAM","YOUTUBE"])).min(1).max(2).optional(),
+ creatorTypes:z.array(z.enum(["INFLUENCER","UGC","REVIEWER","EXPERT","AFFILIATE","ENTERTAINER"])).min(1).max(6).optional(),
+ instagramMinFollowers:z.number().int().min(0).nullable().optional(),
+ youtubeMinFollowers:z.number().int().min(0).nullable().optional(),
+ location:z.string().trim().max(100).nullable().optional(),
  budgetMin:z.number().int().min(0).nullable().optional(),budgetMax:z.number().int().min(0).nullable().optional(),
  slots:z.number().int().min(1).max(100).optional(),applicationDeadline:z.string().datetime().nullable().optional(),
  startDate:z.string().datetime().nullable().optional(),endDate:z.string().datetime().nullable().optional(),
-status:z.enum(["DRAFT","PUBLISHED","PAUSED","CLOSED"]).optional()
-}).refine(v=>Object.keys(v).length>0,"Provide at least one field to update.");
+ status:z.enum(["DRAFT","PUBLISHED","PAUSED","CLOSED"]).optional()
+}).refine(v=>Object.keys(v).length>0,"Provide at least one field to update.")
+.refine(v=>v.platforms===undefined||v.platforms.includes("INSTAGRAM")||v.instagramMinFollowers===undefined||v.instagramMinFollowers===null,"Select Instagram to set its follower minimum.")
+.refine(v=>v.platforms===undefined||v.platforms.includes("YOUTUBE")||v.youtubeMinFollowers===undefined||v.youtubeMinFollowers===null,"Select YouTube to set its follower minimum.");
 const transitions:Record<string,string[]>={DRAFT:["PUBLISHED"],PUBLISHED:["PAUSED","CLOSED"],PAUSED:["PUBLISHED","CLOSED"],CLOSED:[]};
 export async function PATCH(request:Request,context:{params:Promise<{id:string}>}){
  const user=await getCurrentUser();if(!user)return NextResponse.json({error:"Unauthorized"},{status:401});
@@ -28,10 +36,10 @@ export async function PATCH(request:Request,context:{params:Promise<{id:string}>
  const campaign=await prisma.campaign.findFirst({where:{id,brand:{members:{some:{userId:user.id,title:"Owner"}}}}});
  if(!campaign)return NextResponse.json({error:"Campaign not found."},{status:404});
  const d=parsed.data;
- if (d.subjectUrl === "") d.subjectUrl = null;
- const nextCampaignType=d.campaignType??campaign.campaignType;
- const nextSubjectName=d.subjectName!==undefined?d.subjectName:campaign.subjectName;
- if(nextCampaignType!=="CONTENT_CREATION"&&!nextSubjectName?.trim())return NextResponse.json({error:"Add the product, service, business or event name."},{status:400});
+ const nextPlatforms=d.platforms??campaign.platforms;
+ if(d.instagramMinFollowers===undefined&&d.platforms!==undefined&&!nextPlatforms.includes("INSTAGRAM"))d.instagramMinFollowers=null;
+ if(d.youtubeMinFollowers===undefined&&d.platforms!==undefined&&!nextPlatforms.includes("YOUTUBE"))d.youtubeMinFollowers=null;
+ if(d.productType===undefined&&d.productName!==undefined&&campaign.productType==null)d.productType="PRODUCT";
  const nextMin=d.budgetMin!==undefined?d.budgetMin:campaign.budgetMin,nextMax=d.budgetMax!==undefined?d.budgetMax:campaign.budgetMax;
  if(nextMin!=null&&nextMax!=null&&nextMax<nextMin)return NextResponse.json({error:"Maximum budget must be greater than minimum."},{status:400});
  const start=d.startDate!==undefined?(d.startDate?new Date(d.startDate):null):campaign.startDate;
