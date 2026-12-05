@@ -38,8 +38,10 @@ export async function GET(){
   const campaigns=await prisma.campaign.findMany({where:{status:"PUBLISHED",OR:[{applicationDeadline:null},{applicationDeadline:{gte:new Date()}}]},orderBy:{createdAt:"desc"},take:50,select:{id:true,title:true,brief:true,productType:true,productName:true,productUrl:true,productDescription:true,productValue:true,objectives:true,categories:true,platforms:true,creatorTypes:true,instagramMinFollowers:true,youtubeMinFollowers:true,location:true,budgetMin:true,budgetMax:true,currency:true,slots:true,applicationDeadline:true,startDate:true,endDate:true,brand:{select:{name:true,industry:true,city:true,state:true}}}});
   const accounts=profile?.socialAccounts||[];
   const eligible=campaigns.filter(c=>{
-   const instagram=c.instagramMinFollowers==null||!!accounts.find(a=>a.platform==="INSTAGRAM"&&(a.followers??0)>=c.instagramMinFollowers);
-   const youtube=c.youtubeMinFollowers==null||!!accounts.find(a=>a.platform==="YOUTUBE"&&(a.followers??0)>=c.youtubeMinFollowers);
+   const instagramMinFollowers=c.instagramMinFollowers;
+   const youtubeMinFollowers=c.youtubeMinFollowers;
+   const instagram=instagramMinFollowers==null||!!accounts.find(a=>a.platform==="INSTAGRAM"&&(a.followers??0)>=instagramMinFollowers);
+   const youtube=youtubeMinFollowers==null||!!accounts.find(a=>a.platform==="YOUTUBE"&&(a.followers??0)>=youtubeMinFollowers);
    return instagram&&youtube;
   });
   return NextResponse.json({campaigns:eligible});
