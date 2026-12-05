@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
 type Tab = "overview" | "campaigns" | "creators" | "shortlist" | "invitations" | "applications" | "collaborations" | "profile" | "notifications" | "finance";
-type Campaign = { id:string; title:string; brief:string|null; status:string; objectives:string[]; categories:string[]; platforms:string[]; location:string|null; budgetMin:number|null; budgetMax:number|null; slots:number; applicationDeadline:string|null; startDate:string|null; endDate:string|null; productType?:string|null;productName?:string|null;productUrl?:string|null;productDescription?:string|null;productValue?:number|null;creatorTypes?:string[];instagramMinFollowers?:number|null;youtubeMinFollowers?:number|null; _count?:{applications:number} };
+type Campaign = { id:string; targetLocation?:string|null; title:string; brief:string|null; status:string; objectives:string[]; categories:string[]; platforms:string[]; location:string|null; budgetMin:number|null; budgetMax:number|null; slots:number; applicationDeadline:string|null; startDate:string|null; endDate:string|null; productType?:string|null;productName?:string|null;productUrl?:string|null;productDescription?:string|null;productValue?:number|null;creatorTypes?:string[];instagramMinFollowers?:number|null;youtubeMinFollowers?:number|null; _count?:{applications:number} };
 type ProductType = "PRODUCT" | "SERVICE";
 type CreatorType = "INFLUENCER" | "UGC" | "REVIEWER" | "EXPERT" | "AFFILIATE" | "ENTERTAINER";
 type CampaignForm = {
@@ -13,6 +13,7 @@ type CampaignForm = {
  productType:ProductType; productName:string; productUrl:string; productDescription:string; productValue:string;
  creatorTypes:CreatorType[]; instagramMinFollowers:string; youtubeMinFollowers:string; targetLocation:string;
 };
+const emptyForm:CampaignForm={title:"",brief:"",objectives:[],categories:[],platforms:[],location:"",budgetMin:"",budgetMax:"",slots:"1",applicationDeadline:"",startDate:"",endDate:"",productType:"PRODUCT",productName:"",productUrl:"",productDescription:"",productValue:"",creatorTypes:["INFLUENCER"],instagramMinFollowers:"",youtubeMinFollowers:"",targetLocation:""};
 type Creator = { id:string; displayName:string|null; bio:string|null; city:string|null; state:string|null; categories:string[]; specialties:string[]; portfolioItems:{id:string;title:string;mediaUrl:string;mediaType:string}[]; socialAccounts:{platform:string;handle:string;followers:number|null}[] };
 type Application = { id:string; pitch:string; proposedRate:number|null; status:string; createdAt:string; creatorProfile:{id:string;displayName:string|null;city:string|null;state:string|null;categories:string[];specialties:string[];socialAccounts:{platform:string;followers:number|null}[]} };
 type Collaboration = { id:string; status:string; agreedAmount:number|null; campaign:{id:string;title:string}; creatorProfile:{id:string;displayName:string|null;city:string|null;state:string|null;socialAccounts:{platform:string;followers:number|null}[]}; deliverables:{id:string;title:string;status:string;dueAt:string|null;assetUrl:string|null}[]; agreement:{id:string;title:string;status:string;currentVersion:number}|null; _count:{messages:number} };
@@ -29,15 +30,8 @@ const muted="text-sm text-slate-600";
 const nav:[Tab,string,string][]=[["overview","Overview","⌂"],["campaigns","Campaigns","▤"],["creators","Find creators","◎"],["shortlist","Shortlist","☆"],["invitations","Invitations","✉"],["applications","Applications","↗"],["collaborations","Collaborations","◇"],["profile","Brand profile","◉"],["notifications","Notifications","♧"],["finance","Finance","₹"]];
 export function BrandDashboard({brandName,brandLogo}:{brandName:string;brandLogo:string|null}) {
  const [tab,setTab]=useState<Tab>("overview"),[overview,setOverview]=useState<Overview|null>(null),[campaigns,setCampaigns]=useState<Campaign[]>([]),[creators,setCreators]=useState<Creator[]>([]),[collaborations,setCollaborations]=useState<Collaboration[]>([]),[applications,setApplications]=useState<Application[]>([]),[selectedCampaign,setSelectedCampaign]=useState(""),[query,setQuery]=useState(""),[city,setCity]=useState(""),[category,setCategory]=useState(""),[platform,setPlatform]=useState(""),[message,setMessage]=useState(""),[busy,setBusy]=useState(false),[notifications,setNotifications]=useState<NotificationItem[]>([]),[shortlist,setShortlist]=useState<ShortlistItem[]>([]),[invitations,setInvitations]=useState<InvitationItem[]>([]),[savedIds,setSavedIds]=useState<string[]>([]),[inviteCampaign,setInviteCampaign]=useState(""),[editingCampaignId,setEditingCampaignId]=useState("");
-type ProductType = "PRODUCT" | "SERVICE";
-type CreatorType = "INFLUENCER" | "UGC" | "REVIEWER" | "EXPERT" | "AFFILIATE" | "ENTERTAINER";
-type CampaignForm = {
- title:string; brief:string; objectives:string[]; categories:string[]; platforms:string[]; location:string;
- budgetMin:string; budgetMax:string; slots:string; applicationDeadline:string; startDate:string; endDate:string;
- productType:ProductType; productName:string; productUrl:string; productDescription:string; productValue:string;
- creatorTypes:CreatorType[]; instagramMinFollowers:string; youtubeMinFollowers:string; targetLocation:string;
-};
- const [profile,setProfile]=useState<Record<string,string>>({});
+ const [form,setForm]=useState<CampaignForm>(emptyForm);
+ const [campaignStep,setCampaignStep]=useState(0);
  const [profile,setProfile]=useState<Record<string,string>>({});
  const request=async(url:string,init?:RequestInit)=>{const r=await fetch(url,{...init,headers:{"Content-Type":"application/json",...(init?.headers||{})},cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Request failed");return d;};
  const load=useCallback(async()=>{try{const [o,c,co,n,p,sl,iv]=await Promise.all([request("/api/brand/overview"),request("/api/campaigns"),request("/api/brand/collaborations"),request("/api/notifications"),request("/api/profile"),request("/api/brand/shortlist"),request("/api/brand/invitations")]);setOverview(o);setCampaigns(c.campaigns||[]);setCollaborations(co.collaborations||[]);setNotifications(n.notifications||[]);setShortlist(sl.items||[]);setSavedIds((sl.items||[]).map((x:ShortlistItem)=>x.creatorProfile.id));setInvitations(iv.items||[]);const b=p.profile||{};setProfile(Object.fromEntries(["name","website","industry","description","city","state","address","contactName","contactEmail","phone","gstin"].map(k=>[k,b[k]??""]))); }catch(e){setMessage(e instanceof Error?e.message:"Unable to load dashboard");}},[]);
@@ -48,6 +42,7 @@ type CampaignForm = {
  const act=async(fn:()=>Promise<unknown>,success:string)=>{setBusy(true);setMessage("");try{await fn();setMessage(success);await load();}catch(e){setMessage(e instanceof Error?e.message:"Action failed");}finally{setBusy(false);}};
  const campaignPayload=()=>({
   title:form.title,
+  brief:form.brief||null,
   objectives:form.objectives,
   categories:form.categories,
   platforms:form.platforms,

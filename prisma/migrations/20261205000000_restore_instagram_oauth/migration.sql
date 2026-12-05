@@ -1,0 +1,5 @@
+ALTER TABLE "SocialAccount"
+  ADD COLUMN IF NOT EXISTS "source" TEXT NOT NULL DEFAULT 'MANUAL',
+  ADD COLUMN IF NOT EXISTS "instagramUserId" TEXT,
+  ADD COLUMN IF NOT EXISTS "instagramAccessToken" TEXT,
+  ADD COLUMN IF NOT EXISTS "instagramTokenExpiresAt" TIMESTAMP(3);

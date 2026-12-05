@@ -54,8 +54,10 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!profile?.isPublic) return NextResponse.json({ error: "Publish your creator profile before applying." }, { status: 403 });
   if (!campaign) return NextResponse.json({ error: "Campaign is not accepting applications." }, { status: 404 });
 
-  const instagram = campaign.instagramMinFollowers == null || !!profile.socialAccounts.find(a => a.platform === "INSTAGRAM" && (a.followers ?? 0) >= campaign.instagramMinFollowers);
-  const youtube = campaign.youtubeMinFollowers == null || !!profile.socialAccounts.find(a => a.platform === "YOUTUBE" && (a.followers ?? 0) >= campaign.youtubeMinFollowers);
+  const instagramMinFollowers = campaign.instagramMinFollowers;
+  const youtubeMinFollowers = campaign.youtubeMinFollowers;
+  const instagram = instagramMinFollowers == null || !!profile.socialAccounts.find(a => a.platform === "INSTAGRAM" && (a.followers ?? 0) >= instagramMinFollowers);
+  const youtube = youtubeMinFollowers == null || !!profile.socialAccounts.find(a => a.platform === "YOUTUBE" && (a.followers ?? 0) >= youtubeMinFollowers);
   if (!instagram || !youtube) return NextResponse.json({ error: "Your connected audience size does not meet this campaign’s minimum follower requirement." }, { status: 403 });
 
   try {
@@ -110,12 +112,16 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         throw new Error("APPLICATION_NO_LONGER_ACTIONABLE");
       }
 
-      if (parsed.data.decision === "ACCEPTED") {
+          if (parsed.data.decision === "ACCEPTED") {
         const campaign = await tx.campaign.findUnique({
           where: { id },
-          select: { slots: true, status: true },
+          select: { slots: true, status: true, applicationDeadline: true },
         });
-        if (!campaign || campaign.status !== "PUBLISHED") {
+        if (
+          !campaign ||
+          campaign.status !== "PUBLISHED" ||
+          (campaign.applicationDeadline !== null && campaign.applicationDeadline < new Date())
+        ) {
           throw new Error("CAMPAIGN_NOT_ACCEPTING");
         }
 
