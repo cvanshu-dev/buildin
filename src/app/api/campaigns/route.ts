@@ -57,16 +57,9 @@ export async function POST(request:Request){
  if(!parsed.success)return NextResponse.json({error:parsed.error.issues[0]?.message??"Invalid campaign."},{status:400});
  const owner=await prisma.brandMember.findFirst({where:{userId:user.id,title:"Owner"},select:{brandId:true}});
  if(!owner)return NextResponse.json({error:"Only the brand owner can create campaigns."},{status:403});
- const d=parsed.data;
- const { coverImagePublicId, ...campaignData } = d;
- if (campaignData.subjectUrl === "") campaignData.subjectUrl = null;
- if (campaignData.campaignType === "CONTENT_CREATION") {
-  campaignData.subjectName = null;
-  campaignData.subjectUrl = null;
-  campaignData.subjectDescription = null;
-  campaignData.subjectValue = null;
- }
- let media = null;
+  const d = parsed.data;
+  const { coverImagePublicId, ...campaignData } = d;
+  let media = null;
  if (campaignData.coverImageUrl || coverImagePublicId) {
   if (!campaignData.coverImageUrl || !coverImagePublicId) return NextResponse.json({error:"A verified campaign cover upload is required."},{status:400});
   const url = new URL(campaignData.coverImageUrl);
