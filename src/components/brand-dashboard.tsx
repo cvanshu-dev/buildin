@@ -78,7 +78,7 @@ export function BrandDashboard({brandName,brandLogo}:{brandName:string;brandLogo
 </div><p className="mt-2 text-xs text-slate-500">Enter the total budget for all creator partnerships, not the amount per creator. Creator quotes are submitted with applications.</p></div>
 <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs font-semibold uppercase tracking-wider text-blue-700">03 · Schedule</p><div className="mt-3 grid gap-3 sm:grid-cols-2">
 {(["applicationDeadline","startDate","endDate"] as const).map(k=><label key={k} className="block text-sm font-medium">{({applicationDeadline:"Application deadline",startDate:"Campaign start date",endDate:"Campaign end date"})[k]}<input type="datetime-local" className={field+" mt-1"} value={form[k]} onChange={e=>setForm({...form,[k]:e.target.value})}/></label>)}
-</div><p className="mt-2 text-xs text-slate-500">The application deadline should be before the campaign begins. End date must follow start date.</p></div>
+</div><p className="mt-2 text-xs text-slate-500">The application deadline should be before the campaign begins. End date must follow start date.</p></div></div>
 <button disabled={busy} className={btn+" w-full py-3"}>{editingCampaignId?"Save campaign changes":"Save campaign draft"}</button>
 </form></section>}<section className="space-y-4">
 <section className="overflow-hidden rounded-[28px] border border-slate-200/80 bg-white shadow-[0_18px_60px_-40px_rgba(15,23,42,.3)]">
