@@ -110,12 +110,16 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         throw new Error("APPLICATION_NO_LONGER_ACTIONABLE");
       }
 
-      if (parsed.data.decision === "ACCEPTED") {
+          if (parsed.data.decision === "ACCEPTED") {
         const campaign = await tx.campaign.findUnique({
           where: { id },
-          select: { slots: true, status: true },
+          select: { slots: true, status: true, applicationDeadline: true },
         });
-        if (!campaign || campaign.status !== "PUBLISHED") {
+        if (
+          !campaign ||
+          campaign.status !== "PUBLISHED" ||
+          (campaign.applicationDeadline !== null && campaign.applicationDeadline < new Date())
+        ) {
           throw new Error("CAMPAIGN_NOT_ACCEPTING");
         }
 
