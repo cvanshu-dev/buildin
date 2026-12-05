@@ -37,7 +37,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
           languages: true,
           isPublic: true,
           socialAccounts: {
-            select: { platform: true, handle: true, profileUrl: true, followers: true, source: true },
+            select: { platform: true, handle: true, profileUrl: true, followers: true },
           },
           portfolioItems: {
             orderBy: { sortOrder: "asc" },
