@@ -70,6 +70,7 @@ export async function PATCH(request:Request,context:{params:Promise<{id:string}>
   if(e instanceof Error&&e.message==="SLOTS_BELOW_ACCEPTED")return NextResponse.json({error:"Slots cannot be lower than accepted creators."},{status:409});
   if(e instanceof Error&&e.message==="STATUS_CONFLICT")return NextResponse.json({error:"Campaign status changed. Refresh and try again."},{status:409});
   if(e instanceof Error&&e.message==="NOT_FOUND")return NextResponse.json({error:"Campaign not found."},{status:404});
+  if(e instanceof Error&&e.message==="MEDIA_ALREADY_LINKED")return NextResponse.json({error:"Campaign cover upload was already attached. Upload again."},{status:409});
   if(e instanceof Prisma.PrismaClientKnownRequestError&&e.code==="P2034")return NextResponse.json({error:"Campaign was updated concurrently. Retry."},{status:409});
   throw e;
  }
