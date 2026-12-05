@@ -38,7 +38,6 @@ type CampaignForm = {
  creatorTypes:CreatorType[]; instagramMinFollowers:string; youtubeMinFollowers:string; targetLocation:string;
 };
  const [profile,setProfile]=useState<Record<string,string>>({});
- const [profile,setProfile]=useState<Record<string,string>>({});
  const request=async(url:string,init?:RequestInit)=>{const r=await fetch(url,{...init,headers:{"Content-Type":"application/json",...(init?.headers||{})},cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Request failed");return d;};
  const load=useCallback(async()=>{try{const [o,c,co,n,p,sl,iv]=await Promise.all([request("/api/brand/overview"),request("/api/campaigns"),request("/api/brand/collaborations"),request("/api/notifications"),request("/api/profile"),request("/api/brand/shortlist"),request("/api/brand/invitations")]);setOverview(o);setCampaigns(c.campaigns||[]);setCollaborations(co.collaborations||[]);setNotifications(n.notifications||[]);setShortlist(sl.items||[]);setSavedIds((sl.items||[]).map((x:ShortlistItem)=>x.creatorProfile.id));setInvitations(iv.items||[]);const b=p.profile||{};setProfile(Object.fromEntries(["name","website","industry","description","city","state","address","contactName","contactEmail","phone","gstin"].map(k=>[k,b[k]??""]))); }catch(e){setMessage(e instanceof Error?e.message:"Unable to load dashboard");}},[]);
  useEffect(()=>{void load();},[load]);
