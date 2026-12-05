@@ -54,8 +54,10 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!profile?.isPublic) return NextResponse.json({ error: "Publish your creator profile before applying." }, { status: 403 });
   if (!campaign) return NextResponse.json({ error: "Campaign is not accepting applications." }, { status: 404 });
 
-  const instagram = campaign.instagramMinFollowers == null || !!profile.socialAccounts.find(a => a.platform === "INSTAGRAM" && (a.followers ?? 0) >= campaign.instagramMinFollowers);
-  const youtube = campaign.youtubeMinFollowers == null || !!profile.socialAccounts.find(a => a.platform === "YOUTUBE" && (a.followers ?? 0) >= campaign.youtubeMinFollowers);
+  const instagramMinFollowers = campaign.instagramMinFollowers;
+  const youtubeMinFollowers = campaign.youtubeMinFollowers;
+  const instagram = instagramMinFollowers == null || !!profile.socialAccounts.find(a => a.platform === "INSTAGRAM" && (a.followers ?? 0) >= instagramMinFollowers);
+  const youtube = youtubeMinFollowers == null || !!profile.socialAccounts.find(a => a.platform === "YOUTUBE" && (a.followers ?? 0) >= youtubeMinFollowers);
   if (!instagram || !youtube) return NextResponse.json({ error: "Your connected audience size does not meet this campaign’s minimum follower requirement." }, { status: 403 });
 
   try {
