@@ -47,25 +47,12 @@ const schema = z.object({
 export async function GET(){
  const user=await getCurrentUser();if(!user)return NextResponse.json({error:"Unauthorized"},{status:401});
  if(user.role==="CREATOR"){
-  const [profile,campaigns]=await Promise.all([
-   prisma.creatorProfile.findUnique({where:{userId:user.id},select:{id:true,categories:true,specialties:true,city:true,state:true,socialAccounts:{select:{platform:true,followers:true}}}}),
-   prisma.campaign.findMany({where:{status:"PUBLISHED",OR:[{applicationDeadline:null},{applicationDeadline:{gte:new Date()}}]},orderBy:{createdAt:"desc"},take:100,select:{id:true,title:true,brief:true,objectives:true,categories:true,creatorCategories:true,creatorType:true,platforms:true,contentFormats:true,deliverables:true,deliverableQuantities:true,minimumFollowers:true,promotionType:true,promotionTarget:true,promotionName:true,compensationType:true,productValue:true,productDeliveryRequired:true,totalBudget:true,location:true,audienceLocation:true,budgetMin:true,budgetMax:true,currency:true,slots:true,applicationDeadline:true,startDate:true,endDate:true,_count:{select:{applications:{where:{status:"ACCEPTED"}}}},brand:{select:{name:true,industry:true,city:true,state:true}}}}),
-  ]);
-  if(!profile)return NextResponse.json({campaigns:[]});
-  const profileCategories=new Set([...profile.categories,...profile.specialties].map(value=>value.trim().toLowerCase()));
-  const accounts=new Map(profile.socialAccounts.map(account=>[account.platform.toUpperCase(),account.followers]));
-  const eligible=campaigns.filter(campaign=>{
-   if(campaign._count.applications>=campaign.slots)return false;
-   const wantedCategories=campaign.creatorCategories.map(value=>value.trim().toLowerCase());
-   if(wantedCategories.length&&!wantedCategories.some(value=>[...profileCategories].some(category=>category.includes(value)||value.includes(category))))return false;
-   const minimums=campaign.minimumFollowers as Record<string,number>;
-   return campaign.platforms.every(platform=>{
-    const followers=accounts.get(platform.toUpperCase());
-    const minimum=Number(minimums[platform]??0);
-    return followers!==undefined&&(minimum<=0||followers!==null&&followers>=minimum);
-   });
+  const campaigns=await prisma.campaign.findMany({
+   where:{status:"PUBLISHED",OR:[{applicationDeadline:null},{applicationDeadline:{gte:new Date()}}]},
+   orderBy:{createdAt:"desc"},
+   select:{id:true,title:true,brief:true,objectives:true,categories:true,creatorCategories:true,creatorType:true,platforms:true,contentFormats:true,deliverables:true,deliverableQuantities:true,minimumFollowers:true,promotionType:true,promotionTarget:true,promotionName:true,compensationType:true,productValue:true,productDeliveryRequired:true,totalBudget:true,location:true,audienceLocation:true,budgetMin:true,budgetMax:true,currency:true,slots:true,applicationDeadline:true,startDate:true,endDate:true,_count:{select:{applications:{where:{status:"ACCEPTED"}}}},brand:{select:{name:true,industry:true,city:true,state:true}}},
   });
-  return NextResponse.json({campaigns:eligible});
+  return NextResponse.json({campaigns});
  }
  if(user.role!=="BRAND")return NextResponse.json({error:"Forbidden"},{status:403});
  const owner=await prisma.brandMember.findFirst({where:{userId:user.id,title:"Owner"},select:{brandId:true}});
