@@ -37,14 +37,14 @@ export async function GET(){
   const profile=await prisma.creatorProfile.findUnique({where:{userId:user.id},select:{id:true,socialAccounts:{select:{platform:true,followers:true}}}});
   const campaigns=await prisma.campaign.findMany({where:{status:"PUBLISHED",OR:[{applicationDeadline:null},{applicationDeadline:{gte:new Date()}}]},orderBy:{createdAt:"desc"},take:50,select:{id:true,title:true,brief:true,productType:true,productName:true,productUrl:true,productDescription:true,productValue:true,objectives:true,categories:true,platforms:true,creatorTypes:true,instagramMinFollowers:true,youtubeMinFollowers:true,location:true,budgetMin:true,budgetMax:true,currency:true,slots:true,applicationDeadline:true,startDate:true,endDate:true,brand:{select:{name:true,industry:true,city:true,state:true}}}});
   const accounts=profile?.socialAccounts||[];
-  const eligible=campaigns.filter(c=>{
+  const campaignsWithEligibility=campaigns.map(c=>{
    const instagramMinFollowers=c.instagramMinFollowers;
    const youtubeMinFollowers=c.youtubeMinFollowers;
    const instagram=instagramMinFollowers==null||!!accounts.find(a=>a.platform==="INSTAGRAM"&&(a.followers??0)>=instagramMinFollowers);
    const youtube=youtubeMinFollowers==null||!!accounts.find(a=>a.platform==="YOUTUBE"&&(a.followers??0)>=youtubeMinFollowers);
-   return instagram&&youtube;
+   return {...c,canApply:instagram&&youtube,eligibilityMessage:!instagram||!youtube?"Your connected audience size does not meet this campaign’s minimum follower requirement.":null};
   });
-  return NextResponse.json({campaigns:eligible});
+  return NextResponse.json({campaigns:campaignsWithEligibility});
  }
  if(user.role!=="BRAND")return NextResponse.json({error:"Forbidden"},{status:403});
  const owner=await prisma.brandMember.findFirst({where:{userId:user.id,title:"Owner"},select:{brandId:true}});
