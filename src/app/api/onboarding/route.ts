@@ -15,9 +15,9 @@ const schema = z.discriminatedUnion("role", [
     city: z.string().trim().min(2).max(80),
     state: z.string().trim().min(2).max(80),
     address: optionalText(240),
-    contactName: optionalText(100),
+    contactName: z.string().trim().min(2).max(100),
     contactEmail: z.string().trim().email().max(254).optional().or(z.literal("")),
-    phone: optionalText(30),
+    phone: z.string().trim().min(7).max(30),
     gstin: optionalText(15),
   }),
   z.object({
@@ -29,6 +29,7 @@ const schema = z.discriminatedUnion("role", [
     categories: z.array(z.string().trim().min(1).max(50)).max(12).default([]),
     specialties: z.array(z.string().trim().min(1).max(50)).max(12).default([]),
     languages: z.array(z.string().trim().min(1).max(40)).max(10).default([]),
+    phone: z.string().trim().min(7).max(30),
   }),
 ]);
 
@@ -101,6 +102,8 @@ export async function POST(request: Request) {
             },
           });
         }
+
+        if (parsed.data.role === "CREATOR") await tx.user.update({ where: { id: user.id }, data: { contactPhone: parsed.data.phone } });
 
         return tx.user.update({
           where: { id: user.id, role: "PENDING" },
