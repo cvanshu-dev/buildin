@@ -19,10 +19,12 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     select: { id: true, status: true, agreedAmount: true, campaign: { select: { title: true, brand: { select: { members: { select: { userId: true } } } } } }, creatorProfile: { select: { userId: true } } },
   });
   if (!collaboration) return NextResponse.json({ error: "Collaboration not found." }, { status: 404 });
-  if (collaboration.status !== "AWAITING_PAYMENT" || !collaboration.agreedAmount) return NextResponse.json({ error: "This collaboration is not awaiting payment." }, { status: 409 });
+  if (!["AWAITING_PAYMENT", "AGREEMENT_APPROVED"].includes(collaboration.status) || !collaboration.agreedAmount) return NextResponse.json({ error: "This collaboration is not approved and awaiting payment." }, { status: 409 });
+  const agreement = await prisma.collaborationAgreement.findUnique({ where: { collaborationId: id }, select: { status: true } });
+  if (agreement?.status !== "EXECUTED") return NextResponse.json({ error: "Both parties must accept the final agreement before payment activation." }, { status: 409 });
 
   const result = await prisma.$transaction(async tx => {
-    const changed = await tx.collaboration.updateMany({ where: { id, status: "AWAITING_PAYMENT" }, data: { status: "ACTIVE" } });
+    const changed = await tx.collaboration.updateMany({ where: { id, status: collaboration.status }, data: { status: "ACTIVE" } });
     if (changed.count !== 1) throw new Error("STATE_CHANGED");
     await tx.collaborationEvent.create({ data: { collaborationId: id, actorId: actor.id, action: "PAYMENT_VERIFIED_AND_ACTIVATED", message: "Staff verified the brand payment and activated the campaign.", metadata: { paymentReference: parsed.data.paymentReference, agreedAmount: collaboration.agreedAmount } } });
     await tx.auditLog.create({ data: { actorId: actor.id, action: "COLLABORATION_PAYMENT_VERIFIED_AND_ACTIVATED", entityType: "Collaboration", entityId: id, metadata: { paymentReference: parsed.data.paymentReference, agreedAmount: collaboration.agreedAmount } } });
