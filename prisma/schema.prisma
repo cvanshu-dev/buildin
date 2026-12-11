@@ -19,6 +19,7 @@ model User {
   role                 String                @default("PENDING")
   status               String                @default("ACTIVE")
   onboardingDone       Boolean               @default(false)
+  contactPhone         String?               @db.VarChar(30)
   sessions             Session[]
   accounts             Account[]
   brandMemberships     BrandMember[]
