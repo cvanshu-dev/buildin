@@ -79,7 +79,7 @@ export async function POST(request:Request){
   if (!media) return NextResponse.json({error:"Campaign cover upload is not verified, already attached, or not owned by this account."},{status:403});
  }
  const campaign = await prisma.$transaction(async (tx) => {
-  const created = await tx.campaign.create({data:{...campaignData,brandId:owner.brandId,applicationDeadline:d.applicationDeadline?new Date(d.applicationDeadline):null,startDate:d.startDate?new Date(d.startDate):null,endDate:d.endDate?new Date(d.endDate):null}});
+  const created = await tx.campaign.create({data:{...campaignData,managementMode:"MANAGED",brandId:owner.brandId,applicationDeadline:d.applicationDeadline?new Date(d.applicationDeadline):null,startDate:d.startDate?new Date(d.startDate):null,endDate:d.endDate?new Date(d.endDate):null}});
   if (media) {
    const linked = await tx.mediaAsset.updateMany({where:{id:media.id,ownerUserId:user.id,context:"campaign-cover",linkedAt:null},data:{linkedAt:new Date()}});
    if (linked.count !== 1) throw new Error("MEDIA_ALREADY_LINKED");
