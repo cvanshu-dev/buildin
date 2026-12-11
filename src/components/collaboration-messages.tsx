@@ -101,7 +101,7 @@ export function CollaborationMessages({ collaborationId, disabled = false }: { c
 
       <div className="max-h-[min(58vh,620px)] min-h-[300px] space-y-4 overflow-y-auto bg-[#f7f7fa] px-3 py-5 sm:px-5" aria-live="polite" aria-relevant="additions text">
         {loading && <p className="py-8 text-center text-sm text-slate-500">Loading conversation…</p>}
-        {!loading && messages.length === 0 && <div className="py-10 text-center"><p className="text-sm font-medium text-slate-700">No negotiation messages yet</p><p className="mt-1 text-xs text-slate-500">Use the guided options below to start.</p></div>}
+        {!loading && messages.length === 0 && <div className="flex justify-start"><div className="max-w-[90%] rounded-2xl rounded-bl-md border border-slate-200 bg-white px-4 py-3 shadow-sm"><p className="text-sm font-medium text-slate-800">Hi! What would you like to discuss about this collaboration?</p><p className="mt-1 text-[11px] text-slate-400">Choose one of the options below.</p></div></div>}
         {messages.map(message => {
           const own = message.senderId === currentUserId;
           return (
@@ -118,21 +118,20 @@ export function CollaborationMessages({ collaborationId, disabled = false }: { c
             </article>
           );
         })}
-        <div className="flex justify-start"><div className="w-full max-w-[95%] sm:max-w-[88%]"><CollaborationOffers collaborationId={collaborationId} /></div></div>
+        <div className="flex justify-start"><div className="w-full max-w-[95%] sm:max-w-[88%]">
+          <div className="mb-3 max-w-[95%] rounded-2xl rounded-bl-md border border-slate-200 bg-white px-4 py-3 shadow-sm">
+            <p className="text-sm font-medium text-slate-800">Would you like to make or respond to an offer?</p>
+            <p className="mt-1 text-[11px] text-slate-400">Choose a structured offer. No long forms or free-text negotiation.</p>
+          </div>
+          <CollaborationOffers collaborationId={collaborationId} />
+        </div></div>
+        <div className="flex justify-start"><div className="w-full max-w-[95%] rounded-2xl rounded-bl-md border border-slate-200 bg-white p-3 shadow-sm sm:max-w-[88%]">
+          <p className="mb-2 text-sm font-medium text-slate-800">What would you like to discuss?</p>
+          <div className="mb-2 flex gap-2 overflow-x-auto pb-1">{groups.map(group => <button key={group} type="button" onClick={() => setActiveGroup(group)} className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${activeGroup === group ? "bg-rose-500 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>{group}</button>)}</div>
+          <div className="flex flex-wrap gap-2">{visibleReplies.map(reply => <button key={reply.label} type="button" disabled={disabled || negotiationClosed || sending} onClick={() => void sendQuickReply(reply.body)} className="rounded-xl border border-rose-200 bg-white px-3 py-2 text-left text-xs font-medium text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50">{reply.label}</button>)}</div>
+          {(disabled || negotiationClosed) && <p className="mt-3 text-xs text-slate-500">Negotiation has ended. Your agreement and next steps will appear in this conversation.</p>}
+        </div></div>
         <div ref={bottomRef} />
-      </div>
-
-      <div className="border-t border-slate-100 bg-white px-4 py-4 sm:px-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs font-medium text-slate-500">Choose a reply to keep the conversation moving</p>
-        </div>
-        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-          {groups.map(group => <button key={group} type="button" onClick={() => setActiveGroup(group)} className={`shrink-0 rounded-full px-3 py-2 text-xs font-semibold transition ${activeGroup === group ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>{group}</button>)}
-        </div>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {visibleReplies.map(reply => <button key={reply.label} type="button" disabled={disabled || negotiationClosed || sending} onClick={() => void sendQuickReply(reply.body)} className="rounded-full border border-rose-200 bg-white px-3.5 py-2 text-left text-xs font-medium text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50">{reply.label}</button>)}
-        </div>
-        {(disabled || negotiationClosed) && <p className="mt-3 text-xs text-slate-500">Negotiation is closed. Contact your assigned Buildin manager for execution support.</p>}
       </div>
 
       {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
