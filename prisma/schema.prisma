@@ -216,7 +216,7 @@ model Campaign {
   startDate      DateTime?
   endDate        DateTime?
   status         String   @default("DRAFT")
-  managementMode String   @default("SELF_SERVICE")
+  managementMode String   @default("MANAGED")
   promotionType  String?
   promotionTarget String?
   promotionName  String?
