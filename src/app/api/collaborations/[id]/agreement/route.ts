@@ -56,7 +56,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
   if (!collab) return NextResponse.json({ error: "Collaboration not found." }, { status: 404 });
   const isBrandOwner = collab.campaign.brand.members.some((member) => member.userId === user.id);
   if (!isBrandOwner) return NextResponse.json({ error: "Only the brand owner can prepare the agreement." }, { status: 403 });
-  if (collab.status !== "ACTIVE") return NextResponse.json({ error: "Agreements cannot be changed on an inactive collaboration." }, { status: 409 });
+  if (!["AGREEMENT_PENDING", "AWAITING_PAYMENT"].includes(collab.status)) return NextResponse.json({ error: "Agreements can only be prepared after both parties accept the negotiated terms." }, { status: 409 });
 
   const agreement = await prisma.$transaction(async (tx) => {
     const existing = await tx.collaborationAgreement.findUnique({ where: { collaborationId: id } });
@@ -115,7 +115,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
   const collab = await getCollaboration(id);
   if (!collab) return NextResponse.json({ error: "Collaboration not found." }, { status: 404 });
-  if (collab.status !== "ACTIVE") return NextResponse.json({ error: "This collaboration is not active." }, { status: 409 });
+  if (!["AGREEMENT_PENDING", "AWAITING_PAYMENT"].includes(collab.status)) return NextResponse.json({ error: "This collaboration is not awaiting agreement approval." }, { status: 409 });
 
   const isBrandOwner = collab.campaign.brand.members.some((member) => member.userId === user.id);
   const isCreator = collab.creatorProfile.userId === user.id;
@@ -174,6 +174,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         : { status: nextStatus },
     });
     const updated = await tx.collaborationAgreement.update({ where: { id: agreement.id }, data: { status: nextStatus } });
+    if (action === "ACCEPT") {
+      await tx.collaboration.updateMany({ where: { id, status: { in: ["AGREEMENT_PENDING", "AWAITING_PAYMENT"] } }, data: { status: "AWAITING_PAYMENT" } });
+    }
     const ownerId = collab.campaign.brand.members[0]?.userId;
     if (ownerId) {
       const title = action === "ACCEPT" ? "Agreement accepted" : action === "DECLINE" ? "Agreement declined" : "Changes requested on agreement";
