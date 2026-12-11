@@ -23,6 +23,7 @@ export async function GET(request: Request) {
   const page = Math.max(1, Math.min(1000, Number(url.searchParams.get("page")) || 1));
   const where = {
     ...(status ? { status } : {}),
+    ...(actor.role === "CAMPAIGN_MANAGER" ? { assignment: { managerId: actor.id } } : {}),
     ...(q ? { OR: [{ campaign: { title: { contains: q, mode: "insensitive" as const } } }, { campaign: { brand: { name: { contains: q, mode: "insensitive" as const } } } }, { creatorProfile: { displayName: { contains: q, mode: "insensitive" as const } } }] } : {}),
     ...(actor.role === "CAMPAIGN_MANAGER" ? { campaign: { assignedManagerId: actor.id } } : {}),
   };
