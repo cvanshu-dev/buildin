@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
 import { isStaffRole } from "@/lib/roles";
 
-const schema = z.object({ paymentReference: z.string().trim().min(4).max(160) });
+const schema = z.object({ paymentReference: z.string().trim().min(4).max(160), brandConfirmed: z.literal(true) });
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const actor = await getCurrentUser();
@@ -12,7 +12,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!isStaffRole(actor.role) || actor.role === "CAMPAIGN_MANAGER") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const { id } = await context.params;
   const parsed = schema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "A verified payment reference is required." }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: "A verified payment reference and explicit brand payment confirmation are required." }, { status: 400 });
 
   const collaboration = await prisma.collaboration.findUnique({
     where: { id },
