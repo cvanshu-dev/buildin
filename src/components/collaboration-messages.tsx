@@ -116,6 +116,7 @@ export function CollaborationMessages({ collaborationId, disabled = false }: { c
             </article>
           );
         })}
+        <div className="flex justify-start"><div className="w-full max-w-[95%] sm:max-w-[88%]"><CollaborationOffers collaborationId={collaborationId} /></div></div>
         <div ref={bottomRef} />
       </div>
 
@@ -132,9 +133,6 @@ export function CollaborationMessages({ collaborationId, disabled = false }: { c
         {(disabled || negotiationClosed) && <p className="mt-3 text-xs text-slate-500">Negotiation is closed. Contact your assigned Buildin manager for execution support.</p>}
       </div>
 
-      <div className="border-t border-slate-100 bg-[#f7f7fa] px-3 py-4 sm:px-5">
-        <CollaborationOffers collaborationId={collaborationId} />
-      </div>
       {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
       <p className="border-t border-slate-100 px-4 py-2.5 text-center text-[10px] text-slate-400">For everyone’s protection, negotiation uses approved replies and structured deal terms.</p>
     </section>
