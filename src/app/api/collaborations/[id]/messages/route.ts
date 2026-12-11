@@ -62,7 +62,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   const unreadCount = await prisma.collaborationMessage.count({
     where: { collaborationId: id, senderId: { not: user.id }, readAt: null },
   });
-  return NextResponse.json({ currentUserId: user.id, messages: messages.reverse(), unreadCount, hasMore: messages.length === take });
+  return NextResponse.json({ currentUserId: user.id, status: collaboration.status, messages: messages.reverse(), unreadCount, hasMore: messages.length === take });
 }
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
