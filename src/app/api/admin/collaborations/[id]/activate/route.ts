@@ -19,7 +19,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     select: { id: true, status: true, agreedAmount: true, campaign: { select: { title: true, brand: { select: { members: { select: { userId: true } } } } } }, creatorProfile: { select: { userId: true } } },
   });
   if (!collaboration) return NextResponse.json({ error: "Collaboration not found." }, { status: 404 });
-  if (!["AWAITING_PAYMENT", "AGREEMENT_APPROVED"].includes(collaboration.status) || !collaboration.agreedAmount) return NextResponse.json({ error: "This collaboration is not approved and awaiting payment." }, { status: 409 });
+  if (collaboration.status !== "AWAITING_PAYMENT" || !collaboration.agreedAmount) return NextResponse.json({ error: "This collaboration is not approved and awaiting payment." }, { status: 409 });
   const agreement = await prisma.collaborationAgreement.findUnique({ where: { collaborationId: id }, select: { status: true } });
   if (agreement?.status !== "EXECUTED") return NextResponse.json({ error: "Both parties must accept the final agreement before payment activation." }, { status: 409 });
 
