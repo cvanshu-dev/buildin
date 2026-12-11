@@ -14,6 +14,14 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   const actor = await getCurrentUser();
   if (!actor) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!isStaffRole(actor.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (actor.role === "CAMPAIGN_MANAGER") {
+    const assigned = await prisma.collaborationAssignment.findUnique({ where: { collaborationId: id }, select: { managerId: true } });
+    if (assigned?.managerId !== actor.id) return NextResponse.json({ error: "This collaboration is not assigned to you." }, { status: 403 });
+  }
+  if (actor.role === "CAMPAIGN_MANAGER") {
+    const assigned = await prisma.collaborationAssignment.findUnique({ where: { collaborationId: id }, select: { managerId: true } });
+    if (assigned?.managerId !== actor.id) return NextResponse.json({ error: "This collaboration is not assigned to you." }, { status: 403 });
+  }
   const { id } = await context.params;
   const collaboration = await prisma.collaboration.findUnique({
     where: { id },
