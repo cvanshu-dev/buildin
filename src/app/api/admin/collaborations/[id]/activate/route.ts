@@ -14,6 +14,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "A verified payment reference and explicit brand payment confirmation are required." }, { status: 400 });
 
+  if (actor.role === "CAMPAIGN_MANAGER" || actor.role === "FINANCE_MANAGER") return NextResponse.json({ error: "Only administrators can activate paid collaborations." }, { status: 403 });
   const collaboration = await prisma.collaboration.findUnique({
     where: { id },
     select: { id: true, status: true, agreedAmount: true, campaign: { select: { title: true, brand: { select: { members: { select: { userId: true } } } } } }, creatorProfile: { select: { userId: true } } },
