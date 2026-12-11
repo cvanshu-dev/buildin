@@ -35,7 +35,4 @@ CREATE INDEX "AudienceInsight_metricSnapshotId_category_idx" ON "AudienceInsight
 CREATE UNIQUE INDEX "AudienceInsight_metricSnapshotId_category_label_key" ON "AudienceInsight"("metricSnapshotId", "category", "label");
 
 -- AddForeignKey
-ALTER TABLE "SocialAccountMetricSnapshot" ADD CONSTRAINT "SocialAccountMetricSnapshot_socialAccountId_fkey" FOREIGN KEY ("socialAccountId") REFERENCES "SocialAccount"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
 ALTER TABLE "AudienceInsight" ADD CONSTRAINT "AudienceInsight_metricSnapshotId_fkey" FOREIGN KEY ("metricSnapshotId") REFERENCES "SocialAccountMetricSnapshot"("id") ON DELETE CASCADE ON UPDATE CASCADE;
