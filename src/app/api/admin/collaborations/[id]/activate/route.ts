@@ -14,7 +14,6 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "A verified payment reference and explicit brand payment confirmation are required." }, { status: 400 });
 
-  if (actor.role === "CAMPAIGN_MANAGER" || actor.role === "FINANCE_MANAGER") return NextResponse.json({ error: "Only administrators can activate paid collaborations." }, { status: 403 });
   const collaboration = await prisma.collaboration.findUnique({
     where: { id },
     select: { id: true, status: true, agreedAmount: true, campaign: { select: { title: true, brand: { select: { members: { select: { userId: true } } } } } }, creatorProfile: { select: { userId: true } } },
@@ -25,12 +24,6 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (agreement?.status !== "EXECUTED") return NextResponse.json({ error: "Both parties must accept the final agreement before payment activation." }, { status: 409 });
   const [pricing, assignment] = await Promise.all([
     prisma.collaborationPricing.findUnique({ where: { collaborationId: id }, select: { creatorCompensation: true, creatorPlatformFee: true } }),
-    prisma.collaborationAssignment.findUnique({ where: { collaborationId: id }, select: { id: true } }),
-  ]);
-  if (!pricing || pricing.creatorCompensation !== collaboration.agreedAmount || pricing.creatorPlatformFee !== 0) return NextResponse.json({ error: "Finance must calculate and save the brand-only platform fee and management fee before activation." }, { status: 409 });
-  if (!assignment) return NextResponse.json({ error: "Assign a Buildin campaign manager before activation." }, { status: 409 });
-  const [pricing, assignment] = await Promise.all([
-    prisma.collaborationPricing.findUnique({ where: { collaborationId: id }, select: { brandPlatformFee: true, creatorPlatformFee: true, managementFee: true, creatorCompensation: true } }),
     prisma.collaborationAssignment.findUnique({ where: { collaborationId: id }, select: { id: true } }),
   ]);
   if (!pricing || pricing.creatorCompensation !== collaboration.agreedAmount || pricing.creatorPlatformFee !== 0) return NextResponse.json({ error: "Finance must calculate and save the brand-only platform fee and management fee before activation." }, { status: 409 });
