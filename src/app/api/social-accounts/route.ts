@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
 
 const schema=z.object({
-  platform:z.enum(["INSTAGRAM","YOUTUBE","TIKTOK","FACEBOOK","X","LINKEDIN","TWITCH","OTHER"]),
+  platform:z.enum(["INSTAGRAM","YOUTUBE"]),
   handle:z.string().trim().min(1).max(100),
   profileUrl:z.string().url().max(2048).optional(),
   followers:z.number().int().min(0).max(2_000_000_000).optional().nullable(),
