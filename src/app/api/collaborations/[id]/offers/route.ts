@@ -113,16 +113,16 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const accepted = await prisma.$transaction(async tx => {
     const changed = await tx.collaboration.updateMany({
       where: { id, status: { in: ["PENDING_START", "NEGOTIATING"] } },
-      data: { status: "AWAITING_PAYMENT", agreedAmount: amount },
+      data: { status: "AGREEMENT_PENDING", agreedAmount: amount },
     });
     if (changed.count !== 1) throw new Error("COLLABORATION_STATE_CHANGED");
     const event = await tx.collaborationEvent.create({
-      data: { collaborationId: id, actorId: user.id, action: "OFFER_ACCEPTED", message: "Both parties accepted this offer. Awaiting brand payment and Buildin approval.", metadata: { proposalId: proposal.id, offer: metadata as Prisma.InputJsonValue } },
+      data: { collaborationId: id, actorId: user.id, action: "OFFER_ACCEPTED", message: "Both parties accepted the negotiated terms. Awaiting Buildin agreement review.", metadata: { proposalId: proposal.id, offer: metadata as Prisma.InputJsonValue } },
     });
     const allRecipients = [...new Set([collab.creatorProfile.userId, ...collab.campaign.brand.members.map(member => member.userId)])].filter(recipientId => recipientId !== user.id);
     if (allRecipients.length) await tx.notification.createMany({ data: allRecipients.map(userId => ({
       userId, type: "OFFER_ACCEPTED", title: "Final offer accepted",
-      body: `Both parties accepted the offer for ${collab.campaign.title}. Brand payment is the next step.`,
+      body: `Both parties accepted the offer for ${collab.campaign.title}. Buildin will review the agreement and send the payment summary.`,
       href: `/dashboard/${isCreator ? "brand" : "creator"}/collaborations/${id}`,
     })) });
     return event;
@@ -131,5 +131,5 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     throw error;
   });
   if (!accepted) return NextResponse.json({ error: "The collaboration changed. Refresh and try again." }, { status: 409 });
-  return NextResponse.json({ offer: accepted, status: "AWAITING_PAYMENT" });
+  return NextResponse.json({ offer: accepted, status: "AGREEMENT_PENDING" });
 }
