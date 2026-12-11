@@ -13,6 +13,7 @@ const creatorSchema = z.object({
   categories: z.array(z.string().trim().min(1).max(50)).max(12),
   specialties: z.array(z.string().trim().min(1).max(50)).max(12),
   languages: z.array(z.string().trim().min(1).max(40)).max(10),
+  contactPhone: z.string().trim().min(7).max(30),
   isPublic: z.boolean().optional(),
 });
 
@@ -86,7 +87,7 @@ export async function PUT(request: Request) {
       );
     }
 
-    const { isPublic, ...profileData } = parsed.data;
+    const { isPublic, contactPhone, ...profileData } = parsed.data;
 
     if (isPublic === true) {
       const existing = await prisma.creatorProfile.findUnique({
@@ -120,6 +121,8 @@ export async function PUT(request: Request) {
         );
       }
     }
+
+    await prisma.user.update({ where: { id: user.id }, data: { contactPhone } });
 
     const profile = await prisma.creatorProfile.update({
       where: { userId: user.id },
