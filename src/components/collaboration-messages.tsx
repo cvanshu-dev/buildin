@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MediaUploader } from "@/components/media-uploader";
+import { CollaborationOffers } from "@/components/collaboration-offers";
 
 type Message = {
   id: string;
@@ -13,15 +13,25 @@ type Message = {
   attachments?: { id: string; fileName: string; url: string; resourceType: string; bytes: number }[];
 };
 
+const QUICK_REPLIES = [
+  { group: "General", label: "I'm interested", body: "I'm interested in this collaboration. Let's discuss the available terms." },
+  { group: "General", label: "Please clarify", body: "Could you clarify the campaign expectations before we finalise the terms?" },
+  { group: "Pricing", label: "Discuss compensation", body: "I'd like to discuss the compensation for this collaboration." },
+  { group: "Deliverables", label: "Adjust deliverables", body: "I'd like to discuss the deliverables included in this collaboration." },
+  { group: "Timeline", label: "Change timeline", body: "Can we discuss a different delivery timeline?" },
+  { group: "Revisions", label: "Discuss revisions", body: "Can we clarify the number of revisions included?" },
+  { group: "Usage rights", label: "Clarify usage rights", body: "I'd like to clarify the content usage rights for this collaboration." },
+  { group: "General", label: "Need Buildin help", body: "I'd like a Buildin campaign manager to help us clarify this point." },
+] as const;
+
 export function CollaborationMessages({ collaborationId, disabled = false }: { collaborationId: string; disabled?: boolean }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [currentUserId, setCurrentUserId] = useState("");
-  const [draft, setDraft] = useState("");
-  const [attachments, setAttachments] = useState<{ url: string; publicId: string; resourceType: string; bytes: number; fileName: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [unreadCount, setUnreadCount] = useState(0);
+  const [activeGroup, setActiveGroup] = useState("General");
   const bottomRef = useRef<HTMLDivElement>(null);
   const firstLoad = useRef(true);
 
@@ -54,21 +64,18 @@ export function CollaborationMessages({ collaborationId, disabled = false }: { c
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length]);
 
-  async function sendMessage() {
-    const body = draft.trim();
-    if ((!body && attachments.length === 0) || sending || disabled) return;
+  async function sendQuickReply(body: string) {
+    if (sending || disabled) return;
     setSending(true);
     setError("");
     try {
       const response = await fetch(`/api/collaborations/${collaborationId}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body, attachments }),
+        body: JSON.stringify({ body }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Message could not be sent.");
-      setDraft("");
-      setAttachments([]);
       await refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Message could not be sent.");
@@ -77,29 +84,33 @@ export function CollaborationMessages({ collaborationId, disabled = false }: { c
     }
   }
 
+  const groups = [...new Set(QUICK_REPLIES.map(reply => reply.group))];
+  const visibleReplies = QUICK_REPLIES.filter(reply => reply.group === activeGroup);
+
   return (
-    <section className="rounded-2xl bg-white p-4 text-slate-900 sm:p-6">
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-lg font-semibold">Messages</h2>
-          <p className="mt-1 text-xs text-slate-500">Private conversation for this collaboration · updates automatically</p>
+          <h2 className="text-lg font-semibold">Negotiation chat</h2>
+          <p className="mt-1 text-xs text-slate-500">Choose from guided replies and structured deal options. Custom messages are disabled.</p>
         </div>
         <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">{unreadCount ? `${unreadCount} unread` : "Up to date"}</span>
       </div>
-      <div className="mt-5 max-h-[min(62vh,680px)] min-h-[360px] space-y-4 overflow-y-auto rounded-2xl bg-[#f6f7fb] p-4 sm:p-5" aria-live="polite" aria-relevant="additions text">
+
+      <div className="mt-4 max-h-[min(58vh,620px)] min-h-[300px] space-y-4 overflow-y-auto rounded-2xl bg-[#f6f7fb] p-4 sm:p-5" aria-live="polite" aria-relevant="additions text">
         {loading && <p className="py-8 text-center text-sm text-slate-500">Loading conversation…</p>}
-        {!loading && messages.length === 0 && <div className="py-10 text-center"><p className="text-sm font-medium text-slate-700">No messages yet</p><p className="mt-1 text-xs text-slate-500">Start the conversation with the other party.</p></div>}
-        {messages.map((message) => {
+        {!loading && messages.length === 0 && <div className="py-10 text-center"><p className="text-sm font-medium text-slate-700">No negotiation messages yet</p><p className="mt-1 text-xs text-slate-500">Use the guided options below to start.</p></div>}
+        {messages.map(message => {
           const own = message.senderId === currentUserId;
           return (
             <article key={message.id} className={`flex ${own ? "justify-end" : "justify-start"}`}>
-              <div className={`max-w-[88%] rounded-[22px] px-4 py-3 sm:max-w-[72%] ${own ? "rounded-br-md bg-gradient-to-br from-blue-600 to-indigo-600 text-white" : "rounded-bl-md border border-slate-200/80 bg-white text-slate-900 shadow-sm"}`}>
+              <div className={`max-w-[90%] rounded-[22px] px-4 py-3 sm:max-w-[75%] ${own ? "rounded-br-md bg-gradient-to-br from-blue-600 to-indigo-600 text-white" : "rounded-bl-md border border-slate-200/80 bg-white text-slate-900 shadow-sm"}`}>
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                   <strong className={`text-xs ${own ? "text-blue-100" : "text-slate-700"}`}>{own ? "You" : message.sender.name}</strong>
                   <time className={`text-[10px] ${own ? "text-blue-100" : "text-slate-400"}`}>{new Date(message.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</time>
                 </div>
-                {message.body && <p className={`mt-2 whitespace-pre-wrap break-words text-sm leading-6 ${own ? "text-white" : "text-slate-700"}`}>{message.body}</p>}
-                {!!message.attachments?.length && <div className="mt-3 space-y-2">{message.attachments.map(file => <div key={file.id} className="space-y-1">{file.resourceType === "video" ? <video controls preload="metadata" src={file.url} className="max-h-64 w-full rounded-xl" /> : file.resourceType === "image" ? <a href={file.url} target="_blank" rel="noreferrer"><img src={file.url} alt={file.fileName} className="max-h-64 max-w-full rounded-xl object-contain" /></a> : null}<a href={file.url} target="_blank" rel="noreferrer" className={`flex items-center gap-2 rounded-xl px-3 py-2 text-xs underline ${own ? "bg-white/10 text-white" : "bg-slate-50 text-blue-700"}`}><span aria-hidden="true">↗</span><span className="min-w-0 break-all">{file.fileName}</span><span className="shrink-0 opacity-70">{file.resourceType}</span></a></div>)}</div>}
+                <p className={`mt-2 whitespace-pre-wrap break-words text-sm leading-6 ${own ? "text-white" : "text-slate-700"}`}>{message.body}</p>
+                {!!message.attachments?.length && <p className="mt-2 text-xs opacity-70">An attachment was shared in an earlier message.</p>}
                 {own && <p className="mt-1 text-right text-[10px] text-blue-100">{message.readAt ? "Read" : "Sent"}</p>}
               </div>
             </article>
@@ -107,17 +118,26 @@ export function CollaborationMessages({ collaborationId, disabled = false }: { c
         })}
         <div ref={bottomRef} />
       </div>
-      {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
-      <div className="mt-4 space-y-3 rounded-2xl border border-slate-200 bg-white p-3 focus-within:border-blue-400 focus-within:ring-4 focus-within:ring-blue-50">
-        <label className="sr-only" htmlFor={`message-${collaborationId}`}>Write a message</label>
-        <textarea id={`message-${collaborationId}`} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} rows={2} maxLength={3000} disabled={disabled || sending} placeholder={disabled ? "Messaging is closed for this collaboration." : "Message the brand or creator…"} className="min-h-12 max-h-36 w-full resize-y border-0 bg-transparent px-2 py-2 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:ring-0 disabled:bg-slate-100" />
-        {!!attachments.length && <div className="flex flex-wrap gap-2">{attachments.map((file,index) => <span key={file.publicId} className="rounded-full bg-blue-50 px-3 py-1 text-xs text-blue-800">{file.fileName} <button type="button" onClick={() => setAttachments(items => items.filter((_,i) => i !== index))} aria-label={`Remove ${file.fileName}`}>×</button></span>)}</div>}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-          <div className="min-w-0 flex-1">{!disabled ? <MediaUploader context="chat" collaborationId={collaborationId} accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" maxSizeMb={100} multiple maxFiles={5} onUpload={asset => setAttachments(items => [...items, { url: asset.secure_url, publicId: asset.public_id, resourceType: asset.resource_type, bytes: asset.bytes, fileName: asset.original_filename || "attachment" }])} /> : <p className="text-xs text-slate-400">Chat is closed.</p>}</div>
-          <button type="button" onClick={() => void sendMessage()} disabled={disabled || sending || (!draft.trim() && attachments.length === 0)} className="shrink-0 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">{sending ? "Sending…" : "Send"}</button>
+
+      <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-semibold text-slate-900">Quick replies</p>
+          <span className="text-[11px] text-slate-400">Predefined only</span>
         </div>
+        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+          {groups.map(group => <button key={group} type="button" onClick={() => setActiveGroup(group)} className={`shrink-0 rounded-full px-3 py-2 text-xs font-semibold transition ${activeGroup === group ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>{group}</button>)}
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {visibleReplies.map(reply => <button key={reply.label} type="button" disabled={disabled || sending} onClick={() => void sendQuickReply(reply.body)} className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2.5 text-left text-xs font-medium text-blue-800 transition hover:border-blue-400 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50">{reply.label}</button>)}
+        </div>
+        {disabled && <p className="mt-3 text-xs text-slate-500">Negotiation is closed. Contact your assigned Buildin manager for execution support.</p>}
       </div>
-      <p className="mt-2 text-[11px] text-slate-400">Messages are visible only to members of this collaboration. Avoid sharing passwords or payment credentials.</p>
+
+      <div className="mt-4">
+        <CollaborationOffers collaborationId={collaborationId} />
+      </div>
+      {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
+      <p className="mt-3 text-[11px] text-slate-400">Messages are restricted to approved options. Deal terms are submitted through structured selections and must be explicitly accepted.</p>
     </section>
   );
 }
