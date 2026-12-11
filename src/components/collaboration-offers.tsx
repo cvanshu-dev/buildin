@@ -79,9 +79,9 @@ export function CollaborationOffers({ collaborationId }: { collaborationId: stri
   const money = (value: unknown) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(Number(value || 0));
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+    <section className="rounded-2xl rounded-bl-md border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div><p className="text-[11px] font-semibold uppercase tracking-wide text-rose-600">Deal proposal</p><h3 className="mt-1 text-sm font-semibold text-slate-950">Let’s agree on the details</h3><p className="mt-1 text-xs text-slate-500">Send an offer or suggest changes. You can review everything before accepting.</p></div>
+        <div><p className="text-[11px] font-semibold uppercase tracking-wide text-rose-600">Build a deal</p><h3 className="mt-1 text-sm font-semibold text-slate-950">Choose the collaboration terms</h3><p className="mt-1 text-xs text-slate-500">Select each option below. Your choices will be sent as an offer in this chat.</p></div>
         {canNegotiate && <button type="button" onClick={() => setExpanded(value => !value)} className="rounded-full bg-rose-500 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-600">{expanded ? "Close" : latestProposal ? "Counteroffer" : "Make an offer"}</button>}
       </div>
 
@@ -105,9 +105,9 @@ export function CollaborationOffers({ collaborationId }: { collaborationId: stri
         </div>
       )}
 
-      {status === "AGREEMENT_PENDING" && <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4"><p className="font-semibold text-amber-950">Negotiated terms accepted</p><p className="mt-1 text-sm text-amber-900">Negotiation is locked. Buildin will review and prepare the agreement.</p></div>}
-      {status === "AWAITING_PAYMENT" && <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4"><p className="font-semibold text-amber-950">Agreement accepted</p><p className="mt-1 text-sm text-amber-900">Payment must be verified by Buildin before activation.</p></div>}
-      {status === "ACTIVE" && <p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm font-medium text-emerald-800">Campaign activated. Contact your assigned Buildin manager for execution updates.</p>}
+      {status === "AGREEMENT_PENDING" && <div className="mt-4 rounded-xl bg-emerald-50 px-3 py-3 text-center"><p className="text-sm font-semibold text-emerald-800">✓ Deal agreed by both parties</p><p className="mt-1 text-xs text-emerald-700">This negotiation is complete. Buildin will review the terms and prepare the agreement.</p></div>}
+      {status === "AWAITING_PAYMENT" && <div className="mt-4 rounded-xl bg-amber-50 px-3 py-3 text-center"><p className="text-sm font-semibold text-amber-900">Agreement accepted</p><p className="mt-1 text-xs text-amber-800">Next message: Buildin will confirm payment and activation.</p></div>}
+      {status === "ACTIVE" && <div className="mt-4 rounded-xl bg-emerald-50 px-3 py-3 text-center"><p className="text-sm font-semibold text-emerald-800">✓ Collaboration is now active</p><p className="mt-1 text-xs text-emerald-700">The agreed deal is confirmed. Your campaign execution updates will continue here.</p></div>}
 
       {expanded && canNegotiate && (
         <form className="mt-4 grid gap-3 rounded-2xl border border-rose-100 bg-rose-50/40 p-4 sm:grid-cols-2" onSubmit={event => {
