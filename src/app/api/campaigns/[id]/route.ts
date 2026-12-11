@@ -14,7 +14,7 @@ const updateSchema=z.object({
  promotionType:z.enum(["PRODUCT_PROMOTION","SERVICE_PROMOTION","BUSINESS_PROMOTION","EVENT_PROMOTION","BRAND_AWARENESS"]).optional(),promotionTarget:z.enum(["PRODUCT","SERVICE","BUSINESS_STORE","EVENT","APP_WEBSITE"]).optional(),promotionName:z.string().trim().min(2).max(120).optional(),campaignLocationType:z.enum(["ONLINE","SPECIFIC_CITY","MULTIPLE_CITIES","PAN_INDIA"]).optional(),creatorType:z.enum(["UGC","INFLUENCER","BOTH"]).optional(),audienceLocation:z.string().trim().max(100).optional(),compensationType:z.enum(["PAID","EXCHANGE","PAID_AND_EXCHANGE"]).optional(),productValue:z.number().int().min(0).max(100000000).nullable().optional(),productDeliveryRequired:z.boolean().nullable().optional(),totalBudget:z.number().int().min(1).max(1000000000).optional(),
  slots:z.number().int().min(1).max(100).optional(),applicationDeadline:z.string().datetime().nullable().optional(),
  startDate:z.string().datetime().nullable().optional(),endDate:z.string().datetime().nullable().optional(),
- managementMode:z.literal("SELF_SERVICE").optional(),status:z.enum(["DRAFT","PUBLISHED","PAUSED","CLOSED"]).optional()
+ status:z.enum(["DRAFT","PUBLISHED","PAUSED","CLOSED"]).optional()
 }).refine(v=>Object.keys(v).length>0,"Provide at least one field to update.");
 const transitions:Record<string,string[]>={DRAFT:["PUBLISHED"],PUBLISHED:["PAUSED","CLOSED"],PAUSED:["PUBLISHED","CLOSED"],CLOSED:[]};
 function stringArray(value:Prisma.JsonValue):string[]{
