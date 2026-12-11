@@ -76,7 +76,7 @@ export function CollaborationOffers({ collaborationId }: { collaborationId: stri
     } finally { setBusy(false); }
   }
 
-  const money = (value: unknown) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(Number(value || 0));
+
 
   return (
     <div className="space-y-3">
