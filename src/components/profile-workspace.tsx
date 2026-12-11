@@ -515,12 +515,6 @@ export function ProfileWorkspace({
                 {[
                   "INSTAGRAM",
                   "YOUTUBE",
-                  "TIKTOK",
-                  "FACEBOOK",
-                  "X",
-                  "LINKEDIN",
-                  "TWITCH",
-                  "OTHER",
                 ].map((item) => (
                   <option key={item}>{item}</option>
                 ))}
