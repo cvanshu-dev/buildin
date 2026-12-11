@@ -90,16 +90,14 @@ export function CollaborationMessages({ collaborationId, disabled = false }: { c
   const visibleReplies = QUICK_REPLIES.filter(reply => reply.group === activeGroup);
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-sm sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-lg font-semibold">Negotiation chat</h2>
-          <p className="mt-1 text-xs text-slate-500">Choose from guided replies and structured deal options. Custom messages are disabled.</p>
-        </div>
-        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">{unreadCount ? `${unreadCount} unread` : "Up to date"}</span>
+    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-sm">
+      <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
+        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-fuchsia-500 to-rose-500 text-sm font-bold text-white">B</div>
+        <div className="min-w-0 flex-1"><h2 className="text-sm font-semibold text-slate-950">Collaboration chat</h2><p className="mt-0.5 text-xs text-slate-500">Discuss the deal directly with the other party</p></div>
+        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500">{unreadCount ? `${unreadCount} unread` : "Live chat"}</span>
       </div>
 
-      <div className="mt-4 max-h-[min(58vh,620px)] min-h-[300px] space-y-4 overflow-y-auto rounded-2xl bg-[#f6f7fb] p-4 sm:p-5" aria-live="polite" aria-relevant="additions text">
+      <div className="max-h-[min(58vh,620px)] min-h-[300px] space-y-4 overflow-y-auto bg-[#f7f7fa] px-3 py-5 sm:px-5" aria-live="polite" aria-relevant="additions text">
         {loading && <p className="py-8 text-center text-sm text-slate-500">Loading conversation…</p>}
         {!loading && messages.length === 0 && <div className="py-10 text-center"><p className="text-sm font-medium text-slate-700">No negotiation messages yet</p><p className="mt-1 text-xs text-slate-500">Use the guided options below to start.</p></div>}
         {messages.map(message => {
@@ -121,25 +119,24 @@ export function CollaborationMessages({ collaborationId, disabled = false }: { c
         <div ref={bottomRef} />
       </div>
 
-      <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-3">
+      <div className="border-t border-slate-100 bg-white px-4 py-4 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm font-semibold text-slate-900">Quick replies</p>
-          <span className="text-[11px] text-slate-400">Predefined only</span>
+          <p className="text-xs font-medium text-slate-500">Choose a reply to keep the conversation moving</p>
         </div>
         <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
           {groups.map(group => <button key={group} type="button" onClick={() => setActiveGroup(group)} className={`shrink-0 rounded-full px-3 py-2 text-xs font-semibold transition ${activeGroup === group ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>{group}</button>)}
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
-          {visibleReplies.map(reply => <button key={reply.label} type="button" disabled={disabled || negotiationClosed || sending} onClick={() => void sendQuickReply(reply.body)} className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2.5 text-left text-xs font-medium text-blue-800 transition hover:border-blue-400 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50">{reply.label}</button>)}
+          {visibleReplies.map(reply => <button key={reply.label} type="button" disabled={disabled || negotiationClosed || sending} onClick={() => void sendQuickReply(reply.body)} className="rounded-full border border-rose-200 bg-white px-3.5 py-2 text-left text-xs font-medium text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50">{reply.label}</button>)}
         </div>
         {(disabled || negotiationClosed) && <p className="mt-3 text-xs text-slate-500">Negotiation is closed. Contact your assigned Buildin manager for execution support.</p>}
       </div>
 
-      <div className="mt-4">
+      <div className="border-t border-slate-100 bg-[#f7f7fa] px-3 py-4 sm:px-5">
         <CollaborationOffers collaborationId={collaborationId} />
       </div>
       {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
-      <p className="mt-3 text-[11px] text-slate-400">Messages are restricted to approved options. Deal terms are submitted through structured selections and must be explicitly accepted.</p>
+      <p className="border-t border-slate-100 px-4 py-2.5 text-center text-[10px] text-slate-400">For everyone’s protection, negotiation uses approved replies and structured deal terms.</p>
     </section>
   );
 }
