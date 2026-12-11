@@ -29,6 +29,10 @@ model User {
   notifications        Notification[]
   auditEvents          AuditLog[]
   assignedCampaigns    Campaign[] @relation("CampaignManager")
+  managedCollaborations CollaborationAssignment[] @relation("CollaborationManager")
+  createdCampaignTasks CampaignTask[] @relation("CampaignTaskCreator")
+  assignedCampaignTasks CampaignTask[] @relation("CampaignTaskAssignee")
+  authoredSupportMessages CampaignSupportMessage[]
   sentInvitations      CampaignInvitation[]
   mediaAssets          MediaAsset[]
   authoredReviews      Review[]                 @relation("ReviewAuthor")
@@ -276,6 +280,11 @@ model Collaboration {
   events        CollaborationEvent[]
   @@index([creatorProfileId, status])
   @@index([campaignId, status])
+  assignment      CollaborationAssignment?
+  tasks           CampaignTask[]
+  supportTickets  CampaignSupportTicket[]
+  logistics       CampaignLogistics?
+  pricing         CollaborationPricing?
   reviews          Review[]
   disputes         CollaborationDispute[]
 }
@@ -596,4 +605,103 @@ model DisputeEvidence {
   dispute       CollaborationDispute @relation(fields: [disputeId], references: [id], onDelete: Cascade)
   submittedBy   User                @relation("DisputeEvidenceAuthor", fields: [submittedById], references: [id], onDelete: Cascade)
   @@index([disputeId, createdAt])
+}
+
+
+// Buildin managed-execution records. Existing collaboration history remains intact.
+model CollaborationAssignment {
+  id              String   @id @default(cuid())
+  collaborationId String   @unique
+  managerId       String
+  assignedById    String
+  notes           String?  @db.VarChar(2000)
+  assignedAt      DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  collaboration   Collaboration @relation(fields: [collaborationId], references: [id], onDelete: Cascade)
+  manager         User @relation("CollaborationManager", fields: [managerId], references: [id], onDelete: Restrict)
+  @@index([managerId, updatedAt])
+}
+
+model CampaignTask {
+  id              String   @id @default(cuid())
+  collaborationId String
+  title           String   @db.VarChar(180)
+  description     String?  @db.VarChar(2000)
+  status          String   @default("TODO")
+  priority        String   @default("NORMAL")
+  dueAt           DateTime?
+  assigneeId      String?
+  createdById     String
+  completedAt     DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  collaboration   Collaboration @relation(fields: [collaborationId], references: [id], onDelete: Cascade)
+  assignee        User? @relation("CampaignTaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  creator         User @relation("CampaignTaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  @@index([collaborationId, status, dueAt])
+  @@index([assigneeId, status, dueAt])
+}
+
+model CampaignSupportTicket {
+  id              String   @id @default(cuid())
+  collaborationId String
+  openedById      String
+  assignedToId    String?
+  audience        String   @default("STAFF_ONLY")
+  category        String
+  subject         String   @db.VarChar(180)
+  status          String   @default("OPEN")
+  priority        String   @default("NORMAL")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  collaboration   Collaboration @relation(fields: [collaborationId], references: [id], onDelete: Cascade)
+  messages        CampaignSupportMessage[]
+  @@index([collaborationId, status, updatedAt])
+  @@index([assignedToId, status, priority])
+}
+
+model CampaignSupportMessage {
+  id        String   @id @default(cuid())
+  ticketId  String
+  senderId  String
+  body      String   @db.VarChar(4000)
+  internal  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  ticket    CampaignSupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  sender    User @relation(fields: [senderId], references: [id], onDelete: Restrict)
+  @@index([ticketId, createdAt])
+}
+
+model CampaignLogistics {
+  id                  String   @id @default(cuid())
+  collaborationId     String   @unique
+  shootLocation       String?  @db.VarChar(1000)
+  locationContactName String?  @db.VarChar(160)
+  locationContactPhone String? @db.VarChar(40)
+  shootAt             DateTime?
+  productRequired     Boolean  @default(false)
+  productDescription  String?  @db.VarChar(1000)
+  courierName         String?  @db.VarChar(120)
+  trackingReference   String?  @db.VarChar(180)
+  shipmentStatus      String   @default("NOT_REQUIRED")
+  deliveredAt         DateTime?
+  instructions        String?  @db.VarChar(3000)
+  updatedAt           DateTime @updatedAt
+  collaboration       Collaboration @relation(fields: [collaborationId], references: [id], onDelete: Cascade)
+}
+
+model CollaborationPricing {
+  id                    String   @id @default(cuid())
+  collaborationId       String   @unique
+  creatorCompensation   Int
+  brandPlatformFee      Int
+  creatorPlatformFee    Int      @default(0)
+  managementFee         Int
+  currency              String   @default("INR")
+  feeRateBasisPoints    Int      @default(500)
+  managementFeeNote     String?
+  calculatedAt          DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  collaboration        Collaboration @relation(fields: [collaborationId], references: [id], onDelete: Cascade)
+  @@index([calculatedAt])
 }
