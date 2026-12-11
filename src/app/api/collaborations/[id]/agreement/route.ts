@@ -174,6 +174,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         : { status: nextStatus },
     });
     const updated = await tx.collaborationAgreement.update({ where: { id: agreement.id }, data: { status: nextStatus } });
+    if (action === "REQUEST_CHANGES" || action === "DECLINE") {
+      await tx.collaboration.updateMany({ where: { id, status: { in: ["AGREEMENT_PENDING", "AWAITING_PAYMENT"] } }, data: { status: "NEGOTIATING" } });
+    }
     if (action === "ACCEPT") {
       await tx.collaboration.updateMany({ where: { id, status: { in: ["AGREEMENT_PENDING", "AWAITING_PAYMENT"] } }, data: { status: "AWAITING_PAYMENT" } });
     }
