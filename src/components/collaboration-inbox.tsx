@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, MessageCircle, Search } from "lucide-react";
 import { CollaborationMessages } from "@/components/collaboration-messages";
-import { CollaborationOffers } from "@/components/collaboration-offers";
 
 export type InboxConversation = {
   id: string;
@@ -58,9 +57,9 @@ export function CollaborationInbox({ conversations, role }: { conversations: Inb
             <div className="mb-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
               <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Collaboration deal</p><p className="mt-1 text-sm font-semibold text-slate-900">{money(selected.agreedAmount)}</p></div><p className="text-xs text-slate-500">{role === "brand" ? "Brand ↔ Creator" : "Creator ↔ Brand"}</p></div>
             </div>
-            <div className="space-y-3"><CollaborationOffers collaborationId={selected.id}/><CollaborationMessages collaborationId={selected.id} disabled={["CANCELLED","COMPLETED"].includes(selected.status)}/></div>
+            <div className="space-y-3"><CollaborationMessages collaborationId={selected.id} disabled={!["PENDING_START","NEGOTIATING"].includes(selected.status)}/></div>
           </div>
-        </> : <div className="grid flex-1 place-items-center p-8 text-center"><div><span className="mx-auto grid size-16 place-items-center rounded-full bg-slate-100 text-slate-500"><MessageCircle size={27}/></span><h3 className="mt-4 font-semibold text-slate-900">Your collaboration inbox</h3><p className="mt-1 max-w-xs text-sm text-slate-500">Choose a conversation to discuss the campaign, negotiate terms and share files.</p></div></div>}
+        </> : <div className="grid flex-1 place-items-center p-8 text-center"><div><span className="mx-auto grid size-16 place-items-center rounded-full bg-slate-100 text-slate-500"><MessageCircle size={27}/></span><h3 className="mt-4 font-semibold text-slate-900">Your collaboration inbox</h3><p className="mt-1 max-w-xs text-sm text-slate-500">Choose a conversation to negotiate campaign terms through guided options.</p></div></div>}
       </div>
     </div>
   </section>;
