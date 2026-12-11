@@ -38,6 +38,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   const { id } = await context.params;
   const collaboration = await getParticipant(id, user.id);
   if (!collaboration) return NextResponse.json({ error: "Collaboration not found." }, { status: 404 });
+  if (!["PENDING_START", "NEGOTIATING"].includes(collaboration.status)) return NextResponse.json({ error: "Negotiation chat is archived. Contact your assigned Buildin manager for execution support." }, { status: 403 });
   if (!["PENDING_START", "NEGOTIATING"].includes(collaboration.status)) {
     return NextResponse.json({ error: "Brand–creator negotiation chat is archived after mutual acceptance. Contact Buildin for execution support." }, { status: 403 });
   }
