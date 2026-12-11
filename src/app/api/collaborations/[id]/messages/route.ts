@@ -74,6 +74,11 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const collaboration = await getParticipant(id, user.id);
   if (!collaboration) return NextResponse.json({ error: "Collaboration not found." }, { status: 404 });
   if (["CANCELLED", "COMPLETED"].includes(collaboration.status)) return NextResponse.json({ error: "Messaging is closed for this collaboration." }, { status: 409 });
+  // Once the deal is accepted and awaits payment, operational chat belongs to Buildin.
+  // Keep this participant chat available only during the pre-confirmation negotiation stage.
+  if (!["PENDING_START", "NEGOTIATING"].includes(collaboration.status)) {
+    return NextResponse.json({ error: "Brand–creator chat is closed after negotiation. Contact your assigned Buildin campaign manager for execution support." }, { status: 403 });
+  }
 
   const { body, attachments } = parsed.data;
   if (attachments.length) {
