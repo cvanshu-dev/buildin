@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowRight, Bell, CalendarDays, CheckCircle2, Clock3, MapPin, Search, Users, X } from "lucide-react";
+import { ArrowRight, Bell, CalendarDays, CheckCircle2, MapPin, Search, X } from "lucide-react";
 
 type Campaign = {
  id:string; title:string; brief:string; categories:string[]; creatorCategories?:string[]; platforms:string[]; contentFormats?:string[]; deliverables:string[]; deliverableQuantities?:Record<string,number>; minimumFollowers:Record<string,number>; promotionName?:string|null; creatorType?:string|null; audienceLocation?:string|null; totalBudget?:number|null; compensationType?:string|null; productValue?:number|null; location:string|null;
