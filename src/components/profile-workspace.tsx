@@ -32,6 +32,7 @@ type ProfileData = {
   id?: string;
   name?: string;
   displayName?: string;
+  contactPhone?: string | null;
   logoUrl?: string | null;
   user?: { image: string | null };
   bio?: string | null;
@@ -124,6 +125,7 @@ export function ProfileWorkspace({
       if (type === "CREATOR") {
         setForm({
           displayName: current.displayName ?? "",
+          contactPhone: current.contactPhone ?? "",
           bio: current.bio ?? "",
           city: current.city ?? "",
           state: current.state ?? "",
@@ -423,6 +425,7 @@ export function ProfileWorkspace({
           {type === "CREATOR" ? (
             <>
               {input("displayName", "Display name")}
+              {input("contactPhone", "Private contact number (admin only)") }
               {input("city", "City")}
               {input("state", "State")}
               {input("bio", "Bio")}
