@@ -23,6 +23,12 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const agreement = await prisma.collaborationAgreement.findUnique({ where: { collaborationId: id }, select: { status: true } });
   if (agreement?.status !== "EXECUTED") return NextResponse.json({ error: "Both parties must accept the final agreement before payment activation." }, { status: 409 });
   const [pricing, assignment] = await Promise.all([
+    prisma.collaborationPricing.findUnique({ where: { collaborationId: id }, select: { creatorCompensation: true, creatorPlatformFee: true } }),
+    prisma.collaborationAssignment.findUnique({ where: { collaborationId: id }, select: { id: true } }),
+  ]);
+  if (!pricing || pricing.creatorCompensation !== collaboration.agreedAmount || pricing.creatorPlatformFee !== 0) return NextResponse.json({ error: "Finance must calculate and save the brand-only platform fee and management fee before activation." }, { status: 409 });
+  if (!assignment) return NextResponse.json({ error: "Assign a Buildin campaign manager before activation." }, { status: 409 });
+  const [pricing, assignment] = await Promise.all([
     prisma.collaborationPricing.findUnique({ where: { collaborationId: id }, select: { brandPlatformFee: true, creatorPlatformFee: true, managementFee: true, creatorCompensation: true } }),
     prisma.collaborationAssignment.findUnique({ where: { collaborationId: id }, select: { id: true } }),
   ]);
