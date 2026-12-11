@@ -88,12 +88,14 @@ export function CollaborationMessages({ collaborationId, disabled = false }: { c
 
   const groups = [...new Set(QUICK_REPLIES.map(reply => reply.group))];
   const visibleReplies = QUICK_REPLIES.filter(reply => reply.group === activeGroup);
+  const otherParticipantName = messages.find(message => message.senderId !== currentUserId)?.sender.name || "Brand / Creator";
+  const participantInitial = otherParticipantName.trim().charAt(0).toUpperCase() || "B";
 
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-sm">
       <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
-        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-fuchsia-500 to-rose-500 text-sm font-bold text-white">B</div>
-        <div className="min-w-0 flex-1"><h2 className="text-sm font-semibold text-slate-950">Collaboration chat</h2><p className="mt-0.5 text-xs text-slate-500">Discuss the deal directly with the other party</p></div>
+        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-fuchsia-500 to-rose-500 text-sm font-bold text-white">{participantInitial}</div>
+        <div className="min-w-0 flex-1"><h2 className="text-sm font-semibold text-slate-950">{otherParticipantName}</h2><p className="mt-0.5 text-xs text-slate-500">Collaboration negotiation</p></div>
         <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500">{unreadCount ? `${unreadCount} unread` : "Live chat"}</span>
       </div>
 
