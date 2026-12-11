@@ -28,6 +28,7 @@ export function CollaborationMessages({ collaborationId, disabled = false }: { c
   const [messages, setMessages] = useState<Message[]>([]);
   const [currentUserId, setCurrentUserId] = useState("");
   const [loading, setLoading] = useState(true);
+  const [negotiationClosed, setNegotiationClosed] = useState(disabled);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [unreadCount, setUnreadCount] = useState(0);
@@ -40,6 +41,7 @@ export function CollaborationMessages({ collaborationId, disabled = false }: { c
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Unable to load messages.");
     setCurrentUserId(data.currentUserId);
+    setNegotiationClosed(!["PENDING_START", "NEGOTIATING"].includes(data.status));
     setMessages(data.messages);
     setUnreadCount(data.unreadCount);
     setLoading(false);
@@ -65,7 +67,7 @@ export function CollaborationMessages({ collaborationId, disabled = false }: { c
   }, [messages.length]);
 
   async function sendQuickReply(body: string) {
-    if (sending || disabled) return;
+    if (sending || disabled || negotiationClosed) return;
     setSending(true);
     setError("");
     try {
@@ -128,9 +130,9 @@ export function CollaborationMessages({ collaborationId, disabled = false }: { c
           {groups.map(group => <button key={group} type="button" onClick={() => setActiveGroup(group)} className={`shrink-0 rounded-full px-3 py-2 text-xs font-semibold transition ${activeGroup === group ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>{group}</button>)}
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
-          {visibleReplies.map(reply => <button key={reply.label} type="button" disabled={disabled || sending} onClick={() => void sendQuickReply(reply.body)} className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2.5 text-left text-xs font-medium text-blue-800 transition hover:border-blue-400 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50">{reply.label}</button>)}
+          {visibleReplies.map(reply => <button key={reply.label} type="button" disabled={disabled || negotiationClosed || sending} onClick={() => void sendQuickReply(reply.body)} className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2.5 text-left text-xs font-medium text-blue-800 transition hover:border-blue-400 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50">{reply.label}</button>)}
         </div>
-        {disabled && <p className="mt-3 text-xs text-slate-500">Negotiation is closed. Contact your assigned Buildin manager for execution support.</p>}
+        {(disabled || negotiationClosed) && <p className="mt-3 text-xs text-slate-500">Negotiation is closed. Contact your assigned Buildin manager for execution support.</p>}
       </div>
 
       <div className="mt-4">
