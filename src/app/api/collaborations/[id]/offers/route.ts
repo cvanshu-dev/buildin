@@ -4,16 +4,21 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
 
+const AMOUNTS = [1000, 2500, 5000, 10000, 15000, 25000, 50000, 100000] as const;
+const SCOPES = ["Instagram Reel", "Instagram Reel + 3 Stories", "YouTube integration", "Dedicated YouTube video", "Instagram + YouTube package"] as const;
+const DELIVERABLES = ["1 short-form video", "1 Reel + 3 Stories", "2 Reels", "1 YouTube integration", "1 dedicated YouTube video", "1 Reel + 1 YouTube integration"] as const;
+const RIGHTS = ["Organic posting only", "Organic + paid ads for 30 days", "Organic + paid ads for 90 days", "Organic + paid ads for 6 months"] as const;
+
 const proposalSchema = z.object({
   action: z.enum(["PROPOSE", "ACCEPT", "DECLINE"]),
   proposalId: z.string().min(1).optional(),
-  amount: z.number().int().positive().max(100000000).optional(),
-  scope: z.string().trim().min(10).max(5000).optional(),
-  deliverables: z.string().trim().min(3).max(2000).optional(),
-  deadline: z.string().datetime().optional().nullable(),
-  revisions: z.number().int().min(0).max(20).optional(),
-  usageRights: z.string().trim().min(3).max(2000).optional(),
-});
+  amount: z.number().int().refine(value => AMOUNTS.includes(value as typeof AMOUNTS[number]), "Choose one of the approved compensation amounts.").optional(),
+  scope: z.enum(SCOPES).optional(),
+  deliverables: z.enum(DELIVERABLES).optional(),
+  deadlineDays: z.union([z.literal(0), z.literal(7), z.literal(14), z.literal(21), z.literal(30)]).optional(),
+  revisions: z.union([z.literal(0), z.literal(1), z.literal(2)]).optional(),
+  usageRights: z.enum(RIGHTS).optional(),
+}).strict();
 
 async function getParticipant(id: string, userId: string) {
   return prisma.collaboration.findFirst({
@@ -58,8 +63,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const recipients = isCreator ? collab.campaign.brand.members.map(member => member.userId) : [collab.creatorProfile.userId];
 
   if (parsed.data.action === "PROPOSE") {
-    const { amount, scope, deliverables, deadline, revisions, usageRights } = parsed.data;
-    if (!amount || !scope || !deliverables || revisions === undefined || !usageRights) {
+    const { amount, scope, deliverables, deadlineDays, revisions, usageRights } = parsed.data;
+    if (!amount || !scope || !deliverables || deadlineDays === undefined || revisions === undefined || !usageRights) {
       return NextResponse.json({ error: "Complete every offer field before sending." }, { status: 400 });
     }
     const latest = await prisma.collaborationEvent.findFirst({
@@ -74,7 +79,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         data: { collaborationId: id, actorId: user.id, action: "OFFER_SUPERSEDED", message: "A newer counteroffer replaced this offer.", metadata: { proposalId: latest.id } },
       });
     }
-    const offer = { amount, currency: "INR", scope, deliverables, deadline: deadline ?? null, revisions, usageRights, proposedById: user.id, proposedByName: user.name };
+    const deadline = deadlineDays ? new Date(Date.now() + deadlineDays * 86400000) : null;
+    const offer = { amount, currency: "INR", scope, deliverables, deadline: deadline?.toISOString() ?? null, deadlineDays, revisions, usageRights, proposedById: user.id, proposedByName: user.name };
     const event = await prisma.collaborationEvent.create({
       data: { collaborationId: id, actorId: user.id, action: "OFFER_PROPOSED", message: "A commercial offer was proposed.", metadata: offer as Prisma.InputJsonValue },
     });
