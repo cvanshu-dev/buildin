@@ -2,14 +2,13 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
-import { isStaffRole } from "@/lib/roles";
 
 const schema = z.object({ paymentReference: z.string().trim().min(4).max(160), brandConfirmed: z.literal(true) });
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const actor = await getCurrentUser();
   if (!actor) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (!isStaffRole(actor.role) || actor.role === "CAMPAIGN_MANAGER") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (actor.role !== "ADMIN" && actor.role !== "SUPER_ADMIN") return NextResponse.json({ error: "Only administrators can activate paid collaborations." }, { status: 403 });
   const { id } = await context.params;
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "A verified payment reference and explicit brand payment confirmation are required." }, { status: 400 });
