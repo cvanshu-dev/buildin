@@ -22,7 +22,7 @@ export async function GET(request: Request) {
     ...(role ? { role } : {}), ...(status ? { status } : {}),
   };
   const [items, total] = await Promise.all([
-    prisma.user.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * 25, take: 25, select: { id: true, name: true, email: true, role: true, status: true, createdAt: true, creatorProfile: { select: { displayName: true, city: true, state: true } }, brandMemberships: { select: { brand: { select: { name: true } }, title: true } } } }),
+    prisma.user.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * 25, take: 25, select: { id: true, name: true, email: true, role: true, status: true, createdAt: true, contactPhone: true, creatorProfile: { select: { displayName: true, city: true, state: true } }, brandMemberships: { select: { brand: { select: { name: true } }, title: true } } } }),
     prisma.user.count({ where }),
   ]);
   return NextResponse.json({ items, total, page, pageSize: 25 });
