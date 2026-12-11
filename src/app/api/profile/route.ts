@@ -46,7 +46,7 @@ export async function GET() {
       include: {
         portfolioItems: { orderBy: { sortOrder: "asc" } },
         socialAccounts: true,
-        user: { select: { image: true } },
+        user: { select: { image: true, contactPhone: true } },
       },
     });
 
