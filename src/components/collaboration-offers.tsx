@@ -42,7 +42,16 @@ export function CollaborationOffers({ collaborationId }: { collaborationId: stri
     setStatus(data.status || "");
   }, [collaborationId]);
 
-  useEffect(() => { void refresh().catch(cause => setError(cause instanceof Error ? cause.message : "Unable to load offers.")); }, [refresh]);
+  useEffect(() => {
+    let alive = true;
+    const poll = async () => {
+      try { if (alive) await refresh(); }
+      catch (cause) { if (alive) setError(cause instanceof Error ? cause.message : "Unable to load offers."); }
+    };
+    void poll();
+    const timer = window.setInterval(() => void poll(), 3500);
+    return () => { alive = false; window.clearInterval(timer); };
+  }, [refresh]);
 
   const latestProposal = [...offers].reverse().find(event => event.action === "OFFER_PROPOSED");
   const latestAccepted = latestProposal && offers.some(event => event.action === "OFFER_ACCEPTED" && (event.metadata as Record<string, unknown> | null)?.proposalId === latestProposal.id);
@@ -104,7 +113,6 @@ export function CollaborationOffers({ collaborationId }: { collaborationId: stri
         <form className="mt-4 grid gap-3 rounded-xl border border-slate-200 p-4 sm:grid-cols-2" onSubmit={event => {
           event.preventDefault();
           const days = Number(deadlineDays);
-          const deadline = days ? new Date(Date.now() + days * 86400000).toISOString() : null;
           void act({ action: "PROPOSE", amount: Number(amount), scope, deliverables, deadlineDays: days, revisions: Number(revisions), usageRights }, "Offer sent to the other party.");
         }}>
           <label className="text-sm font-medium text-slate-700">Compensation (INR)<select value={amount} onChange={event => setAmount(event.target.value)} className={field + " mt-1"}>{AMOUNTS.map(value => <option key={value} value={value}>{money(value)}</option>)}</select></label>
