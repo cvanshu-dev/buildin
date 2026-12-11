@@ -34,7 +34,7 @@ type ProfileData = {
   displayName?: string;
   contactPhone?: string | null;
   logoUrl?: string | null;
-  user?: { image: string | null };
+  user?: { image: string | null; contactPhone?: string | null };
   bio?: string | null;
   city?: string | null;
   state?: string | null;
@@ -125,7 +125,7 @@ export function ProfileWorkspace({
       if (type === "CREATOR") {
         setForm({
           displayName: current.displayName ?? "",
-          contactPhone: current.contactPhone ?? "",
+          contactPhone: current.user?.contactPhone ?? "",
           bio: current.bio ?? "",
           city: current.city ?? "",
           state: current.state ?? "",
