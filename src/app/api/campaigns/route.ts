@@ -47,8 +47,10 @@ const schema = z.object({
 export async function GET(){
  const user=await getCurrentUser();if(!user)return NextResponse.json({error:"Unauthorized"},{status:401});
  if(user.role==="CREATOR"){
+  const profile=await prisma.creatorProfile.findUnique({where:{userId:user.id},select:{id:true}});
+  if(!profile)return NextResponse.json({error:"Creator profile not found."},{status:404});
   const campaigns=await prisma.campaign.findMany({
-   where:{status:"PUBLISHED",OR:[{applicationDeadline:null},{applicationDeadline:{gte:new Date()}}]},
+   where:{status:"PUBLISHED",applications:{none:{creatorProfileId:profile.id}},OR:[{applicationDeadline:null},{applicationDeadline:{gte:new Date()}}]},
    orderBy:{createdAt:"desc"},
    select:{id:true,title:true,brief:true,objectives:true,categories:true,creatorCategories:true,creatorType:true,platforms:true,contentFormats:true,deliverables:true,deliverableQuantities:true,minimumFollowers:true,promotionType:true,promotionTarget:true,promotionName:true,compensationType:true,productValue:true,productDeliveryRequired:true,totalBudget:true,location:true,audienceLocation:true,budgetMin:true,budgetMax:true,currency:true,slots:true,applicationDeadline:true,startDate:true,endDate:true,_count:{select:{applications:{where:{status:"ACCEPTED"}}}},brand:{select:{name:true,industry:true,city:true,state:true}}},
   });
