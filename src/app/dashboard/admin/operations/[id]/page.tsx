@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CollaborationOperationsControls } from "@/components/collaboration-operations-controls";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/current-user";
 import { isStaffRole } from "@/lib/roles";
@@ -34,6 +35,7 @@ export default async function CollaborationOperationsDetail({params}:{params:Pro
       <h1 className="mt-2 text-2xl font-bold text-slate-950">{item.campaign.title}</h1>
       <p className="mt-2 text-sm text-slate-500">{item.campaign.brand.name} · {item.creatorProfile.displayName||item.creatorProfile.user.name} · {item.status.replaceAll("_"," ")}</p>
     </header>
+    <CollaborationOperationsControls collaborationId={id} canAssign={["ADMIN","SUPER_ADMIN"].includes(actor.role)} canSetPricing={isFinance} currentManagerId={item.assignment?.managerId??null} currentManagerName={item.assignment?.manager.name??null} agreedAmount={item.agreedAmount??0} />
     <section className="grid gap-4 lg:grid-cols-2">
       <div className="rounded-2xl border border-slate-200 bg-white p-5">
         <h2 className="font-semibold">Assignment</h2>
