@@ -29,7 +29,7 @@ const schema = z.object({
  budgetMin:z.number().int().min(0).optional().nullable(),budgetMax:z.number().int().min(0).optional().nullable(),
  slots:z.number().int().min(1).max(100).default(1),
  applicationDeadline:z.string().datetime().optional().nullable(),startDate:z.string().datetime().optional().nullable(),endDate:z.string().datetime().optional().nullable(),
- managementMode:z.literal("SELF_SERVICE").default("SELF_SERVICE"),
+ managementMode:z.literal("MANAGED").default("MANAGED"),
  status:z.enum(["DRAFT","PUBLISHED"]).default("DRAFT"),
 }).refine(v=>v.budgetMin==null||v.budgetMax==null||v.budgetMax>=v.budgetMin,"Maximum budget must be greater than minimum.")
 .refine(v=>!v.startDate||!v.endDate||new Date(v.endDate)>=new Date(v.startDate),"Campaign end date must be after its start date.")
