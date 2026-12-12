@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Clock3, ImagePlus, Instagram, Plus, Search, Youtube } from "lucide-react";
 import { MediaUploader } from "@/components/media-uploader";
 
@@ -162,6 +162,8 @@ export function BrandCampaignBuilder({
   const [error, setError] = useState("");
   const [campaignQuery, setCampaignQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [autoSaveState, setAutoSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const lastAutosavedRef = useRef("");
 
   const averageBudget = useMemo(() => {
     const total = Number(form.totalBudget);
@@ -298,6 +300,35 @@ export function BrandCampaignBuilder({
     };
   }
 
+  useEffect(() => {
+    if (!isCreating || (editing && editing.status !== "DRAFT") || form.title.trim().length < 4) {
+      setAutoSaveState("idle");
+      return;
+    }
+    const snapshot = JSON.stringify(form);
+    if (snapshot === lastAutosavedRef.current) return;
+    const timeout = window.setTimeout(async () => {
+      setAutoSaveState("saving");
+      try {
+        const payload = createPayload("DRAFT");
+        const { coverImageUrl: _coverImageUrl, coverImagePublicId: _coverImagePublicId, ...draftPayload } = payload;
+        const response = await fetch(editing ? "/api/campaigns/" + editing.id : "/api/campaigns", {
+          method: editing ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(draftPayload),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error ?? "Autosave failed.");
+        lastAutosavedRef.current = snapshot;
+        if (!editing && result.campaign) setEditing(result.campaign);
+        setAutoSaveState("saved");
+      } catch {
+        setAutoSaveState("error");
+      }
+    }, 1000);
+    return () => window.clearTimeout(timeout);
+  }, [form, isCreating, editing?.id, editing?.status]);
+
   async function save(status: "DRAFT" | "PUBLISHED") {
     if (status === "PUBLISHED" && !validateStep(3)) return;
     if (!form.title.trim() || form.title.trim().length < 4) {
@@ -318,6 +349,8 @@ export function BrandCampaignBuilder({
       if (!response.ok) throw new Error(result.error ?? "Unable to save campaign.");
       setMessage(editing ? "Campaign changes saved." : status === "PUBLISHED" ? "Campaign published. Creators can now discover it." : "Campaign saved as a draft.");
       setEditing(null);
+      lastAutosavedRef.current = "";
+      setAutoSaveState("idle");
       setIsCreating(false);
       setForm(blankForm());
       setStep(0);
@@ -433,6 +466,8 @@ export function BrandCampaignBuilder({
   ];
   const startCampaign = () => {
     setEditing(null);
+    lastAutosavedRef.current = "";
+    setAutoSaveState("idle");
     setForm(blankForm());
     setStep(0);
     setError("");
@@ -467,7 +502,7 @@ export function BrandCampaignBuilder({
               <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">{steps[step].title}</h2>
               <p className="mt-1 text-sm text-slate-600">{steps[step].subtitle}</p>
             </div>
-            <span className="rounded-full border border-white bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-600">Self-managed campaign</span>
+            <span className="rounded-full border border-white bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-600" role="status">{autoSaveState === "saving" ? "Saving draft…" : autoSaveState === "saved" ? "Draft saved" : autoSaveState === "error" ? "Autosave failed · keep editing and retry" : "Draft saves automatically"}</span>
           </div>
           <div className="mt-6 grid grid-cols-4 gap-2" aria-label={`Step ${step + 1} of 4`}>
             {steps.map((item, index) => <button key={item.title} type="button" onClick={() => { if (index <= step || validateStep(index)) setStep(index); }} className="group text-left" aria-current={index === step ? "step" : undefined} aria-label={`Go to step ${index + 1}: ${item.title}`}>
