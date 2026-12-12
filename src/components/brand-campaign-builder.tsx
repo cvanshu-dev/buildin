@@ -294,7 +294,6 @@ export function BrandCampaignBuilder({
       applicationDeadline: form.applicationDeadline ? new Date(form.applicationDeadline).toISOString() : null,
       startDate: form.startDate ? new Date(form.startDate).toISOString() : null,
       endDate: form.endDate ? new Date(form.endDate).toISOString() : null,
-      managementMode: "SELF_SERVICE",
       status: nextStatus,
     };
   }
@@ -404,7 +403,6 @@ export function BrandCampaignBuilder({
           budgetMin: campaign.budgetMin,
           budgetMax: campaign.budgetMax,
           slots: campaign.slots,
-          managementMode: "SELF_SERVICE",
           status: "DRAFT",
         }),
       });
