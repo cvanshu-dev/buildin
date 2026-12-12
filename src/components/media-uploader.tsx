@@ -99,7 +99,9 @@ export function MediaUploader({
         if (!verifyResponse.ok) throw new Error(verified.error ?? "Uploaded file did not pass server validation.");
 
         await onUpload({
-          secure_url: verified.resourceType === "image" ? verified.secureUrl.replace("/upload/", "/upload/f_auto,q_auto/") : verified.resourceType === "video" ? verified.secureUrl.replace("/upload/", "/upload/q_auto/") : verified.secureUrl,
+          // Keep the canonical verified URL. Campaign creation checks this exact URL
+          // against the server-side MediaAsset record; delivery transforms belong in the image component.
+          secure_url: verified.secureUrl,
           public_id: verified.publicId,
           resource_type: verified.resourceType,
           bytes: verified.bytes,
