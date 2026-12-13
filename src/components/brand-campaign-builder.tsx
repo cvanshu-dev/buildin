@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Clock3, ImagePlus, Instagram, Plus, Search, Youtube, Layers3, Users, Wallet, Handshake } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Clock3, ImagePlus, Instagram, Plus, Search, Youtube, Layers3, Users, Wallet, Handshake, MoreHorizontal, FileText, Pencil, Copy, Pause, Play, CheckCircle2 } from "lucide-react";
 import { MediaUploader } from "@/components/media-uploader";
 
 type Campaign = {
@@ -147,7 +147,6 @@ export function BrandCampaignBuilder({
   onLoadApps,
   onCampaignAction,
   activeCollaborationCount,
-  globalQuery,
 }: {
   campaigns: Campaign[];
   brandName: string;
@@ -156,7 +155,6 @@ export function BrandCampaignBuilder({
   onLoadApps: (id: string) => Promise<void>;
   onCampaignAction: (id: string, status: string) => Promise<void>;
   activeCollaborationCount: number;
-  globalQuery: string;
 }) {
   const [form, setForm] = useState<FormState>(blankForm);
   const [step, setStep] = useState(0);
@@ -460,7 +458,7 @@ export function BrandCampaignBuilder({
   const filteredCampaigns = campaigns.filter((campaign) => {
     const matchesStatus = statusFilter === "ALL" || campaign.status === statusFilter;
     const searchText = `${campaign.title} ${campaign.promotionName ?? ""} ${campaign.categories.join(" ")} ${campaign.platforms.join(" ")}`.toLowerCase();
-    return matchesStatus && searchText.includes(campaignQuery.trim().toLowerCase()) && searchText.includes(globalQuery.trim().toLowerCase());
+    return matchesStatus && searchText.includes(campaignQuery.trim().toLowerCase());
   });
   const campaignStatusFilters: [string, string, number][] = [
     ["ALL", "All", campaigns.length],
@@ -799,7 +797,7 @@ function CampaignCard({ campaign, busy, onApps, onEdit, onDuplicate, onAction }:
   const applicationCount = campaign._count?.applications ?? 0;
   const statusLabel = campaign.status === "PUBLISHED" ? "Active" : campaign.status === "CLOSED" ? "Completed" : campaign.status.charAt(0) + campaign.status.slice(1).toLowerCase();
   const created = campaign.createdAt ? new Date(campaign.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : null;
-  return <article className="group rounded-2xl border border-slate-200/90 bg-white px-4 py-4 shadow-[0_2px_8px_rgba(16,24,40,.035)] transition hover:border-slate-300 hover:shadow-[0_7px_22px_rgba(16,24,40,.055)] sm:px-5">
+  return <article role="button" tabIndex={0} aria-label={`Open applications for ${campaign.title}`} onClick={onApps} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onApps(); } }} className="group cursor-pointer rounded-2xl border border-slate-200/90 bg-white px-4 py-4 shadow-[0_2px_8px_rgba(16,24,40,.035)] transition hover:border-blue-200 hover:shadow-[0_7px_22px_rgba(16,24,40,.07)] focus:outline-none focus:ring-2 focus:ring-blue-500/30 sm:px-5">
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(110px,.24fr)_minmax(110px,.24fr)_minmax(135px,.3fr)_auto] xl:items-center">
       <div className="flex min-w-0 items-center gap-4">
         {campaign.coverImageUrl ? <img src={campaign.coverImageUrl} alt="" className="size-[88px] shrink-0 rounded-xl bg-slate-100 object-cover" /> : <div className="grid size-[88px] shrink-0 place-items-center rounded-xl bg-[#edf2ff] text-2xl font-bold text-[#123fbd]">{campaign.title.slice(0,1).toUpperCase()}</div>}
@@ -813,25 +811,24 @@ function CampaignCard({ campaign, busy, onApps, onEdit, onDuplicate, onAction }:
       <div className="border-l border-slate-100 pl-4"><p className="text-[11px] text-slate-500">Applications</p><p className="mt-1 text-lg font-bold tabular-nums text-slate-950">{applicationCount}</p></div>
       <div className="border-l border-slate-100 pl-4"><p className="text-[11px] text-slate-500">Creators</p><p className="mt-1 text-lg font-bold tabular-nums text-slate-950">{campaign.slots}</p></div>
       <div className="flex items-center justify-between gap-3 border-l border-slate-100 pl-4"><div><p className="text-[11px] text-slate-500">Budget</p><p className="mt-1 whitespace-nowrap text-lg font-bold tabular-nums text-slate-950">{amount(campaign.totalBudget ?? campaign.budgetMax ?? campaign.budgetMin)}</p></div>
-        <div className="relative">
-          <button type="button" aria-label={`Actions for ${campaign.title}`} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className="grid size-9 place-items-center rounded-lg text-xl font-bold text-slate-500 hover:bg-slate-100 hover:text-slate-900">···</button>
-          {menuOpen && <><button type="button" aria-label="Close campaign actions" className="fixed inset-0 z-20 cursor-default" onClick={() => setMenuOpen(false)}/><div className="absolute right-0 top-10 z-30 min-w-40 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
-            <MenuAction onClick={() => { setMenuOpen(false); onApps(); }}>Applications</MenuAction>
-            <MenuAction onClick={() => { setMenuOpen(false); onEdit(); }}>Edit campaign</MenuAction>
-            <MenuAction onClick={() => { setMenuOpen(false); onDuplicate(); }}>Duplicate</MenuAction>
-            {campaign.status === "DRAFT" && <MenuAction onClick={() => { setMenuOpen(false); onAction("PUBLISHED"); }}>Publish</MenuAction>}
-            {campaign.status === "PUBLISHED" && <MenuAction onClick={() => { setMenuOpen(false); onAction("PAUSED"); }}>Pause</MenuAction>}
-            {campaign.status === "PAUSED" && <MenuAction onClick={() => { setMenuOpen(false); onAction("PUBLISHED"); }}>Resume</MenuAction>}
-            {["PUBLISHED", "PAUSED"].includes(campaign.status) && <MenuAction danger onClick={() => { setMenuOpen(false); onAction("CLOSED"); }}>Complete campaign</MenuAction>}
-          </div></>}
+        <div className="relative" onClick={(event) => event.stopPropagation()}>
+          <button type="button" aria-label={`Actions for ${campaign.title}`} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className={`grid size-10 place-items-center rounded-xl border transition ${menuOpen ? "border-blue-200 bg-blue-50 text-blue-700" : "border-transparent text-slate-500 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900"}`}><MoreHorizontal size={20}/></button>
+          {menuOpen && <><button type="button" aria-label="Close campaign actions" className="fixed inset-0 z-20 cursor-default" onClick={() => setMenuOpen(false)}/><div role="menu" aria-label={`Campaign actions for ${campaign.title}`} className="absolute right-0 top-11 z-30 min-w-[205px] overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_16px_45px_rgba(15,23,42,.16)]"><p className="px-3 pb-1.5 pt-2 text-[10px] font-bold uppercase tracking-[.14em] text-slate-400">Campaign actions</p>
+            <MenuAction icon={<FileText size={15}/>} onClick={() => { setMenuOpen(false); onApps(); }}>View applications <span className="ml-auto text-[10px] text-slate-400">{applicationCount}</span></MenuAction>
+            <MenuAction icon={<Pencil size={15}/>} onClick={() => { setMenuOpen(false); onEdit(); }}>Edit campaign</MenuAction>
+            <MenuAction icon={<Copy size={15}/>} onClick={() => { setMenuOpen(false); onDuplicate(); }}>Duplicate campaign</MenuAction><div className="my-1.5 border-t border-slate-100"/>
+            {campaign.status === "DRAFT" && <MenuAction icon={<Play size={15}/>} onClick={() => { setMenuOpen(false); onAction("PUBLISHED"); }}>Publish campaign</MenuAction>}
+            {campaign.status === "PUBLISHED" && <MenuAction icon={<Pause size={15}/>} onClick={() => { setMenuOpen(false); onAction("PAUSED"); }}>Pause campaign</MenuAction>}
+            {campaign.status === "PAUSED" && <MenuAction icon={<Play size={15}/>} onClick={() => { setMenuOpen(false); onAction("PUBLISHED"); }}>Resume campaign</MenuAction>}
+            {["PUBLISHED", "PAUSED"].includes(campaign.status) && <MenuAction icon={<CheckCircle2 size={15}/>} danger onClick={() => { setMenuOpen(false); onAction("CLOSED"); }}>Complete campaign</MenuAction>}</div></>}
         </div>
       </div>
     </div>
   </article>;
 }
 
-function MenuAction({ children, onClick, danger = false }: { children: React.ReactNode; onClick: () => void; danger?: boolean }) {
-  return <button type="button" onClick={onClick} className={`block w-full rounded-lg px-3 py-2 text-left text-xs font-medium transition hover:bg-slate-50 ${danger ? "text-rose-600" : "text-slate-700"}`}>{children}</button>;
+function MenuAction({ children, onClick, danger = false, icon }: { children: React.ReactNode; onClick: () => void; danger?: boolean; icon?: React.ReactNode }) {
+  return <button role="menuitem" type="button" onClick={onClick} className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium transition ${danger ? "text-rose-600 hover:bg-rose-50" : "text-slate-700 hover:bg-slate-50"}`}><span className={danger ? "text-rose-500" : "text-slate-400"}>{icon}</span>{children}</button>;
 }
 
 function MetricCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
