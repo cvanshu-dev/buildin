@@ -147,7 +147,6 @@ export function BrandCampaignBuilder({
   onLoadApps,
   onCampaignAction,
   activeCollaborationCount,
-  notifications,
   globalQuery,
 }: {
   campaigns: Campaign[];
@@ -157,7 +156,6 @@ export function BrandCampaignBuilder({
   onLoadApps: (id: string) => Promise<void>;
   onCampaignAction: (id: string, status: string) => Promise<void>;
   activeCollaborationCount: number;
-  notifications: { id: string; title: string; body: string; createdAt: string; readAt: string | null }[];
   globalQuery: string;
 }) {
   const [form, setForm] = useState<FormState>(blankForm);
