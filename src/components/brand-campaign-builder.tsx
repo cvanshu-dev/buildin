@@ -6,6 +6,7 @@ import { MediaUploader } from "@/components/media-uploader";
 
 type Campaign = {
   id: string;
+  createdAt?: string;
   title: string;
   brief: string;
   coverImageUrl?: string | null;
@@ -698,9 +699,9 @@ export function BrandCampaignBuilder({
       </section>}
 
       <section>
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-          <div><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Campaign workspace</p><h2 className="mt-1 text-xl font-bold text-slate-950">Your campaigns <span className="text-slate-400">({campaigns.length})</span></h2></div>
-          {!isCreating && campaigns.length > 0 && <button type="button" onClick={startCampaign} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition hover:border-blue-200 hover:text-[#123fbd]"><Plus size={16} /> New campaign</button>}
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold text-slate-900">All campaigns <span className="ml-1 font-medium text-slate-400">{campaigns.length}</span></h2>
+          {!isCreating && campaigns.length > 0 && <button id="brand-campaign-create" type="button" onClick={startCampaign} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition hover:border-blue-200 hover:text-[#123fbd]"><Plus size={16} /> New campaign</button>}
         </div>
         {campaigns.length > 0 && <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
           <label className="relative block min-w-0 flex-1 sm:max-w-sm">
@@ -713,7 +714,7 @@ export function BrandCampaignBuilder({
         </div>}
         {filteredCampaigns.length ? <div className="grid gap-3">
           {filteredCampaigns.map((campaign) => <CampaignCard key={campaign.id} campaign={campaign} busy={working || busy} onApps={() => onLoadApps(campaign.id)} onEdit={() => editCampaign(campaign)} onDuplicate={() => void duplicateCampaign(campaign)} onAction={(status) => void onCampaignAction(campaign.id, status)} />)}
-        </div> : campaigns.length > 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center"><p className="font-semibold text-slate-900">No campaigns match these filters</p><p className="mt-1 text-sm text-slate-500">Try another search or choose a different status.</p><button type="button" onClick={() => { setCampaignQuery(""); setStatusFilter("ALL"); }} className="mt-4 text-sm font-semibold text-blue-700 hover:text-blue-900">Clear filters</button></div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center"><p className="font-semibold text-slate-900">Your campaign list starts here</p><p className="mt-1 text-sm text-slate-500">Create a draft to review your setup, then publish when you’re ready.</p><button type="button" onClick={startCampaign} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#123fbd] px-4 py-2.5 text-sm font-semibold text-white"><Plus size={16} /> Create campaign</button></div>}
+        </div> : campaigns.length > 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center"><p className="font-semibold text-slate-900">No campaigns match these filters</p><p className="mt-1 text-sm text-slate-500">Try another search or choose a different status.</p><button type="button" onClick={() => { setCampaignQuery(""); setStatusFilter("ALL"); }} className="mt-4 text-sm font-semibold text-blue-700 hover:text-blue-900">Clear filters</button></div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center"><p className="font-semibold text-slate-900">Your campaign list starts here</p><p className="mt-1 text-sm text-slate-500">Create a draft to review your setup, then publish when you’re ready.</p><button id="brand-campaign-create" type="button" onClick={startCampaign} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#123fbd] px-4 py-2.5 text-sm font-semibold text-white"><Plus size={16} /> Create campaign</button></div>}
       </section>
     </div>
   );
@@ -775,15 +776,8 @@ function PreviewLine({ label, value }: { label: string; value: string }) {
 }
 
 function CampaignCard({ campaign, busy, onApps, onEdit, onDuplicate, onAction }: {
-  campaign: Campaign;
-  busy: boolean;
-  onApps: () => void;
-  onEdit: () => void;
-  onDuplicate: () => void;
-  onAction: (status: string) => void;
+  campaign: Campaign; busy: boolean; onApps: () => void; onEdit: () => void; onDuplicate: () => void; onAction: (status: string) => void;
 }) {
-  const quantities = campaign.deliverableQuantities ?? {};
-  const deliverables = campaign.deliverables.map((item) => `${quantities[item] ?? 1} × ${item}`);
   const statusStyles: Record<string, string> = {
     PUBLISHED: "bg-emerald-50 text-emerald-700",
     DRAFT: "bg-slate-100 text-slate-600",
@@ -792,34 +786,32 @@ function CampaignCard({ campaign, busy, onApps, onEdit, onDuplicate, onAction }:
   };
   const applicationCount = campaign._count?.applications ?? 0;
   const statusLabel = campaign.status === "PUBLISHED" ? "Active" : campaign.status.charAt(0) + campaign.status.slice(1).toLowerCase();
-  return <article className="group rounded-2xl border border-slate-200/80 bg-white p-3 shadow-[0_2px_10px_rgba(15,23,42,0.035)] transition hover:border-slate-300 hover:shadow-md sm:p-4">
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(330px,1fr)] lg:items-center">
+  const created = campaign.createdAt ? new Date(campaign.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : null;
+  return <article className="group rounded-2xl border border-slate-200 bg-white px-4 py-4 shadow-[0_1px_3px_rgba(16,24,40,.035)] transition hover:border-slate-300 hover:shadow-[0_5px_18px_rgba(16,24,40,.06)] sm:px-5">
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(340px,1fr)_auto] xl:items-center">
       <div className="flex min-w-0 items-center gap-4">
-        {campaign.coverImageUrl ? <img src={campaign.coverImageUrl} alt="" className="size-20 shrink-0 rounded-xl bg-slate-100 object-cover sm:size-24" /> : <div className="grid size-20 shrink-0 place-items-center rounded-xl bg-[#edf2ff] text-2xl font-bold text-[#123fbd] sm:size-24">{campaign.title.slice(0,1).toUpperCase()}</div>}
+        {campaign.coverImageUrl ? <img src={campaign.coverImageUrl} alt="" className="size-[76px] shrink-0 rounded-xl bg-slate-100 object-cover" /> : <div className="grid size-[76px] shrink-0 place-items-center rounded-xl bg-[#edf2ff] text-2xl font-bold text-[#123fbd]">{campaign.title.slice(0,1).toUpperCase()}</div>}
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="truncate text-base font-bold tracking-tight text-slate-950">{campaign.title}</h3>
-            <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusStyles[campaign.status] ?? statusStyles.DRAFT}`}>{statusLabel}</span>
-          </div>
-          <p className="mt-1 text-xs text-slate-500">{campaign.platforms.map((item) => platformNames[item] ?? item).join(" · ")} · {campaign.categories.join(", ") || "Uncategorized"}</p>
-          <p className="mt-2 line-clamp-1 text-sm text-slate-600">{campaign.promotionName ? campaign.promotionName + " · " : ""}{campaign.brief}</p>
-          <div className="mt-2 flex flex-wrap gap-1.5">{deliverables.slice(0,2).map(item=><span key={item} className="rounded-md bg-slate-50 px-2 py-1 text-[11px] text-slate-600">{item}</span>)}</div>
+          <div className="flex flex-wrap items-center gap-2"><h3 className="truncate text-[15px] font-bold tracking-tight text-slate-950">{campaign.title}</h3><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusStyles[campaign.status] ?? statusStyles.DRAFT}`}>{statusLabel}</span></div>
+          <p className="mt-1 text-xs text-slate-500">{campaign.platforms.map((item) => platformNames[item] ?? item).join(" · ")} <span className="text-slate-300">·</span> {campaign.categories.join(", ") || "Uncategorized"}</p>
+          <p className="mt-2 line-clamp-1 text-[13px] text-slate-600">{campaign.promotionName || campaign.brief}</p>
+          {created && <p className="mt-1 text-[11px] text-slate-400">Created {created}</p>}
         </div>
       </div>
-      <div className="grid grid-cols-3 border-t border-slate-100 pt-3 lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
+      <div className="grid grid-cols-3 border-t border-slate-100 pt-3 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
         <div className="px-2"><p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Applications</p><p className="mt-1 text-lg font-bold tabular-nums text-slate-950">{applicationCount}</p></div>
         <div className="border-l border-slate-100 px-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Creators</p><p className="mt-1 text-lg font-bold tabular-nums text-slate-950">{campaign.slots}</p></div>
         <div className="border-l border-slate-100 px-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Budget</p><p className="mt-1 truncate text-lg font-bold tabular-nums text-slate-950">{amount(campaign.totalBudget ?? campaign.budgetMax ?? campaign.budgetMin)}</p></div>
       </div>
-    </div>
-    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-      <button type="button" onClick={onApps} disabled={busy} className="rounded-lg bg-[#123fbd] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#0e3298] disabled:opacity-50">Applications ({applicationCount})</button>
-      <button type="button" onClick={onEdit} disabled={busy} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">Edit</button>
-      <button type="button" onClick={onDuplicate} disabled={busy} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">Duplicate</button>
-      {campaign.status === "DRAFT" && <button type="button" onClick={() => onAction("PUBLISHED")} disabled={busy} className="rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-semibold text-emerald-700 disabled:opacity-50">Publish</button>}
-      {campaign.status === "PUBLISHED" && <button type="button" onClick={() => onAction("PAUSED")} disabled={busy} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 disabled:opacity-50">Pause</button>}
-      {campaign.status === "PAUSED" && <button type="button" onClick={() => onAction("PUBLISHED")} disabled={busy} className="rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-semibold text-emerald-700 disabled:opacity-50">Resume</button>}
-      {["PUBLISHED", "PAUSED"].includes(campaign.status) && <button type="button" onClick={() => onAction("CLOSED")} disabled={busy} className="rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 disabled:opacity-50">Close</button>}
+      <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 xl:flex-col xl:items-end xl:border-0 xl:pt-0">
+        <button type="button" onClick={onApps} disabled={busy} className="rounded-lg bg-[#123fbd] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#0e3298] disabled:opacity-50">Applications</button>
+        <button type="button" onClick={onEdit} disabled={busy} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">Edit</button>
+        <button type="button" onClick={onDuplicate} disabled={busy} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">Duplicate</button>
+        {campaign.status === "DRAFT" && <button type="button" onClick={() => onAction("PUBLISHED")} disabled={busy} className="rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-semibold text-emerald-700 disabled:opacity-50">Publish</button>}
+        {campaign.status === "PUBLISHED" && <button type="button" onClick={() => onAction("PAUSED")} disabled={busy} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 disabled:opacity-50">Pause</button>}
+        {campaign.status === "PAUSED" && <button type="button" onClick={() => onAction("PUBLISHED")} disabled={busy} className="rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-semibold text-emerald-700 disabled:opacity-50">Resume</button>}
+        {["PUBLISHED", "PAUSED"].includes(campaign.status) && <button type="button" onClick={() => onAction("CLOSED")} disabled={busy} className="rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 disabled:opacity-50">Close</button>}
+      </div>
     </div>
   </article>;
 }
