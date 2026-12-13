@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Clock3, ImagePlus, Instagram, Plus, Search, Youtube } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Clock3, ImagePlus, Instagram, Plus, Search, Youtube, Layers3, Users, Wallet } from "lucide-react";
 import { MediaUploader } from "@/components/media-uploader";
 
 type Campaign = {
@@ -484,9 +484,9 @@ export function BrandCampaignBuilder({
       {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
       {!isCreating && <section className="grid gap-3 sm:grid-cols-3">
-        <MetricCard icon="▤" label="Total campaigns" value={campaigns.length.toString()} />
-        <MetricCard icon="◎" label="Applications" value={campaigns.reduce((sum, item) => sum + (item._count?.applications ?? 0), 0).toString()} />
-        <MetricCard icon="₹" label="Total budget" value={amount(campaigns.reduce((sum, item) => sum + (item.totalBudget ?? 0), 0))} />
+        <MetricCard icon={<Layers3 size={20}/>} label="Total campaigns" value={campaigns.length.toString()} />
+        <MetricCard icon={<Users size={20}/>} label="Applications" value={campaigns.reduce((sum, item) => sum + (item._count?.applications ?? 0), 0).toString()} />
+        <MetricCard icon={<Wallet size={20}/>} label="Total budget" value={amount(campaigns.reduce((sum, item) => sum + (item.totalBudget ?? 0), 0))} />
       </section>}
 
       {isCreating && <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
@@ -817,7 +817,7 @@ function CampaignCard({ campaign, busy, onApps, onEdit, onDuplicate, onAction }:
   </article>;
 }
 
-function MetricCard({ icon, label, value }: { icon: string; label: string; value: string }) {
+function MetricCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return <div className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-[0_2px_10px_rgba(15,23,42,0.035)]">
     <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#edf2ff] text-xl font-bold text-[#123fbd]">{icon}</span>
     <div className="min-w-0"><p className="text-xl font-bold tracking-tight text-slate-950">{value}</p><p className="mt-0.5 text-xs font-medium text-slate-500">{label}</p></div>
