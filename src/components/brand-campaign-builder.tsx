@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Clock3, ImagePlus, Instagram, Plus, Search, Youtube, Layers3, Users, Wallet } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Clock3, ImagePlus, Instagram, Plus, Search, Youtube, Layers3, Users, Wallet, Handshake } from "lucide-react";
 import { MediaUploader } from "@/components/media-uploader";
 
 type Campaign = {
@@ -146,6 +146,9 @@ export function BrandCampaignBuilder({
   onReload,
   onLoadApps,
   onCampaignAction,
+  activeCollaborationCount,
+  notifications,
+  globalQuery,
 }: {
   campaigns: Campaign[];
   brandName: string;
@@ -153,6 +156,9 @@ export function BrandCampaignBuilder({
   onReload: () => Promise<void>;
   onLoadApps: (id: string) => Promise<void>;
   onCampaignAction: (id: string, status: string) => Promise<void>;
+  activeCollaborationCount: number;
+  notifications: { id: string; title: string; body: string; createdAt: string; readAt: string | null }[];
+  globalQuery: string;
 }) {
   const [form, setForm] = useState<FormState>(blankForm);
   const [step, setStep] = useState(0);
@@ -456,7 +462,7 @@ export function BrandCampaignBuilder({
   const filteredCampaigns = campaigns.filter((campaign) => {
     const matchesStatus = statusFilter === "ALL" || campaign.status === statusFilter;
     const searchText = `${campaign.title} ${campaign.promotionName ?? ""} ${campaign.categories.join(" ")} ${campaign.platforms.join(" ")}`.toLowerCase();
-    return matchesStatus && searchText.includes(campaignQuery.trim().toLowerCase());
+    return matchesStatus && searchText.includes(campaignQuery.trim().toLowerCase()) && searchText.includes(globalQuery.trim().toLowerCase());
   });
   const campaignStatusFilters: [string, string, number][] = [
     ["ALL", "All", campaigns.length],
@@ -483,10 +489,11 @@ export function BrandCampaignBuilder({
       {message && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{message}</p>}
       {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
-      {!isCreating && <section className="grid gap-4 sm:grid-cols-3">
-        <MetricCard icon={<Layers3 size={22}/>} label="Total campaigns" value={campaigns.length.toString()} />
-        <MetricCard icon={<Users size={22}/>} label="Applications" value={campaigns.reduce((sum, item) => sum + (item._count?.applications ?? 0), 0).toString()} />
-        <MetricCard icon={<Wallet size={22}/>} label="Total budget" value={amount(campaigns.reduce((sum, item) => sum + (item.totalBudget ?? item.budgetMax ?? item.budgetMin ?? 0), 0))} />
+      {!isCreating && <section className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricCard icon={<Layers3 size={21}/>} label="Total Campaigns" value={campaigns.length.toString()} />
+        <MetricCard icon={<Users size={21}/>} label="Applications" value={campaigns.reduce((sum, item) => sum + (item._count?.applications ?? 0), 0).toString()} />
+        <MetricCard icon={<Handshake size={21}/>} label="Active Collaborations" value={activeCollaborationCount.toString()} />
+        <MetricCard icon={<Wallet size={21}/>} label="Total Budget" value={amount(campaigns.reduce((sum, item) => sum + (item.totalBudget ?? item.budgetMax ?? item.budgetMin ?? 0), 0))} />
       </section>}
 
       {isCreating && <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
