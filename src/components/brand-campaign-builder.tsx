@@ -479,6 +479,7 @@ export function BrandCampaignBuilder({
 
   return (
     <div className="space-y-6">
+      <button id="brand-campaign-create" type="button" onClick={startCampaign} className="hidden" tabIndex={-1} aria-hidden="true" />
       {message && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{message}</p>}
       {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
@@ -701,7 +702,7 @@ export function BrandCampaignBuilder({
       <section>
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="text-sm font-semibold text-slate-900">All campaigns <span className="ml-1 font-medium text-slate-400">{campaigns.length}</span></h2>
-          {!isCreating && campaigns.length > 0 && <button id="brand-campaign-create" type="button" onClick={startCampaign} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition hover:border-blue-200 hover:text-[#123fbd]"><Plus size={16} /> New campaign</button>}
+          {!isCreating && campaigns.length > 0 && }
         </div>
         {campaigns.length > 0 && <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
           <label className="relative block min-w-0 flex-1 sm:max-w-sm">
@@ -714,7 +715,7 @@ export function BrandCampaignBuilder({
         </div>}
         {filteredCampaigns.length ? <div className="grid gap-3">
           {filteredCampaigns.map((campaign) => <CampaignCard key={campaign.id} campaign={campaign} busy={working || busy} onApps={() => onLoadApps(campaign.id)} onEdit={() => editCampaign(campaign)} onDuplicate={() => void duplicateCampaign(campaign)} onAction={(status) => void onCampaignAction(campaign.id, status)} />)}
-        </div> : campaigns.length > 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center"><p className="font-semibold text-slate-900">No campaigns match these filters</p><p className="mt-1 text-sm text-slate-500">Try another search or choose a different status.</p><button type="button" onClick={() => { setCampaignQuery(""); setStatusFilter("ALL"); }} className="mt-4 text-sm font-semibold text-blue-700 hover:text-blue-900">Clear filters</button></div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center"><p className="font-semibold text-slate-900">Your campaign list starts here</p><p className="mt-1 text-sm text-slate-500">Create a draft to review your setup, then publish when you’re ready.</p><button id="brand-campaign-create" type="button" onClick={startCampaign} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#123fbd] px-4 py-2.5 text-sm font-semibold text-white"><Plus size={16} /> Create campaign</button></div>}
+        </div> : campaigns.length > 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center"><p className="font-semibold text-slate-900">No campaigns match these filters</p><p className="mt-1 text-sm text-slate-500">Try another search or choose a different status.</p><button type="button" onClick={() => { setCampaignQuery(""); setStatusFilter("ALL"); }} className="mt-4 text-sm font-semibold text-blue-700 hover:text-blue-900">Clear filters</button></div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center"><p className="font-semibold text-slate-900">Your campaign list starts here</p><p className="mt-1 text-sm text-slate-500">Create a draft to review your setup, then publish when you’re ready.</p></div>}
       </section>
     </div>
   );
