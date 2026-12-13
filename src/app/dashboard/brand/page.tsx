@@ -13,5 +13,5 @@ export default async function BrandDashboardPage() {
     include: { brand: { select: { id: true, name: true, logoUrl: true } } },
   });
   if (!owner) redirect("/onboarding");
-  return <><BrandDashboard brandName={owner.brand.name} brandLogo={owner.brand.logoUrl} brandId={owner.brand.id} /></>;
+  return <><BrandDashboard brandName={owner.brand.name} brandLogo={owner.brand.logoUrl} brandId={owner.brand.id} userName={user.name} userImage={user.image} /></>;
 }
