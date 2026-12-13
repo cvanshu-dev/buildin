@@ -500,7 +500,7 @@ export function BrandCampaignBuilder({
           <div className="mt-6 grid grid-cols-4 gap-2" aria-label={`Step ${step + 1} of 4`}>
             {steps.map((item, index) => <button key={item.title} type="button" onClick={() => { if (index <= step || validateStep(index)) setStep(index); }} className="group text-left" aria-current={index === step ? "step" : undefined} aria-label={`Go to step ${index + 1}: ${item.title}`}>
               <span className={`block h-1.5 rounded-full transition ${index <= step ? "bg-[#123fbd]" : "bg-slate-200"}`} />
-              <span className={`mt-2 hidden text-[11px] font-semibold sm:block ${index === step ? "text-slate-900" : index < step ? "text-blue-700" : "text-slate-400"}`}>{index < step ? <Check size={12} className="mr-1 inline" /> : null}{String(index + 1).padStart(2, "0")} · {item.title}</span>
+              <span className={`mt-2 hidden text-[11px] font-semibold sm:block ${index === step ? "text-slate-900" : index < step ? "text-blue-700" : "text-slate-500"}`}>{index < step ? <Check size={12} className="mr-1 inline" /> : null}{String(index + 1).padStart(2, "0")} · {item.title}</span>
             </button>)}
           </div>
         </div>
@@ -642,8 +642,8 @@ export function BrandCampaignBuilder({
                 </Field>
               </div>
 
-              <section className="rounded-2xl bg-slate-950 p-5 text-white">
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-300"><span className="text-indigo-300">₹</span> Budget snapshot</div>
+              <section className="rounded-2xl border border-blue-100 bg-[#edf2ff] p-5 text-slate-900">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500"><span className="text-indigo-300">₹</span> Budget snapshot</div>
                 <div className="mt-4 grid grid-cols-3 gap-3">
                   <div><p className="text-xs text-slate-400">Total budget</p><p className="mt-1 text-lg font-bold">{form.totalBudget ? amount(Number(form.totalBudget)) : "—"}</p></div>
                   <div><p className="text-xs text-slate-400">Creators needed</p><p className="mt-1 text-lg font-bold">{form.slots || "—"}</p></div>
@@ -672,7 +672,7 @@ export function BrandCampaignBuilder({
                 {step > 0 && <button type="button" onClick={() => { setError(""); setStep((current) => current - 1); }} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"><ArrowLeft size={16} /> Back</button>}
                 <button type="button" onClick={() => { setEditing(null); setIsCreating(false); setForm(blankForm()); setStep(0); setError(""); }} className="rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-500 hover:bg-slate-50">{editing ? "Cancel edit" : "Exit builder"}</button>
               </div>
-              {step < 3 ? <button type="button" onClick={() => { if (validateStep(step + 1)) setStep((current) => current + 1); }} className="inline-flex items-center gap-2 rounded-xl bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">Continue <ArrowRight size={16} /></button> : <div className="flex flex-wrap gap-2">
+              {step < 3 ? <button type="button" onClick={() => { if (validateStep(step + 1)) setStep((current) => current + 1); }} className="inline-flex items-center gap-2 rounded-xl bg-[#123fbd] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0e3298]">Continue <ArrowRight size={16} /></button> : <div className="flex flex-wrap gap-2">
                 {(!editing || editing.status === "DRAFT") && <button type="button" disabled={working || busy} onClick={() => void save("DRAFT")} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">{working ? "Saving…" : "Save as draft"}</button>}
                 <button type="button" disabled={working || busy} onClick={() => void save("PUBLISHED")} className="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:brightness-105 disabled:opacity-50">{working ? "Saving…" : editing ? "Save changes" : "Publish campaign"}</button>
               </div>}
@@ -713,7 +713,7 @@ export function BrandCampaignBuilder({
         </div>}
         {filteredCampaigns.length ? <div className="grid gap-3">
           {filteredCampaigns.map((campaign) => <CampaignCard key={campaign.id} campaign={campaign} busy={working || busy} onApps={() => onLoadApps(campaign.id)} onEdit={() => editCampaign(campaign)} onDuplicate={() => void duplicateCampaign(campaign)} onAction={(status) => void onCampaignAction(campaign.id, status)} />)}
-        </div> : campaigns.length > 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center"><p className="font-semibold text-slate-900">No campaigns match these filters</p><p className="mt-1 text-sm text-slate-500">Try another search or choose a different status.</p><button type="button" onClick={() => { setCampaignQuery(""); setStatusFilter("ALL"); }} className="mt-4 text-sm font-semibold text-blue-700 hover:text-blue-900">Clear filters</button></div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center"><p className="font-semibold text-slate-900">Your campaign list starts here</p><p className="mt-1 text-sm text-slate-500">Create a draft to review your setup, then publish when you’re ready.</p><button type="button" onClick={startCampaign} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white"><Plus size={16} /> Create campaign</button></div>}
+        </div> : campaigns.length > 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center"><p className="font-semibold text-slate-900">No campaigns match these filters</p><p className="mt-1 text-sm text-slate-500">Try another search or choose a different status.</p><button type="button" onClick={() => { setCampaignQuery(""); setStatusFilter("ALL"); }} className="mt-4 text-sm font-semibold text-blue-700 hover:text-blue-900">Clear filters</button></div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center"><p className="font-semibold text-slate-900">Your campaign list starts here</p><p className="mt-1 text-sm text-slate-500">Create a draft to review your setup, then publish when you’re ready.</p><button type="button" onClick={startCampaign} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#123fbd] px-4 py-2.5 text-sm font-semibold text-white"><Plus size={16} /> Create campaign</button></div>}
       </section>
     </div>
   );
