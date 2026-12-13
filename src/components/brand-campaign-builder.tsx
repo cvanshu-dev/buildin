@@ -486,7 +486,7 @@ export function BrandCampaignBuilder({
       {!isCreating && <section className="grid gap-4 sm:grid-cols-3">
         <MetricCard icon={<Layers3 size={22}/>} label="Total campaigns" value={campaigns.length.toString()} />
         <MetricCard icon={<Users size={22}/>} label="Applications" value={campaigns.reduce((sum, item) => sum + (item._count?.applications ?? 0), 0).toString()} />
-        <MetricCard icon={<Wallet size={22}/>} label="Total budget" value={amount(campaigns.reduce((sum, item) => sum + (item.totalBudget ?? 0), 0))} />
+        <MetricCard icon={<Wallet size={22}/>} label="Total budget" value={amount(campaigns.reduce((sum, item) => sum + (item.totalBudget ?? item.budgetMax ?? item.budgetMin ?? 0), 0))} />
       </section>}
 
       {isCreating && <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
@@ -715,9 +715,7 @@ export function BrandCampaignBuilder({
               <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
               <input aria-label="Search campaigns" value={campaignQuery} onChange={(event) => setCampaignQuery(event.target.value)} placeholder="Search campaigns" className="w-40 rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs outline-none focus:border-blue-400 sm:w-48"/>
             </label>
-            <select aria-label="Sort campaigns" className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none" value="NEWEST" onChange={() => {}}>
-              <option value="NEWEST">Newest</option>
-            </select>
+            <span className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700">Newest</span>
           </div>
         </div>
         {filteredCampaigns.length ? <div className="grid gap-3">
