@@ -702,7 +702,6 @@ export function BrandCampaignBuilder({
       <section>
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="text-sm font-semibold text-slate-900">All campaigns <span className="ml-1 font-medium text-slate-400">{campaigns.length}</span></h2>
-          {!isCreating && campaigns.length > 0 && }
         </div>
         {campaigns.length > 0 && <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
           <label className="relative block min-w-0 flex-1 sm:max-w-sm">
