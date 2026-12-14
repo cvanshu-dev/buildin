@@ -11,10 +11,10 @@ export async function GET() {
   if (!actor) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!allowed.includes(actor.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const [brands, creators] = await Promise.all([
-    prisma.brand.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, wallet: { select: { id: true, balance: true, currency: true } } } }),
+    prisma.brand.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, wallet: { select: { id: true, balance: true, heldBalance: true, currency: true } } } }),
     prisma.creatorProfile.findMany({ orderBy: { displayName: "asc" }, select: { id: true, displayName: true, user: { select: { name: true, email: true } }, wallet: { select: { id: true, balance: true, currency: true } } } }),
   ]);
-  return NextResponse.json({ brands: brands.map(b => ({ ...b, wallet: b.wallet ?? { balance: 0, currency: "INR" } })), creators: creators.map(c => ({ ...c, wallet: c.wallet ?? { balance: 0, currency: "INR" } })) });
+  return NextResponse.json({ brands: brands.map(b => ({ ...b, wallet: b.wallet ?? { balance: 0, heldBalance: 0, currency: "INR" } })), creators: creators.map(c => ({ ...c, wallet: c.wallet ?? { balance: 0, currency: "INR" } })) });
 }
 
 const schema = z.object({
