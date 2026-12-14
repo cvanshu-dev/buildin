@@ -766,4 +766,5 @@ model WalletTransaction {
   @@index([walletId, createdAt])
   @@index([type, createdAt])
   @@index([collaborationId])
+  @@unique([walletId, collaborationId, type, direction])
 }
