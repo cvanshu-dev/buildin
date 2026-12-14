@@ -43,6 +43,7 @@ model User {
   openedDisputes       CollaborationDispute[]   @relation("DisputeOpener")
   resolvedDisputes     CollaborationDispute[]   @relation("DisputeResolver")
   disputeEvidence      DisputeEvidence[]         @relation("DisputeEvidenceAuthor")
+  walletTransactionsCreated WalletTransaction[] @relation("WalletTransactionActor")
 }
 
 model Session {
@@ -109,6 +110,7 @@ model Brand {
   shortlists   BrandShortlistItem[]
   invitations  CampaignInvitation[]
   reviews      Review[]
+  wallet       Wallet?
 }
 
 model BrandMember {
@@ -143,6 +145,7 @@ model CreatorProfile {
   collaborations Collaboration[]
   shortlists      BrandShortlistItem[]
   invitations     CampaignInvitation[]
+  wallet          Wallet?
   @@index([isPublic, city, state])
 }
 
@@ -729,4 +732,38 @@ model CollaborationPricing {
   updatedAt             DateTime @updatedAt
   collaboration        Collaboration @relation(fields: [collaborationId], references: [id], onDelete: Cascade)
   @@index([calculatedAt])
+}
+
+
+model Wallet {
+  id               String              @id @default(cuid())
+  brandId          String?             @unique
+  creatorProfileId String?             @unique
+  balance          Int                 @default(0)
+  currency         String              @default("INR")
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  brand            Brand?              @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  creatorProfile   CreatorProfile?     @relation(fields: [creatorProfileId], references: [id], onDelete: Cascade)
+  transactions     WalletTransaction[]
+  @@index([balance])
+}
+
+model WalletTransaction {
+  id          String   @id @default(cuid())
+  walletId    String
+  amount      Int
+  direction   String
+  type        String
+  status      String   @default("COMPLETED")
+  note        String?  @db.VarChar(500)
+  reference   String?  @db.VarChar(180)
+  collaborationId String?
+  actorId     String?
+  createdAt   DateTime @default(now())
+  wallet      Wallet   @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  actor       User?    @relation("WalletTransactionActor", fields: [actorId], references: [id], onDelete: SetNull)
+  @@index([walletId, createdAt])
+  @@index([type, createdAt])
+  @@index([collaborationId])
 }
