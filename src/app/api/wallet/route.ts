@@ -13,40 +13,19 @@ export async function GET() {
     const membership = await prisma.brandMember.findFirst({ where: { userId: user.id, title: "Owner" }, select: { brandId: true, brand: { select: { name: true } } } });
     if (!membership) return NextResponse.json({ error: "Brand owner access required." }, { status: 403 });
     const wallet = await prisma.wallet.upsert({ where: { brandId: membership.brandId }, create: { brandId: membership.brandId }, update: {}, include: { transactions: { orderBy: { createdAt: "desc" }, take: 30 } } });
-    const collaborations = await prisma.collaboration.findMany({
-      where: { campaign: { brandId: membership.brandId }, status: { in: ["READY_TO_START", "ACTIVE", "COMPLETED"] }, agreedAmount: { not: null } },
-      orderBy: { updatedAt: "desc" }, take: 100,
-      select: { id: true, status: true, agreedAmount: true, campaign: { select: { title: true } }, creatorProfile: { select: { displayName: true } }, },
-    });
-    const paidIds = await prisma.walletTransaction.findMany({ where: { walletId: wallet.id, type: "COLLABORATION_PAYMENT", direction: "DEBIT" }, select: { collaborationId: true } });
-    const paid = new Set(paidIds.map(x => x.collaborationId));
-    return NextResponse.json({ role: "BRAND", ownerName: membership.brand.name, wallet: { id: wallet.id, balance: wallet.balance, currency: wallet.currency }, transactions: wallet.transactions, collaborations: collaborations.filter(c => !paid.has(c.id)) });
+    return NextResponse.json({ role: "BRAND", ownerName: membership.brand.name, wallet: { id: wallet.id, balance: wallet.balance, heldBalance: wallet.heldBalance, currency: wallet.currency }, transactions: wallet.transactions });
   }
 
   if (user.role === "CREATOR") {
     const profile = await prisma.creatorProfile.findUnique({ where: { userId: user.id }, select: { id: true } });
     if (!profile) return NextResponse.json({ error: "Creator profile not found." }, { status: 404 });
     const wallet = await prisma.wallet.upsert({ where: { creatorProfileId: profile.id }, create: { creatorProfileId: profile.id }, update: {}, include: { transactions: { orderBy: { createdAt: "desc" }, take: 30 } } });
-    const earned = await prisma.walletTransaction.aggregate({ where: { walletId: wallet.id, direction: "CREDIT", type: "COLLABORATION_PAYMENT" }, _sum: { amount: true } });
+    const earned = await prisma.walletTransaction.aggregate({ where: { walletId: wallet.id, direction: "CREDIT", type: "COLLABORATION_EARNED" }, _sum: { amount: true } });
     const paidOut = await prisma.walletTransaction.aggregate({ where: { walletId: wallet.id, direction: "DEBIT", type: "MANUAL_PAYOUT" }, _sum: { amount: true } });
     return NextResponse.json({ role: "CREATOR", wallet: { id: wallet.id, balance: wallet.balance, currency: wallet.currency, lifetimeEarned: earned._sum.amount ?? 0, lifetimePaidOut: paidOut._sum.amount ?? 0 }, transactions: wallet.transactions });
   }
 
-  return NextResponse.json({ error: "Wallet is available to brand and creator accounts." }, { status: 403 });
-}
-
-const paymentSchema = z.object({ collaborationId: z.string().min(1).max(100) });
-
-export async function POST(request: Request) {
-  const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (user.role !== "BRAND") return NextResponse.json({ error: "Only brands can pay creators from this wallet." }, { status: 403 });
-  const parsed = paymentSchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "Choose a valid collaboration." }, { status: 400 });
-  const membership = await prisma.brandMember.findFirst({ where: { userId: user.id, title: "Owner" }, select: { brandId: true } });
-  if (!membership) return NextResponse.json({ error: "Brand owner access required." }, { status: 403 });
-
-  try {
+undefined
     const result = await prisma.$transaction(async tx => {
       const collab = await tx.collaboration.findFirst({
         where: { id: parsed.data.collaborationId, campaign: { brandId: membership.brandId }, status: { in: ["READY_TO_START", "ACTIVE", "COMPLETED"] }, agreedAmount: { not: null } },
