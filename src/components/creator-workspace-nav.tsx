@@ -16,8 +16,8 @@ const links = [
 export function CreatorWorkspaceNav({ collapsed = false, userName = "Creator", userImage = null }: { collapsed?: boolean; userName?: string; userImage?: string | null }) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
-  const mobilePrimary = links.filter(({ href }) => ["/dashboard/creator", "/dashboard/creator/analytics", "/dashboard/creator/invitations", "/dashboard/creator/profile"].includes(href));
-  const mobileMore = links.filter(({ href }) => ["/dashboard/creator/invitations", "/dashboard/creator/notifications"].includes(href));
+  const mobilePrimary = links.filter(({ href }) => ["/dashboard/creator", "/dashboard/creator/analytics", "/dashboard/creator/invitations", "/dashboard/creator/notifications"].includes(href));
+  const mobileMore = links.filter(({ href }) => href === "/dashboard/creator/profile");
 
   if (collapsed) {
     return (
@@ -58,11 +58,11 @@ export function CreatorWorkspaceNav({ collapsed = false, userName = "Creator", u
 
   return <nav aria-label="Creator workspace" className="w-full lg:sticky lg:top-24">
     <div className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur-lg lg:hidden">
-      {moreOpen && <div className="mx-2 mb-2 grid grid-cols-3 gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-lg">
+      {moreOpen && <div className="mx-2 mb-2 grid grid-cols-1 gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-lg">
         {mobileMore.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(href + "/");
           return <Link key={href} href={href} onClick={() => setMoreOpen(false)} className={"flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl px-2 text-xs font-medium " + (active ? "bg-blue-50 text-blue-700" : "text-slate-600")}>
-            <Icon size={19} strokeWidth={1.8}/><span>{label}</span>
+            <Icon size={19} strokeWidth={1.8}/><span>{label === "Instagram analytics" ? "Analytics" : label}</span>
           </Link>;
         })}
       </div>}
