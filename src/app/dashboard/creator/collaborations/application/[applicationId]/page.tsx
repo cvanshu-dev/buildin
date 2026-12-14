@@ -16,7 +16,7 @@ export default async function CreatorApplicationDealRoom({ params }: { params: P
     where: { id: applicationId, creatorProfile: { userId: user.id } },
     select: {
       id: true, status: true, proposedRate: true, pitch: true,
-      creatorProfile: { select: { displayName: true } },
+      creatorProfile: { select: { displayName: true, categories: true, user: { select: { image: true } }, socialAccounts: { select: { platform: true, handle: true }, take: 1 } } },
       campaign: { select: { id: true, title: true, deliverables: true, brand: { select: { name: true } } } },
       collaboration: { select: { id: true } },
     },
@@ -33,7 +33,7 @@ export default async function CreatorApplicationDealRoom({ params }: { params: P
         <p className="mt-1 text-sm text-slate-500">Application submitted by {application.creatorProfile.displayName || "you"}</p>
         <div className="mt-5 rounded-xl bg-slate-50 p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Your application pitch</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">{application.pitch}</p></div>
       </section>
-      <ApplicationNegotiationPanel campaignId={application.campaign.id} applicationId={application.id} role="CREATOR" proposedRate={application.proposedRate} campaignDeliverables={Array.isArray(application.campaign.deliverables) ? application.campaign.deliverables as string[] : []}/>
+      <ApplicationNegotiationPanel campaignId={application.campaign.id} applicationId={application.id} role="CREATOR" proposedRate={application.proposedRate} campaignDeliverables={Array.isArray(application.campaign.deliverables) ? application.campaign.deliverables as string[] : []} creator={{ name: application.creatorProfile.displayName || "You", image: application.creatorProfile.user.image, handle: application.creatorProfile.socialAccounts[0]?.handle, platform: application.creatorProfile.socialAccounts[0]?.platform, categories: application.creatorProfile.categories }}/>
     </div>
   </DashboardShell>;
 }
