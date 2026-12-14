@@ -1,23 +1,11 @@
 import Link from "next/link";
-import { ArrowLeft, Bell, ClipboardList, Handshake, Layers3, Settings, Wallet } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { SignOutButton } from "@/components/sign-out-button";
 import { CreatorWorkspaceNav } from "@/components/creator-workspace-nav";
 
-type DashboardSection = "campaigns" | "applications" | "collaborations" | "finance" | "settings";
-const brandNavigation: { id: DashboardSection; label: string; href: string; icon: typeof Layers3 }[] = [
-  { id: "campaigns", label: "Campaigns", href: "/dashboard/brand?tab=campaigns", icon: Layers3 },
-  { id: "applications", label: "Applications", href: "/dashboard/brand?tab=applications", icon: ClipboardList },
-  { id: "collaborations", label: "Collaborations", href: "/dashboard/brand?tab=collaborations", icon: Handshake },
-  { id: "finance", label: "Finance", href: "/dashboard/brand?tab=finance", icon: Wallet },
-  { id: "settings", label: "Settings", href: "/dashboard/brand?tab=profile", icon: Settings },
-];
-
-export function DashboardShell({ title, role, children, description, backHref, backLabel = "Back", activeSection = "applications", variant = "default" }: {
-  title: string; role: string; children: React.ReactNode; description?: string;
-  backHref?: string; backLabel?: string; activeSection?: DashboardSection; variant?: "default" | "negotiation";
-}) {
+export function DashboardShell({ title, role, children }: { title: string; role: string; children: React.ReactNode }) {
   const isCreator = role.toUpperCase() === "CREATOR";
-  if (variant === "negotiation") return <div className="min-h-screen bg-white text-slate-900">
+  return <div className="min-h-screen bg-[#f7f8fa] text-slate-900">
     <header className="sticky top-0 z-40 border-b border-slate-100 bg-white">
       <div className="mx-auto flex h-[68px] max-w-[1600px] items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link href="/" className="flex items-center gap-2.5"><span className="grid size-9 place-items-center rounded-xl bg-blue-600 text-sm font-black text-white">B.</span><span className="text-lg font-extrabold tracking-tight">Buildin</span></Link>
