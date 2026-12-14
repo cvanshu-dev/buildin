@@ -17,8 +17,8 @@ async function participant(id: string, userId: string) {
       { campaign: { brand: { members: { some: { userId } } } } },
     ] },
     select: {
-      id: true, status: true, agreedAmount: true, creatorProfile: { select: { userId: true } },
-      campaign: { select: { title: true, brand: { select: { members: { select: { userId: true } } } } } },
+      id: true, status: true, agreedAmount: true, creatorProfile: { select: { id: true, userId: true } },
+      campaign: { select: { title: true, brand: { select: { id: true, members: { select: { userId: true } } } } } },
     },
   });
 }
@@ -67,12 +67,19 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         if (!["PENDING_START", "AGREEMENT_PENDING"].includes(collab.status)) throw new Error("INVALID_TRANSITION");
         const amountToSave = parsed.data.agreedAmount ?? collab.agreedAmount;
         if (amountToSave == null) throw new Error("PRICE_NOT_AGREED");
+        const brandWallet = await tx.wallet.upsert({ where: { brandId: collab.campaign.brand.id }, create: { brandId: collab.campaign.brand.id }, update: {} });
+        const existingHold = await tx.walletTransaction.findFirst({ where: { walletId: brandWallet.id, collaborationId: id, type: "ESCROW_HOLD", direction: "DEBIT" } });
+        if (!existingHold) {
+          const reserved = await tx.wallet.updateMany({ where: { id: brandWallet.id, balance: { gte: amountToSave } }, data: { balance: { decrement: amountToSave }, heldBalance: { increment: amountToSave } } });
+          if (reserved.count !== 1) throw new Error("INSUFFICIENT_WALLET_BALANCE");
+          await tx.walletTransaction.create({ data: { walletId: brandWallet.id, amount: amountToSave, direction: "DEBIT", type: "ESCROW_HOLD", status: "HELD", collaborationId: id, actorId: user.id, note: "Campaign funds held for " + collab.campaign.title } });
+        }
         const updated = await tx.collaboration.updateMany({
           where: { id, status: collab.status },
           data: { status: "READY_TO_START", ...(collab.agreedAmount == null ? { agreedAmount: amountToSave } : {}) },
         });
         if (updated.count !== 1) throw new Error("PRICE_NOT_AGREED");
-        await tx.collaborationEvent.create({ data: { collaborationId: id, actorId: user.id, action, message: message ?? "Brand approved the agreed terms. Creator may begin work.", metadata: { from: collab.status, to: "READY_TO_START" } } });
+        await tx.collaborationEvent.create({ data: { collaborationId: id, actorId: user.id, action, message: message ?? "Brand approved the agreed terms and funds were secured. Creator may begin work.", metadata: { from: collab.status, to: "READY_TO_START", heldAmount: amountToSave } } });
         await tx.notification.create({ data: {
           userId: collab.creatorProfile.userId, type: "COLLABORATION_READY_TO_START",
           title: "Brand approved the campaign",
@@ -106,6 +113,20 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       if (action === "COMPLETE") {
         const unfinishedDeliverables = await tx.deliverable.count({ where: { collaborationId: id, status: { not: "APPROVED" } } });
         if (unfinishedDeliverables > 0) throw new Error("WORK_REMAINS");
+        const brandWallet = await tx.wallet.findUnique({ where: { brandId: collab.campaign.brand.id } });
+        const hold = brandWallet ? await tx.walletTransaction.findFirst({ where: { walletId: brandWallet.id, collaborationId: id, type: "ESCROW_HOLD", direction: "DEBIT" } }) : null;
+        if (brandWallet && hold) {
+          const alreadyReleased = await tx.walletTransaction.findFirst({ where: { walletId: brandWallet.id, collaborationId: id, type: "ESCROW_RELEASE", direction: "CREDIT" } });
+          if (!alreadyReleased) {
+            const released = await tx.wallet.updateMany({ where: { id: brandWallet.id, heldBalance: { gte: hold.amount } }, data: { heldBalance: { decrement: hold.amount } } });
+            if (released.count !== 1) throw new Error("ESCROW_BALANCE_MISMATCH");
+            const creatorWallet = await tx.wallet.upsert({ where: { creatorProfileId: collab.creatorProfile.id }, create: { creatorProfileId: collab.creatorProfile.id }, update: {} });
+            await tx.wallet.update({ where: { id: creatorWallet.id }, data: { balance: { increment: hold.amount } } });
+            await tx.walletTransaction.create({ data: { walletId: brandWallet.id, amount: hold.amount, direction: "CREDIT", type: "ESCROW_RELEASE", status: "COMPLETED", collaborationId: id, actorId: user.id, note: "Held campaign funds released after completion approval" } });
+            await tx.walletTransaction.create({ data: { walletId: creatorWallet.id, amount: hold.amount, direction: "CREDIT", type: "COLLABORATION_EARNED", status: "COMPLETED", collaborationId: id, actorId: user.id, note: "Campaign payment released for " + collab.campaign.title } });
+            await tx.notification.create({ data: { userId: collab.creatorProfile.userId, type: "WALLET_CREDITED", title: "Campaign payment released", body: "₹" + hold.amount.toLocaleString("en-IN") + " is now available in your Buildin wallet for " + collab.campaign.title + ". Buildin will transfer it to your bank account manually.", href: "/dashboard/creator" } });
+          }
+        }
       }
 
       const nextStatus = action === "PAUSE" ? "ON_HOLD" : action === "RESUME" ? "ACTIVE" : action === "CANCEL" ? "CANCELLED" : "COMPLETED";
@@ -128,6 +149,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       const messages: Record<string, string> = {
         CREATOR_ONLY: "Only the creator can perform this action.",
         PRICE_NOT_AGREED: "The agreed price must be recorded before the brand can approve the campaign start.",
+        INSUFFICIENT_WALLET_BALANCE: "Your wallet does not have enough available funds. Contact Buildin to add funds before approving the campaign.",
+        ESCROW_BALANCE_MISMATCH: "The held campaign funds could not be reconciled. Contact Buildin support before completing this collaboration.",
         BRAND_ONLY: "Only the brand can perform this action.",
         INVALID_TRANSITION: "This collaboration status transition is not allowed.",
         STATUS_CONFLICT: "The collaboration status changed. Refresh and retry.",
