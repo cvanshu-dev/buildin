@@ -63,11 +63,11 @@ export function CreatorDashboardWorkspace(){
  if(loading)return <div className="animate-pulse space-y-4"><div className="h-24 rounded-2xl bg-slate-200"/><div className="h-12 rounded-2xl bg-slate-200"/>{[0,1,2].map(i=><div key={i} className="h-48 rounded-2xl bg-slate-200"/>)}</div>;
  if(error&&!data)return <section className="rounded-2xl border border-slate-300 bg-white p-6"><p className="text-sm text-slate-800">{error}</p><button onClick={()=>void load()} className="mt-3 rounded-lg bg-slate-900 px-4 py-2 text-sm text-white">Try again</button></section>;
  if(!data)return null;
- const tabs:[HomeTab,string,string][]=[["all","Discover",String(campaigns.length)],["mine","My collabs",String(applications.length+accepted.length)],["wallet","Wallet",""]];
+ const tabs:[Exclude<HomeTab,"wallet">,string,string][]=[["all","Discover",String(campaigns.length)],["mine","My collabs",String(applications.length+accepted.length)]];
  return <div className="mx-auto min-w-0 max-w-5xl space-y-5">
   {(error||notice)&&<p role="status" className={"rounded-xl border p-3 text-sm "+(error?"border-slate-300 bg-slate-50 text-slate-800":"border-slate-300 bg-slate-50 text-slate-800")}>{error||notice}</p>}
   <div className="sticky top-[68px] z-20 -mx-4 bg-[#f7f8fa]/95 px-4 pb-2 backdrop-blur sm:-mx-1 sm:px-1"><div className="grid grid-cols-3 rounded-2xl border border-slate-200 bg-white p-1">{tabs.map(([id,label,count])=><button key={id} onClick={()=>setTab(id)} className={"flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-semibold "+(tab===id?"bg-slate-950 text-white":"text-slate-600 hover:bg-slate-50")}>{label}{count&&<span className={"rounded-full px-2 py-0.5 text-xs "+(tab===id?"bg-white/15 text-white":"bg-slate-100 text-slate-500")}>{count}</span>}</button>)}</div></div>
-  {tab==="wallet"?<WalletPanel role="CREATOR"/>:tab==="all"?<>
+  {tab==="all"?<>
    <label className="relative block"><Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search campaigns, brands, categories…" className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm outline-none focus:border-slate-500 focus:ring-4 focus:ring-slate-500/10"/></label>
    {filteredCampaigns.length===0?<Empty title={campaigns.length?"No matching campaigns":"No open campaigns yet"} body={campaigns.length?"Try another search term.":"New published campaigns from brands will appear here."}/>:<div className="grid gap-4 md:grid-cols-2">{filteredCampaigns.map(c=>{
     const remaining=Math.max(0,c.slots-c._count.applications);
