@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type OfferEvent = {
   id: string;
@@ -32,14 +32,24 @@ export function CollaborationOffers({ collaborationId }: { collaborationId: stri
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const refreshInFlight = useRef(false);
 
   const refresh = useCallback(async () => {
-    const response = await fetch(`/api/collaborations/${collaborationId}/offers`, { cache: "no-store" });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Unable to load offers.");
-    setOffers(data.offers || []);
-    setCurrentUserId(data.currentUserId || "");
-    setStatus(data.status || "");
+    if (refreshInFlight.current) return;
+    refreshInFlight.current = true;
+    try {
+      const response = await fetch(`/api/collaborations/${collaborationId}/offers`, { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to load offers.");
+      setOffers((current: OfferEvent[]) => {
+        const incoming = data.offers || [];
+        return current.length === incoming.length && current.every((item, index) => item.id === incoming[index]?.id) ? current : incoming;
+      });
+      setCurrentUserId(data.currentUserId || "");
+      setStatus(data.status || "");
+    } finally {
+      refreshInFlight.current = false;
+    }
   }, [collaborationId]);
 
   useEffect(() => {
@@ -49,8 +59,19 @@ export function CollaborationOffers({ collaborationId }: { collaborationId: stri
       catch (cause) { if (alive) setError(cause instanceof Error ? cause.message : "Unable to load offers."); }
     };
     void poll();
-    const timer = window.setInterval(() => void poll(), 3500);
-    return () => { alive = false; window.clearInterval(timer); };
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void poll();
+    }, 4000);
+    const onFocus = () => void poll();
+    const onVisibility = () => { if (document.visibilityState === "visible") void poll(); };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [refresh]);
 
   const latestProposal = [...offers].reverse().find(event => event.action === "OFFER_PROPOSED");
