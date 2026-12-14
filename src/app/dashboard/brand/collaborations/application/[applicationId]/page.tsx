@@ -24,7 +24,6 @@ export default async function BrandApplicationDealRoom({ params }: { params: Pro
   if (!["SUBMITTED", "SHORTLISTED", "NEGOTIATING"].includes(application.status)) redirect("/dashboard/brand?tab=applications");
   return <DashboardShell title="Negotiate" role="Brand" description="Discuss and finalize the collaboration terms." backHref="/dashboard/brand?tab=applications" backLabel="Back to applications" activeSection="applications">
     <div className="mx-auto max-w-4xl space-y-5">
-      <Link href="/dashboard/brand?tab=applications" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-blue-700"><ArrowLeft size={16}/> Back to applications</Link>
       <ApplicationNegotiationPanel campaignId={application.campaign.id} applicationId={application.id} role="BRAND" proposedRate={application.proposedRate} campaignDeliverables={Array.isArray(application.campaign.deliverables) ? application.campaign.deliverables as string[] : []} creator={{ name: application.creatorProfile.displayName || "Creator", image: application.creatorProfile.user.image, handle: application.creatorProfile.socialAccounts[0]?.handle, platform: application.creatorProfile.socialAccounts[0]?.platform, categories: application.creatorProfile.categories }}/>
     </div>
   </DashboardShell>;
