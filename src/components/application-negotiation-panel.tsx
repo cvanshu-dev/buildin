@@ -111,7 +111,7 @@ export function ApplicationNegotiationPanel({ campaignId, applicationId, role, p
 
   return <div className="space-y-6">
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
-      <div className="flex flex-wrap items-center gap-4 p-5 sm:px-7 sm:py-6">
+      <div className="flex flex-wrap items-center gap-3 p-4 sm:gap-4 sm:px-7 sm:py-6">
         <div className="grid size-[68px] shrink-0 place-items-center overflow-hidden rounded-full bg-slate-100 text-xl font-bold text-slate-500">
           {creator.image ? <img src={creator.image} alt="" className="h-full w-full object-cover"/> : creator.name.slice(0, 1).toUpperCase()}
         </div>
@@ -126,9 +126,9 @@ export function ApplicationNegotiationPanel({ campaignId, applicationId, role, p
       </div>
     </section>
 
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_8px_30px_rgba(15,23,42,0.04)] sm:p-7">
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_8px_30px_rgba(15,23,42,0.04)] sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><p className="text-sm font-semibold text-slate-500">Current offer</p><p className="mt-1 text-4xl font-extrabold tracking-tight text-slate-950 sm:text-5xl">{currentAmount == null ? "—" : money(currentAmount)}</p><p className="mt-1 text-sm text-slate-500">{latest ? `${latest.proposedByRole === "BRAND" ? "Brand" : "Creator"}'s proposal · v${latest.version}` : proposedRate != null ? "Creator's application proposal" : "No price proposed yet"}</p></div>
+        <div><p className="text-sm font-semibold text-slate-500">Current offer</p><p className="mt-1 break-words text-3xl font-extrabold tracking-tight text-slate-950 sm:text-5xl">{currentAmount == null ? "—" : money(currentAmount)}</p><p className="mt-1 text-sm text-slate-500">{latest ? `${latest.proposedByRole === "BRAND" ? "Brand" : "Creator"}'s proposal · v${latest.version}` : proposedRate != null ? "Creator's application proposal" : "No price proposed yet"}</p></div>
         <span className={"rounded-full px-3 py-1.5 text-xs font-bold " + (status === "NEGOTIATING" ? "bg-amber-50 text-amber-700" : status === "ACCEPTED" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600")}>{status === "NEGOTIATING" ? "Negotiation in progress" : status === "ACCEPTED" ? "Accepted" : status === "REJECTED" ? "Rejected" : status === "WITHDRAWN" ? "Withdrawn" : "Application review"}</span>
       </div>
       <div className="my-6 h-px bg-slate-100"/>
@@ -146,7 +146,7 @@ export function ApplicationNegotiationPanel({ campaignId, applicationId, role, p
       {closed && status === "ACCEPTED" && <div className="mt-6 flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800"><CheckCircle2 size={17}/> Terms agreed. Opening the collaboration workspace…</div>}
     </section>
 
-    {composing && !closed && <section className="rounded-2xl border border-blue-200 bg-blue-50/40 p-5 sm:p-6">
+    {composing && !closed && <section className="rounded-2xl border border-blue-200 bg-blue-50/40 p-4 sm:p-6">
       <div className="flex items-start justify-between gap-3"><div><h3 className="text-base font-bold text-slate-950">Prepare your counteroffer</h3><p className="mt-1 text-sm text-slate-500">Change only the terms you want to renegotiate.</p></div><button type="button" onClick={() => setComposing(false)} aria-label="Close offer form" className="rounded-lg p-2 text-slate-500 hover:bg-white"><X size={18}/></button></div>
       <form className="mt-5 grid gap-4 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); if (!Number.isSafeInteger(Number(amount)) || Number(amount) < 0 || Number(amount) > 100000000 || !items.length) { setError("Enter a valid whole INR amount and at least one deliverable."); return; } void submit("PROPOSE"); }}>
         <label className="text-xs font-bold text-slate-700">Proposed amount (INR)<input type="number" min="0" max="100000000" step="1" required value={amount} onChange={e => setAmount(e.target.value)} className={field}/></label>
