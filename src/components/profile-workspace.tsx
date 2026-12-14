@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { MediaUploader } from "@/components/media-uploader";
+import { SignOutButton } from "@/components/sign-out-button";
 
 type PortfolioItem = {
   id: string;
@@ -633,6 +634,15 @@ export function ProfileWorkspace({
           </div>
         )}
       </section>}
+
+<>
+        {type === "CREATOR" && creatorSection === "profile" && <section className={panel}>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div><h2 className="text-sm font-semibold text-slate-900">Account</h2><p className="mt-1 text-sm text-slate-500">Sign out of your Buildin creator account.</p></div>
+            <SignOutButton />
+          </div>
+        </section>}
+      </>
 
       {message && (
         <p role="status" className="text-sm text-slate-700">
