@@ -66,7 +66,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const notify = async (tx: Prisma.TransactionClient, title: string, body: string) => {
     if (recipients.length) await tx.notification.createMany({ data: recipients.map(userId => ({
       userId, type: "APPLICATION_NEGOTIATION", title, body,
-      href: userId === app.creatorProfile.userId ? "/dashboard/creator" : "/dashboard/brand?tab=applications",
+      href: userId === app.creatorProfile.userId ? `/dashboard/creator/collaborations/application/${applicationId}` : `/dashboard/brand/collaborations/application/${applicationId}`,
     })) });
   };
 
