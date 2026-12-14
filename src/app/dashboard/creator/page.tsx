@@ -6,5 +6,5 @@ export const dynamic = "force-dynamic";
 export default async function CreatorDashboard() {
   const user = await getCurrentUser();
   if (!user || user.role !== "CREATOR") redirect("/dashboard");
-  return <DashboardShell title="Home" role="Creator"><CreatorDashboardWorkspace/></DashboardShell>;
+  return <DashboardShell title="Home" role="Creator" userName={user.name} userImage={user.image}><CreatorDashboardWorkspace/></DashboardShell>;
 }
