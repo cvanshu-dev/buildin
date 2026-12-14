@@ -27,8 +27,8 @@ async function getApplication(applicationId: string, campaignId: string, userId:
     },
     select: {
       id: true, status: true, proposedRate: true, pitch: true,
-      creatorProfile: { select: { userId: true, displayName: true } },
-      campaign: { select: { id: true, title: true, brand: { select: { members: { select: { userId: true } } } } } },
+      creatorProfile: { select: { id: true, userId: true, displayName: true } },
+      campaign: { select: { id: true, title: true, status: true, slots: true, brand: { select: { members: { select: { userId: true } } } } } },
     },
   });
 }
@@ -107,12 +107,16 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         await notify(tx, "Negotiation declined", `${user.name} declined the current offer for ${app.campaign.title}.`);
         return { declined: true };
       }
+      const campaign = await tx.campaign.findUnique({ where: { id }, select: { status: true, slots: true } });
+      if (!campaign || campaign.status !== "PUBLISHED") throw new Error("CAMPAIGN_NOT_ACCEPTING");
+      const acceptedCount = await tx.campaignApplication.count({ where: { campaignId: id, status: "ACCEPTED" } });
+      if (acceptedCount >= campaign.slots) throw new Error("CAMPAIGN_FULL");
       const updated = await tx.campaignApplication.updateMany({ where: { id: applicationId, status: { in: ["SUBMITTED", "SHORTLISTED", "NEGOTIATING"] } }, data: { status: "ACCEPTED" } });
       if (updated.count !== 1) throw new Error("APPLICATION_CHANGED");
       const acceptedOffer = await tx.applicationOffer.update({ where: { id: offer.id }, data: { status: "ACCEPTED", respondedById: user.id, respondedAt: new Date() } });
       const collaboration = await tx.collaboration.upsert({
         where: { applicationId },
-        create: { applicationId, campaignId: id, creatorProfileId: app.creatorProfile.userId ? (await tx.creatorProfile.findUniqueOrThrow({ where: { userId: app.creatorProfile.userId }, select: { id: true } })).id : "" , agreedAmount: offer.amount },
+        create: { applicationId, campaignId: id, creatorProfileId: app.creatorProfile.id, agreedAmount: offer.amount },
         update: { agreedAmount: offer.amount },
       });
       await notify(tx, "Application terms accepted", `Both parties agreed to ₹${offer.amount.toLocaleString("en-IN")} for ${app.campaign.title}. Your collaboration workspace is ready.`);
@@ -121,8 +125,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     return NextResponse.json({ ...result, applicationStatus: result.declined ? (isCreator ? "WITHDRAWN" : "REJECTED") : "ACCEPTED" });
   } catch (error) {
-    if (error instanceof Error && ["OFFER_NOT_PENDING", "CANNOT_RESPOND_TO_OWN_OFFER", "APPLICATION_CHANGED"].includes(error.message)) {
-      const messages: Record<string, string> = { OFFER_NOT_PENDING: "That offer is no longer awaiting a response. Refresh the negotiation.", CANNOT_RESPOND_TO_OWN_OFFER: "You cannot respond to your own offer. Send a counteroffer instead.", APPLICATION_CHANGED: "This application has already been decided." };
+    if (error instanceof Error && ["OFFER_NOT_PENDING", "CANNOT_RESPOND_TO_OWN_OFFER", "APPLICATION_CHANGED", "CAMPAIGN_FULL", "CAMPAIGN_NOT_ACCEPTING"].includes(error.message)) {
+      const messages: Record<string, string> = { OFFER_NOT_PENDING: "That offer is no longer awaiting a response. Refresh the negotiation.", CANNOT_RESPOND_TO_OWN_OFFER: "You cannot respond to your own offer. Send a counteroffer instead.", APPLICATION_CHANGED: "This application has already been decided.", CAMPAIGN_FULL: "All creator slots for this campaign have been filled.", CAMPAIGN_NOT_ACCEPTING: "This campaign is no longer accepting creator selections." };
       return NextResponse.json({ error: messages[error.message] }, { status: 409 });
     }
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return NextResponse.json({ error: "Another negotiation action happened at the same time. Refresh and try again." }, { status: 409 });
