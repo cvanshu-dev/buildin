@@ -123,7 +123,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   const { id } = await context.params;
   const schema = z.object({
     applicationId: z.string().min(1),
-    decision: z.enum(["SHORTLISTED", "REJECTED", "ACCEPTED"]),
+    decision: z.enum(["SHORTLISTED", "REJECTED", "ACCEPTED", "APPROVED_TO_START"]),
   });
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid decision." }, { status: 400 });
@@ -157,7 +157,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         throw new Error("APPLICATION_NO_LONGER_ACTIONABLE");
       }
 
-      if (parsed.data.decision === "ACCEPTED") {
+      if (parsed.data.decision === "APPROVED_TO_START" && (current.status === "NEGOTIATING" || app.proposedRate == null)) throw new Error("DIRECT_APPROVAL_UNAVAILABLE");
+
+      if (parsed.data.decision === "ACCEPTED" || parsed.data.decision === "APPROVED_TO_START") {
         const campaign = await tx.campaign.findUnique({
           where: { id },
           select: { slots: true, status: true },
@@ -176,24 +178,25 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
 
       const updated = await tx.campaignApplication.update({
         where: { id: app.id },
-        data: { status: parsed.data.decision },
+        data: { status: parsed.data.decision === "APPROVED_TO_START" ? "ACCEPTED" : parsed.data.decision },
       });
 
       if (parsed.data.decision === "REJECTED") {
         await tx.applicationOffer.updateMany({ where: { applicationId: app.id, status: "PENDING" }, data: { status: "DECLINED", respondedById: user.id, respondedAt: new Date() } });
       }
 
-      if (parsed.data.decision === "ACCEPTED") {
+      if (parsed.data.decision === "ACCEPTED" || parsed.data.decision === "APPROVED_TO_START") {
+        const approved = parsed.data.decision === "APPROVED_TO_START";
         const collaboration = await tx.collaboration.upsert({
           where: { applicationId: app.id },
-          create: {
-            applicationId: app.id,
-            campaignId: id,
-            creatorProfileId: current.creatorProfileId,
-            agreedAmount: app.proposedRate,
-          },
-          update: { agreedAmount: app.proposedRate },
+          create: { applicationId: app.id, campaignId: id, creatorProfileId: current.creatorProfileId, agreedAmount: app.proposedRate, ...(approved ? { status: "READY_TO_START" } : {}) },
+          update: { agreedAmount: app.proposedRate, ...(approved ? { status: "READY_TO_START" } : {}) },
         });
+        if (approved) {
+          const creator = await tx.creatorProfile.findUnique({ where: { id: current.creatorProfileId }, select: { userId: true } });
+          if (creator) await tx.notification.create({ data: { userId: creator.userId, type: "COLLABORATION_READY_TO_START", title: "Brand approved your application", body: "The brand approved your proposed rate of " + String.fromCharCode(0x20B9) + app.proposedRate!.toLocaleString("en-IN") + ". You can now start the campaign.", href: "/dashboard/creator/collaborations/" + collaboration.id } });
+          await tx.collaborationEvent.create({ data: { collaborationId: collaboration.id, actorId: user.id, action: "APPROVE_START", message: "Brand approved the creator rate and authorized campaign start.", metadata: { agreedAmount: app.proposedRate, from: "PENDING_START", to: "READY_TO_START" } } });
+        }
         return { application: updated, collaboration };
       }
       return { application: updated };
@@ -202,6 +205,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     return NextResponse.json(result);
   } catch (error) {
     if (error instanceof Error) {
+      if (error.message === "DIRECT_APPROVAL_UNAVAILABLE") return NextResponse.json({ error: "Direct approval requires a proposed rate and must happen before negotiation. Use the negotiation panel to agree on terms first." }, { status: 409 });
       if (error.message === "CAMPAIGN_FULL") {
         return NextResponse.json({ error: "All creator slots for this campaign have been filled." }, { status: 409 });
       }
