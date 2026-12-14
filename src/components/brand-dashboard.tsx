@@ -31,13 +31,42 @@ export function BrandDashboard({brandName,brandLogo,brandId,userName,userImage}:
  useEffect(()=>{const requestedTab=new URLSearchParams(window.location.search).get("tab");const matchingTab=nav.find(([id])=>id===requestedTab);if(matchingTab)setTab(matchingTab[0]==="overview"?"campaigns":matchingTab[0]);},[]);
  useEffect(()=>{const applicationId=new URLSearchParams(window.location.search).get("negotiate");if(!applicationId||brandApplications.length===0)return;const match=brandApplications.find(item=>item.id===applicationId);if(match){setTab("applications");setSelectedNegotiation(match);}},[brandApplications]);
  const request=async(url:string,init?:RequestInit)=>{const r=await fetch(url,{...init,headers:{"Content-Type":"application/json",...(init?.headers||{})},cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Request failed");return d;};
- const load=useCallback(async()=>{try{const [o,c,co,n,p,sl,iv]=await Promise.all([request("/api/brand/overview"),request("/api/campaigns"),request("/api/brand/collaborations"),request("/api/notifications"),request("/api/profile"),request("/api/brand/shortlist"),request("/api/brand/invitations")]);setOverview(o);setCampaigns(c.campaigns||[]);setCollaborations(co.collaborations||[]);setNotifications(n.notifications||[]);setShortlist(sl.items||[]);setSavedIds((sl.items||[]).map((x:ShortlistItem)=>x.creatorProfile.id));setInvitations(iv.items||[]);const b=p.profile||{};setProfile(Object.fromEntries(["name","website","industry","description","city","state","address","contactName","contactEmail","phone","gstin"].map(k=>[k,b[k]??""]))); }catch(e){setMessage(e instanceof Error?e.message:"Unable to load dashboard");}},[]);
+ const load=useCallback(async()=>{
+  try {
+    const [o,c]=await Promise.all([request("/api/brand/overview"),request("/api/campaigns")]);
+    setOverview(o); setCampaigns(c.campaigns||[]);
+    void Promise.all([
+      request("/api/brand/collaborations").then(d=>setCollaborations(d.collaborations||[])),
+      request("/api/notifications").then(d=>setNotifications(d.notifications||[])),
+      request("/api/profile").then(d=>{const b=d.profile||{};setProfile(Object.fromEntries(["name","website","industry","description","city","state","address","contactName","contactEmail","phone","gstin"].map(k=>[k,b[k]??""])));}),
+      request("/api/brand/shortlist").then(d=>{setShortlist(d.items||[]);setSavedIds((d.items||[]).map((x:ShortlistItem)=>x.creatorProfile.id));}),
+      request("/api/brand/invitations").then(d=>setInvitations(d.items||[])),
+    ]).catch(e=>setMessage(e instanceof Error?e.message:"Some dashboard data could not be loaded."));
+  } catch(e) { setMessage(e instanceof Error?e.message:"Unable to load dashboard"); }
+},[]);
  useEffect(()=>{void load();},[load]);
+ useEffect(()=>{
+  const timer=window.setInterval(()=>{
+   if(document.visibilityState!=="visible")return;
+   void Promise.all([
+    request("/api/brand/overview").then(setOverview),
+    request("/api/notifications").then(d=>setNotifications(d.notifications||[])),
+   ]).catch(()=>undefined);
+  },20000);
+  return()=>window.clearInterval(timer);
+ },[]);
  const loadCreators=useCallback(async()=>{try{const p=new URLSearchParams({q:query,city,category,platform,page:"1",pageSize:"24"});const d=await request("/api/discovery?"+p);setCreators(d.creators||[]);}catch(e){setMessage(e instanceof Error?e.message:"Creator search failed");}},[query,city,category,platform]);
  useEffect(()=>{if(tab==="creators"){const t=setTimeout(()=>void loadCreators(),250);return()=>clearTimeout(t);}},[tab,loadCreators]);
  const loadApps=async(id:string)=>{setSelectedCampaign(id);try{const d=await request("/api/campaigns/"+id+"/applications");setApplications(d.applications||[]);setTab("applications");}catch(e){setMessage(e instanceof Error?e.message:"Unable to load applications");}};
  const loadBrandApplications=useCallback(async()=>{setApplicationLoading(true);try{const d=await request("/api/brand/applications");setBrandApplications(d.applications||[]);setApplicationCounts(d.counts||{});setApplicationTotal(d.total||0);}catch(e){setMessage(e instanceof Error?e.message:"Unable to load applications");}finally{setApplicationLoading(false);}},[]);
- useEffect(()=>{if(tab==="applications")void loadBrandApplications();},[tab,loadBrandApplications]);
+ useEffect(()=>{
+  if(tab!=="applications") return;
+  void loadBrandApplications();
+  const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void loadBrandApplications();},10000);
+  const refreshOnFocus=()=>void loadBrandApplications();
+  window.addEventListener("focus",refreshOnFocus);
+  return()=>{window.clearInterval(timer);window.removeEventListener("focus",refreshOnFocus);};
+},[tab,loadBrandApplications]);
  const act=async(fn:()=>Promise<unknown>,success:string)=>{setBusy(true);setMessage("");try{await fn();setMessage(success);await load();}catch(e){setMessage(e instanceof Error?e.message:"Action failed");}finally{setBusy(false);}};
  const toggleShortlist=async(c:Creator)=>act(async()=>{if(savedIds.includes(c.id)){await request("/api/brand/shortlist",{method:"DELETE",body:JSON.stringify({creatorProfileId:c.id})});setSavedIds(ids=>ids.filter(x=>x!==c.id));}else{await request("/api/brand/shortlist",{method:"POST",body:JSON.stringify({creatorProfileId:c.id})});setSavedIds(ids=>[...ids,c.id]);}},savedIds.includes(c.id)?"Creator removed from shortlist.":"Creator saved to shortlist.");
  const inviteCreator=async(creatorProfileId:string)=>{if(!inviteCampaign){setMessage("Select a campaign before sending an invitation.");return;}await act(async()=>{await request("/api/brand/invitations",{method:"POST",body:JSON.stringify({campaignId:inviteCampaign,creatorProfileId})});},"Invitation sent to creator.");};
