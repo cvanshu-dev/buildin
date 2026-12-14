@@ -1,14 +1,16 @@
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Bell } from "lucide-react";
 import { SignOutButton } from "@/components/sign-out-button";
 import { CreatorWorkspaceNav } from "@/components/creator-workspace-nav";
 export function DashboardShell({ title, role, userName, userImage, children }: { title: string; role: string; userName?: string; userImage?: string | null; children: React.ReactNode }) {
   const isCreator = role.toUpperCase() === "CREATOR";
   return <div className="min-h-screen bg-[#f7f8fa] text-slate-900">
-    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
-      <div className="mx-auto flex h-[68px] max-w-[1600px] items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-2.5"><span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-sm font-black text-white">b.</span><span className="text-lg font-extrabold tracking-tight">buildin<span className="text-blue-600">.</span></span></Link>
-        <div className="flex items-center gap-3"><span className="hidden rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600 sm:inline-flex">{role.replaceAll("_"," ")}</span><SignOutButton/></div>
+    <header className="dashboard-topbar sticky top-0 z-40 border-b border-slate-200/60 bg-white/85 backdrop-blur-xl">
+      <div className="mx-auto flex h-[68px] max-w-[1600px] items-center justify-between px-4 sm:h-20 sm:px-6 lg:px-8">
+        <Link href="/" className="flex items-center gap-2.5" aria-label="Buildin home"><span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-lg font-black text-white shadow-sm sm:size-12 sm:rounded-2xl">b.</span><span className="text-[22px] font-extrabold tracking-[-.06em] text-slate-950 sm:text-[26px]">buildin<span className="text-blue-600">.</span></span></Link>
+        <div className="flex items-center gap-3">
+          {isCreator ? <><Link href="/dashboard/creator/notifications" aria-label="Notifications" className="relative grid size-10 place-items-center rounded-full text-slate-900 transition hover:bg-blue-50"><Bell size={24} strokeWidth={1.9}/><span className="absolute right-2 top-1.5 size-2.5 rounded-full bg-blue-600 ring-2 ring-white"/></Link><Link href="/dashboard/creator/profile" aria-label="Open creator profile" className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-full bg-slate-200 text-sm font-bold text-slate-700 ring-1 ring-white sm:size-12">{userImage ? <img src={userImage} alt="" className="size-full object-cover"/> : (userName?.trim().slice(0,1).toUpperCase() || "C")}</Link><span className="creator-signout hidden sm:inline-flex"><SignOutButton/></span></> : <><span className="hidden rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600 sm:inline-flex">{role.replaceAll("_"," ")}</span><SignOutButton/></>}
+        </div>
       </div>
     </header>
     <div className={`mx-auto grid max-w-[1600px] gap-6 px-4 py-5 sm:px-6 ${isCreator ? "lg:grid-cols-[232px_minmax(0,1fr)] lg:gap-8" : "lg:grid-cols-[232px_minmax(0,1fr)] lg:gap-10"} lg:px-8 lg:py-8`}>
@@ -20,7 +22,7 @@ export function DashboardShell({ title, role, userName, userImage, children }: {
       </aside>
       <main className={isCreator ? "min-w-0 pb-24 lg:pb-0" : "min-w-0"}>
         {isCreator && <CreatorWorkspaceNav userName={userName} userImage={userImage}/>}
-        <div className="mb-6 flex items-end justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[.16em] text-blue-600">{role.replaceAll("_"," ")} workspace</p><h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1></div>{!isCreator&&<Link href="/" className="hidden items-center gap-2 text-xs font-medium text-slate-500 hover:text-blue-700 sm:inline-flex"><ArrowLeft size={14}/> Back to Buildin</Link>}</div>
+        <div className="creator-page-heading mb-6 flex items-end justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[.2em] text-blue-700 sm:text-sm">{role.replaceAll("_"," ")} workspace</p><h1 className="mt-1.5 text-[34px] font-bold leading-tight tracking-[-.045em] text-slate-950 sm:text-4xl">{title}</h1>{isCreator&&<p className="mt-2 text-sm text-slate-500 sm:text-base">Discover opportunities and manage your collaborations.</p>}</div>{!isCreator&&<Link href="/" className="hidden items-center gap-2 text-xs font-medium text-slate-500 hover:text-blue-700 sm:inline-flex"><ArrowLeft size={14}/> Back to Buildin</Link>}</div>
         {children}
       </main>
     </div>

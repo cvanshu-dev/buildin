@@ -57,7 +57,7 @@ export function CreatorWorkspaceNav({ collapsed = false, userName = "Creator", u
   }
 
   return <nav aria-label="Creator workspace" className="w-full lg:sticky lg:top-24">
-    <div className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur-lg lg:hidden">
+    <div className="creator-mobile-dock fixed inset-x-4 bottom-[max(env(safe-area-inset-bottom),12px)] z-50 rounded-full border border-white/90 bg-white/75 px-2 pb-2 pt-2 shadow-[0_12px_38px_rgba(25,43,83,.16)] backdrop-blur-2xl lg:hidden">
       {moreOpen && <div className="mx-2 mb-2 grid grid-cols-1 gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-lg">
         {mobileMore.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(href + "/");
@@ -69,11 +69,11 @@ export function CreatorWorkspaceNav({ collapsed = false, userName = "Creator", u
       <div className="grid grid-cols-5 gap-1">
         {mobilePrimary.map(({ href, label, icon: Icon, exact }) => {
           const active = exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");
-          return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={"flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-medium " + (active ? "text-blue-700" : "text-slate-500")}>
-            <Icon size={20} strokeWidth={active ? 2.3 : 1.8}/><span>{label}</span>
+          return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={"creator-mobile-item flex min-h-[62px] flex-col items-center justify-center gap-1 rounded-full text-[10px] font-medium " + (active ? "is-active text-blue-700" : "text-slate-500")}>
+            <span className="creator-mobile-icon"><Icon size={21} strokeWidth={active ? 2.3 : 1.8}/></span><span>{label === "Instagram analytics" ? "Analytics" : label}</span>
           </Link>;
         })}
-        <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen((value) => !value)} className={"flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-medium " + (moreOpen || mobileMore.some(({href}) => pathname === href || pathname.startsWith(href + "/")) ? "text-blue-700" : "text-slate-500")}>
+        <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen((value) => !value)} className={"creator-mobile-item flex min-h-[62px] flex-col items-center justify-center gap-1 rounded-full text-[10px] font-medium " + (moreOpen || mobileMore.some(({href}) => pathname === href || pathname.startsWith(href + "/")) ? "is-active text-blue-700" : "text-slate-500")}>
           <span className="text-xl leading-5">•••</span><span>More</span>
         </button>
       </div>
