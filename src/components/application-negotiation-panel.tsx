@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowDownLeft, Check, Clock3, FileClock, Send, X } from "lucide-react";
 
 type Offer = {
@@ -15,6 +16,7 @@ export function ApplicationNegotiationPanel({ campaignId, applicationId, role, p
   campaignId: string; applicationId: string; role: "BRAND" | "CREATOR"; proposedRate: number | null;
   campaignDeliverables: string[]; onChanged?: () => void;
 }) {
+  const router = useRouter();
   const [offers, setOffers] = useState<Offer[]>([]);
   const [status, setStatus] = useState("");
   const [amount, setAmount] = useState(String(proposedRate ?? ""));
@@ -62,6 +64,9 @@ export function ApplicationNegotiationPanel({ campaignId, applicationId, role, p
       setNotice(action === "PROPOSE" ? "Counteroffer sent." : action === "ACCEPT" ? "Terms accepted. The collaboration is now confirmed." : "Offer declined.");
       await refresh();
       onChanged?.();
+      if (action === "ACCEPT" && data.collaboration?.id) {
+        router.push(role === "BRAND" ? `/dashboard/brand/collaborations/${data.collaboration.id}` : `/dashboard/creator/collaborations/${data.collaboration.id}`);
+      }
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Negotiation action failed."); }
     finally { setBusy(false); }
   }
