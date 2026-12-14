@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRightLeft, CalendarDays, Check, CheckCircle2, Clock3, ExternalLink, Layers3, MessageSquareText, Send, ShieldCheck, X } from "lucide-react";
 
@@ -33,15 +33,46 @@ export function ApplicationNegotiationPanel({ campaignId, applicationId, role, p
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [currentUserId, setCurrentUserId] = useState("");
+  const refreshInFlight = useRef(false);
+  const lastSnapshot = useRef("");
   const endpoint = `/api/campaigns/${campaignId}/applications/${applicationId}/negotiation`;
 
-  const refresh = useCallback(async () => {
-    const response = await fetch(endpoint, { cache: "no-store" });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Unable to load negotiation.");
-    setOffers(data.offers || []); setStatus(data.applicationStatus || ""); setCurrentUserId(data.currentUserId || "");
+  const refresh = useCallback(async (silent = false) => {
+    if (refreshInFlight.current) return;
+    refreshInFlight.current = true;
+    try {
+      const response = await fetch(endpoint, { cache: "no-store", headers: { "Cache-Control": "no-cache" } });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to load negotiation.");
+      const snapshot = JSON.stringify([data.offers || [], data.applicationStatus || "", data.currentUserId || ""]);
+      if (snapshot !== lastSnapshot.current) {
+        lastSnapshot.current = snapshot;
+        setOffers(data.offers || []);
+        setStatus(data.applicationStatus || "");
+        setCurrentUserId(data.currentUserId || "");
+      }
+      if (!silent) setError("");
+    } catch (cause) {
+      if (!silent) setError(cause instanceof Error ? cause.message : "Unable to load negotiation.");
+    } finally {
+      refreshInFlight.current = false;
+    }
   }, [endpoint]);
-  useEffect(() => { void refresh().catch(e => setError(e instanceof Error ? e.message : "Unable to load negotiation.")); }, [refresh]);
+  useEffect(() => {
+    void refresh();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void refresh(true);
+    }, 3000);
+    const onFocus = () => void refresh(true);
+    const onVisibility = () => { if (document.visibilityState === "visible") void refresh(true); };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [refresh]);
 
   const latest = offers[offers.length - 1] ?? null;
   const pending = latest?.status === "PENDING" ? latest : null;
