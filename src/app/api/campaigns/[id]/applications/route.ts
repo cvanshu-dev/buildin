@@ -160,7 +160,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
 
       const approvedAmount = parsed.data.agreedAmount ?? app.proposedRate;
       if (parsed.data.decision === "APPROVED_TO_START" && (current.status === "NEGOTIATING" || approvedAmount == null)) throw new Error("DIRECT_APPROVAL_UNAVAILABLE");
-      if (parsed.data.decision === "APPROVED_TO_START" && approvedAmount <= 0) throw new Error("PRICE_MUST_BE_POSITIVE");
+      if (parsed.data.decision === "APPROVED_TO_START" && (approvedAmount == null || approvedAmount <= 0)) throw new Error("PRICE_MUST_BE_POSITIVE");
 
       if (parsed.data.decision === "ACCEPTED" || parsed.data.decision === "APPROVED_TO_START") {
         const campaign = await tx.campaign.findUnique({
@@ -196,7 +196,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
           update: { agreedAmount: approved ? approvedAmount : app.proposedRate, ...(approved ? { status: "READY_TO_START" } : {}) },
         });
         if (approved) {
-          const brandWallet = await tx.wallet.upsert({ where: { brandId: campaign!.brandId }, create: { brandId: campaign!.brandId }, update: {} });
+          const campaignForWallet = await tx.campaign.findUnique({ where: { id }, select: { brandId: true } });
+          if (!campaignForWallet) throw new Error("CAMPAIGN_NOT_FOUND");
+          const brandWallet = await tx.wallet.upsert({ where: { brandId: campaignForWallet.brandId }, create: { brandId: campaignForWallet.brandId }, update: {} });
           const existingHold = await tx.walletTransaction.findFirst({ where: { walletId: brandWallet.id, collaborationId: collaboration.id, type: "ESCROW_HOLD", direction: "DEBIT" } });
           if (!existingHold) {
             const reserveAmount = collaboration.agreedAmount ?? approvedAmount!;
