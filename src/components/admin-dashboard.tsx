@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { AdminWalletManager } from "@/components/admin-wallet-manager";
 
-type Tab = "Overview" | "Users" | "Campaigns" | "Applications" | "Verifications" | "Collaborations" | "Audit";
+type Tab = "Overview" | "Users" | "Campaigns" | "Applications" | "Verifications" | "Collaborations" | "Wallets" | "Audit";
 // API payloads are heterogeneous across the admin tables; keep this boundary explicit.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = Record<string, any>;
@@ -16,7 +17,7 @@ type Overview = {
 const pretty = (s: string) => s.toLowerCase().replaceAll("_", " ").replace(/\b\w/g, c => c.toUpperCase());
 const money = (n: number | null | undefined) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n ?? 0);
 const date = (s: string) => new Date(s).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
-const tabs: Tab[] = ["Overview", "Users", "Campaigns", "Applications", "Verifications", "Collaborations", "Audit"];
+const tabs: Tab[] = ["Overview", "Users", "Campaigns", "Applications", "Verifications", "Collaborations", "Wallets", "Audit"];
 
 
 function Status({ value }: { value: string }) {
@@ -65,7 +66,7 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
       } else {
         const endpoints: Partial<Record<Tab, string>> = {
           Users: "/api/admin/users", Campaigns: "/api/admin/campaigns", Applications: "/api/admin/applications",
-          Verifications: "/api/verification", Collaborations: "/api/admin/collaborations", Audit: "/api/admin/audit",
+          Verifications: "/api/verification", Collaborations: "/api/admin/collaborations", Wallets: "/api/admin/wallets", Audit: "/api/admin/audit",
         };
         const params = new URLSearchParams();
         if (q) params.set("q", q);
@@ -137,6 +138,7 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
     if (t === "Users") return canUsers;
     
     if (t === "Audit") return canAudit;
+    if (t === "Wallets") return ["ADMIN","SUPER_ADMIN","FINANCE_MANAGER"].includes(role);
     if (t === "Verifications") return canVerify;
     if (t === "Campaigns" || t === "Applications") return canCampaigns;
     return true;
@@ -217,7 +219,7 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
       </section>}
       <div className="mt-3 flex flex-wrap items-center gap-2">{c.status === "AWAITING_PAYMENT" && ["ADMIN","SUPER_ADMIN","FINANCE_MANAGER"].includes(role) && <ActionButton disabled={!!busy} onClick={() => void activateCollaboration(c.id)}>Verify payment & activate</ActionButton>}{c.status === "AWAITING_PAYMENT" && <p className="text-xs text-amber-800">Activation unlocks creator work. Verify the actual received amount against the provider/bank record before approving.</p>}{c.status === "ACTIVE" && <span className="text-xs font-semibold text-emerald-700">Payment marked verified · work unlocked</span>}</div></article>)}{!items.length&&<Empty>No collaborations match these filters.</Empty>}</div>}
 
-    {tab === "Audit" && <div className="mt-4 space-y-2">{items.map(a=><article key={a.id} className="flex flex-col justify-between gap-2 rounded-xl border border-slate-200 p-4 sm:flex-row"><div className="text-sm font-medium">{pretty(a.action)}<p className="mt-1 text-xs text-slate-500">{a.actor?.name ?? "System"} · {a.actor?.email ?? "—"} · {a.entityType} / {a.entityId}</p>{a.metadata&&<p className="mt-1 break-all text-xs text-zinc-600">{JSON.stringify(a.metadata)}</p>}</div><time className="text-xs text-slate-500">{new Date(a.createdAt).toLocaleString("en-IN")}</time></article>)}{!items.length&&<Empty>No audit events recorded.</Empty>}<p className="text-xs text-slate-500">Audit records are append-only; editing and deletion are not exposed.</p></div>}
+    {tab === "Wallets" && <AdminWalletManager/>}\n    {tab === "Audit" && <div className="mt-4 space-y-2">{items.map(a=><article key={a.id} className="flex flex-col justify-between gap-2 rounded-xl border border-slate-200 p-4 sm:flex-row"><div className="text-sm font-medium">{pretty(a.action)}<p className="mt-1 text-xs text-slate-500">{a.actor?.name ?? "System"} · {a.actor?.email ?? "—"} · {a.entityType} / {a.entityId}</p>{a.metadata&&<p className="mt-1 break-all text-xs text-zinc-600">{JSON.stringify(a.metadata)}</p>}</div><time className="text-xs text-slate-500">{new Date(a.createdAt).toLocaleString("en-IN")}</time></article>)}{!items.length&&<Empty>No audit events recorded.</Empty>}<p className="text-xs text-slate-500">Audit records are append-only; editing and deletion are not exposed.</p></div>}
 
     {userDetailLoading && <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4"><div className="rounded-2xl border border-slate-200 bg-white px-6 py-5 text-sm text-slate-700">Loading account details…</div></div>}
     {selectedUser && <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 p-4 sm:p-8" role="dialog" aria-modal="true" aria-label="Account details">
