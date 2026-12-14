@@ -56,7 +56,7 @@ export function CollaborationLifecycle({ id, role }: { id: string; role: "BRAND"
     {awaitingBrandApproval && <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50 p-4">
       <p className="text-sm font-semibold text-slate-900">{brand ? "Price agreed — campaign not started" : "Waiting for brand approval"}</p>
       <p className="mt-1 text-xs leading-5 text-slate-600">{brand ? "Confirm that the agreed terms are approved. The creator will be able to start work after your approval." : "The agreed price is recorded. The creator can begin only after the brand approves the campaign."}</p>
-      {brand && <button disabled={busy} onClick={() => void send({ action: "APPROVE_START" }, "Campaign approved. The creator can now start work.")} className="mt-3 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Approving…" : "Approve & allow creator to start"}</button>}
+      {brand && <button disabled={busy} onClick={() => void send({ action: "APPROVE_START" }, "Campaign approved. Funds are held securely and the creator can now start work.")} className="mt-3 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Approving…" : "Approve & allow creator to start"}</button>}
     </div>}
     {readyForCreator && <div className="mt-4 rounded-xl border border-emerald-100 bg-emerald-50 p-4">
       <p className="text-sm font-semibold text-slate-900">{brand ? "Approved — waiting for creator to start" : "The brand approved the campaign"}</p>
