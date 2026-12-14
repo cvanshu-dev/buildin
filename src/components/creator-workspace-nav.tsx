@@ -65,6 +65,14 @@ export function CreatorWorkspaceNav({ collapsed = false, userName = "Creator", u
 
       </div>
     </div>
-
+    <div className="hidden w-full grid-cols-2 gap-1 md:grid md:grid-cols-3 lg:hidden">
+      <p className="hidden px-3 pb-2 pt-3 text-[11px] font-bold uppercase tracking-[.16em] text-slate-400 lg:block">Workspace</p>
+      {links.map(({ href, label, icon: Icon, exact }) => {
+        const active = exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");
+        return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={"inline-flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium transition lg:w-full " + (active ? "bg-slate-900 text-white shadow-sm shadow-slate-900/15" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950")}>
+          <Icon size={17} strokeWidth={1.8}/><span>{label}</span>
+        </Link>;
+      })}
+    </div>
   </nav>;
 }
