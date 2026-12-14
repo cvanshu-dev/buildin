@@ -76,22 +76,26 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       if (amount === undefined || !deliverables || revisions === undefined) {
         return NextResponse.json({ error: "Add a price, deliverables and revision count before sending the offer." }, { status: 400 });
       }
-      const latest = await prisma.applicationOffer.findFirst({ where: { applicationId }, orderBy: { version: "desc" } });
-      if (latest?.status === "PENDING" && latest.proposedByRole === (isCreator ? "CREATOR" : "BRAND")) {
-        return NextResponse.json({ error: "Wait for the other party to respond before sending another offer." }, { status: 409 });
-      }
-      if (latest && latest.status === "PENDING") {
-        await prisma.applicationOffer.update({ where: { id: latest.id }, data: { status: "COUNTERED", respondedById: user.id, respondedAt: new Date() } });
-      }
-      const offer = await prisma.applicationOffer.create({
-        data: {
-          applicationId, version: (latest?.version || 0) + 1, proposedById: user.id,
-          proposedByRole: isCreator ? "CREATOR" : "BRAND", amount, deliverables,
-          deadline: deadline ? new Date(deadline) : null, revisions, usageRights: usageRights ?? null, notes: notes || null,
-        },
-      });
-      await prisma.campaignApplication.update({ where: { id: applicationId }, data: { status: "NEGOTIATING" } });
-      await notify(prisma, "New application counteroffer", `${user.name} proposed ₹${amount.toLocaleString("en-IN")} and updated the collaboration terms for ${app.campaign.title}.`);
+      const offer = await prisma.$transaction(async tx => {
+        const latest = await tx.applicationOffer.findFirst({ where: { applicationId }, orderBy: { version: "desc" } });
+        if (latest?.status === "PENDING" && latest.proposedByRole === (isCreator ? "CREATOR" : "BRAND")) {
+          throw new Error("WAIT_FOR_RESPONSE");
+        }
+        if (latest && latest.status === "PENDING") {
+          await tx.applicationOffer.update({ where: { id: latest.id }, data: { status: "COUNTERED", respondedById: user.id, respondedAt: new Date() } });
+        }
+        const created = await tx.applicationOffer.create({
+          data: {
+            applicationId, version: (latest?.version || 0) + 1, proposedById: user.id,
+            proposedByRole: isCreator ? "CREATOR" : "BRAND", amount, deliverables,
+            deadline: deadline ? new Date(deadline) : null, revisions, usageRights: usageRights ?? null, notes: notes || null,
+          },
+        });
+        const changed = await tx.campaignApplication.updateMany({ where: { id: applicationId, status: { in: ["SUBMITTED", "SHORTLISTED", "NEGOTIATING"] } }, data: { status: "NEGOTIATING" } });
+        if (changed.count !== 1) throw new Error("APPLICATION_CHANGED");
+        await notify(tx, "New application counteroffer", `${user.name} proposed ₹${amount.toLocaleString("en-IN")} and updated the collaboration terms for ${app.campaign.title}.`);
+        return created;
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
       return NextResponse.json({ offer, applicationStatus: "NEGOTIATING" }, { status: 201 });
     }
 
@@ -125,8 +129,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     return NextResponse.json({ ...result, applicationStatus: result.declined ? (isCreator ? "WITHDRAWN" : "REJECTED") : "ACCEPTED" });
   } catch (error) {
-    if (error instanceof Error && ["OFFER_NOT_PENDING", "CANNOT_RESPOND_TO_OWN_OFFER", "APPLICATION_CHANGED", "CAMPAIGN_FULL", "CAMPAIGN_NOT_ACCEPTING"].includes(error.message)) {
-      const messages: Record<string, string> = { OFFER_NOT_PENDING: "That offer is no longer awaiting a response. Refresh the negotiation.", CANNOT_RESPOND_TO_OWN_OFFER: "You cannot respond to your own offer. Send a counteroffer instead.", APPLICATION_CHANGED: "This application has already been decided.", CAMPAIGN_FULL: "All creator slots for this campaign have been filled.", CAMPAIGN_NOT_ACCEPTING: "This campaign is no longer accepting creator selections." };
+    if (error instanceof Error && ["OFFER_NOT_PENDING", "CANNOT_RESPOND_TO_OWN_OFFER", "APPLICATION_CHANGED", "CAMPAIGN_FULL", "CAMPAIGN_NOT_ACCEPTING", "WAIT_FOR_RESPONSE"].includes(error.message)) {
+      const messages: Record<string, string> = { OFFER_NOT_PENDING: "That offer is no longer awaiting a response. Refresh the negotiation.", CANNOT_RESPOND_TO_OWN_OFFER: "You cannot respond to your own offer. Send a counteroffer instead.", APPLICATION_CHANGED: "This application has already been decided.", CAMPAIGN_FULL: "All creator slots for this campaign have been filled.", CAMPAIGN_NOT_ACCEPTING: "This campaign is no longer accepting creator selections.", WAIT_FOR_RESPONSE: "Wait for the other party to respond before sending another offer." };
       return NextResponse.json({ error: messages[error.message] }, { status: 409 });
     }
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return NextResponse.json({ error: "Another negotiation action happened at the same time. Refresh and try again." }, { status: 409 });
