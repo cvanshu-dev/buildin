@@ -34,7 +34,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     prisma.deliverable.count({ where: { collaborationId: id } }),
     prisma.deliverable.count({ where: { collaborationId: id, status: "APPROVED" } }),
   ]);
-  return NextResponse.json({ status: collab.status, events, deliverableCount, approvedDeliverables, allDeliverablesApproved: deliverableCount > 0 && deliverableCount === approvedDeliverables });
+  return NextResponse.json({ status: collab.status, agreedAmount: collab.agreedAmount, events, deliverableCount, approvedDeliverables, allDeliverablesApproved: deliverableCount > 0 && deliverableCount === approvedDeliverables });
 }
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
