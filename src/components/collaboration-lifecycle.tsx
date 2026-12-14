@@ -1,15 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { ApproveStartPaymentDialog } from "@/components/approve-start-payment-dialog";
 
 type Event = { id: string; action: string; message: string | null; createdAt: string };
-type Data = { status: string; events: Event[]; deliverableCount: number; approvedDeliverables: number; allDeliverablesApproved: boolean };
+type Data = { status: string; agreedAmount: number | null; events: Event[]; deliverableCount: number; approvedDeliverables: number; allDeliverablesApproved: boolean };
 
 export function CollaborationLifecycle({ id, role }: { id: string; role: "BRAND" | "CREATOR" }) {
   const [data, setData] = useState<Data | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [paymentReviewOpen, setPaymentReviewOpen] = useState(false);
 
   const load = useCallback(async () => {
     const response = await fetch(`/api/collaborations/${id}/lifecycle`, { cache: "no-store" });
@@ -56,7 +58,7 @@ export function CollaborationLifecycle({ id, role }: { id: string; role: "BRAND"
     {awaitingBrandApproval && <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50 p-4">
       <p className="text-sm font-semibold text-slate-900">{brand ? "Price agreed — campaign not started" : "Waiting for brand approval"}</p>
       <p className="mt-1 text-xs leading-5 text-slate-600">{brand ? "Confirm that the agreed terms are approved. The creator will be able to start work after your approval." : "The agreed price is recorded. The creator can begin only after the brand approves the campaign."}</p>
-      {brand && <button disabled={busy} onClick={() => void send({ action: "APPROVE_START" }, "Campaign approved. Funds are held securely and the creator can now start work.")} className="mt-3 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Approving…" : "Approve & allow creator to start"}</button>}
+      {brand && {data.agreedAmount!=null&&data.agreedAmount>0?<button disabled={busy} onClick={() => setPaymentReviewOpen(true)} className="mt-3 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">Review payment & approve start</button>:<p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">The final campaign amount is missing. Return to the application negotiation and agree on a price before approving the start.</p>}}
     </div>}
     {readyForCreator && <div className="mt-4 rounded-xl border border-emerald-100 bg-emerald-50 p-4">
       <p className="text-sm font-semibold text-slate-900">{brand ? "Approved — waiting for creator to start" : "The brand approved the campaign"}</p>
@@ -75,6 +77,7 @@ export function CollaborationLifecycle({ id, role }: { id: string; role: "BRAND"
       <div className="mt-3 space-y-2">{data.events.map(event => <div key={event.id} className="flex flex-wrap justify-between gap-2 text-xs text-slate-600"><span>{event.action.replaceAll("_", " ")}{event.message ? ` · ${event.message}` : ""}</span><time>{new Date(event.createdAt).toLocaleString("en-IN")}</time></div>)}</div>
       {data.events.length === 0 && <p className="mt-2 text-sm text-slate-500">No collaboration activity yet.</p>}
     </div>
+    {paymentReviewOpen&&data.agreedAmount!=null&&<ApproveStartPaymentDialog amount={data.agreedAmount} busy={busy} onClose={()=>setPaymentReviewOpen(false)} onAddFunds={()=>{setPaymentReviewOpen(false);window.location.href="/dashboard/brand?tab=wallet";}} onConfirm={()=>{setPaymentReviewOpen(false);void send({action:"APPROVE_START"},"Campaign approved. Funds are held securely and the creator can now start work.");}}/>}
     {(error || notice) && <p role="status" className={`mt-4 text-sm ${error ? "text-red-700" : "text-emerald-700"}`}>{error || notice}</p>}
   </section>;
 }
