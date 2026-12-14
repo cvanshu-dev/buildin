@@ -4,6 +4,9 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 const schema = z.object({
   action: z.enum(["PROPOSE", "ACCEPT", "DECLINE"]),
   offerId: z.string().optional(),
@@ -43,7 +46,10 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     where: { applicationId },
     orderBy: { version: "asc" },
   });
-  return NextResponse.json({ offers, currentUserId: user.id, applicationStatus: application.status });
+  return NextResponse.json(
+    { offers, currentUserId: user.id, applicationStatus: application.status },
+    { headers: { "Cache-Control": "private, no-store, no-cache, max-age=0, must-revalidate", "CDN-Cache-Control": "no-store", "Vercel-CDN-Cache-Control": "no-store" } },
+  );
 }
 
 export async function POST(request: Request, context: { params: Promise<{ id: string; applicationId: string }> }) {
