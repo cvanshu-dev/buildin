@@ -257,9 +257,33 @@ model CampaignApplication {
   campaign         Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   creatorProfile   CreatorProfile @relation(fields: [creatorProfileId], references: [id], onDelete: Cascade)
   collaboration   Collaboration?
+  negotiationOffers ApplicationOffer[]
   @@unique([campaignId, creatorProfileId])
   @@index([campaignId, status])
   @@index([creatorProfileId, status])
+}
+
+
+model ApplicationOffer {
+  id             String   @id @default(cuid())
+  applicationId  String
+  version        Int
+  proposedById   String
+  proposedByRole String
+  amount         Int
+  deliverables   Json
+  deadline       DateTime?
+  revisions      Int      @default(1)
+  usageRights    String?
+  notes          String?
+  status         String   @default("PENDING")
+  respondedById  String?
+  respondedAt    DateTime?
+  createdAt      DateTime @default(now())
+  application    CampaignApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  @@unique([applicationId, version])
+  @@index([applicationId, createdAt])
+  @@index([status, createdAt])
 }
 
 model Collaboration {
