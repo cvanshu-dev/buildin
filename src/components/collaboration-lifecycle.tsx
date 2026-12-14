@@ -18,7 +18,15 @@ export function CollaborationLifecycle({ id, role }: { id: string; role: "BRAND"
     setData(body);
   }, [id]);
 
-  useEffect(() => { void load().catch(e => setError(e instanceof Error ? e.message : "Unable to load collaboration activity.")); }, [load]);
+  useEffect(() => {
+    let active = true;
+    const sync = () => { void load().catch(e => { if (active) setError(e instanceof Error ? e.message : "Unable to load collaboration activity."); }); };
+    sync();
+    const timer = window.setInterval(() => { if (document.visibilityState === "visible") sync(); }, 5000);
+    const onFocus = () => sync();
+    window.addEventListener("focus", onFocus);
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener("focus", onFocus); };
+  }, [load]);
 
   async function send(payload: Record<string, unknown>, success: string) {
     setBusy(true); setError(""); setNotice("");
@@ -36,17 +44,29 @@ export function CollaborationLifecycle({ id, role }: { id: string; role: "BRAND"
   if (!data) return <section className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-600">{error || "Loading collaboration activity…"}</section>;
   const active = data.status === "ACTIVE";
   const brand = role === "BRAND";
+  const awaitingBrandApproval = ["PENDING_START", "AGREEMENT_PENDING"].includes(data.status);
+  const readyForCreator = data.status === "READY_TO_START";
 
   return <section className="rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-sm">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><p className="text-xs font-semibold uppercase tracking-wider text-blue-700">Collaboration</p><h2 className="mt-1 text-lg font-semibold">Status & activity</h2></div>
       <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold">{data.status.replaceAll("_", " ")}</span>
     </div>
+    {awaitingBrandApproval && <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50 p-4">
+      <p className="text-sm font-semibold text-slate-900">{brand ? "Price agreed — campaign not started" : "Waiting for brand approval"}</p>
+      <p className="mt-1 text-xs leading-5 text-slate-600">{brand ? "Confirm that the agreed terms are approved. The creator will be able to start work after your approval." : "The agreed price is recorded. The creator can begin only after the brand approves the campaign."}</p>
+      {brand && <button disabled={busy} onClick={() => void send({ action: "APPROVE_START" }, "Campaign approved. The creator can now start work.")} className="mt-3 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Approving…" : "Approve & allow creator to start"}</button>}
+    </div>}
+    {readyForCreator && <div className="mt-4 rounded-xl border border-emerald-100 bg-emerald-50 p-4">
+      <p className="text-sm font-semibold text-slate-900">{brand ? "Approved — waiting for creator to start" : "The brand approved the campaign"}</p>
+      <p className="mt-1 text-xs leading-5 text-slate-600">{brand ? "The creator has been notified and can start work." : "Your agreed terms are approved. Start the campaign when you are ready to begin work."}</p>
+      {!brand && <button disabled={busy} onClick={() => void send({ action: "START" }, "Campaign started. The brand has been notified.")} className="mt-3 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Starting…" : "Start campaign"}</button>}
+    </div>}
     <div className="mt-5 flex flex-wrap gap-2">
       {brand && active && <button disabled={busy} onClick={() => void send({ action: "PAUSE" }, "Collaboration put on hold.")} className="rounded-full border px-4 py-2 text-sm">Put on hold</button>}
       {brand && data.status === "ON_HOLD" && <button disabled={busy} onClick={() => void send({ action: "RESUME" }, "Collaboration resumed.")} className="rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Resume</button>}
       {!brand && active && <button disabled={busy} onClick={() => void send({ action: "REQUEST_COMPLETION" }, "Completion request sent to the brand.")} className="rounded-full border px-4 py-2 text-sm">Request completion</button>}
-      {(brand || active) && !["COMPLETED", "CANCELLED"].includes(data.status) && <button disabled={busy} onClick={() => { if (window.confirm("Cancel this collaboration?")) void send({ action: "CANCEL", message: "Cancelled from collaboration workspace." }, "Collaboration cancelled."); }} className="rounded-full border border-red-300 px-4 py-2 text-sm text-red-700">Cancel</button>}
+      {(brand || active || readyForCreator || awaitingBrandApproval) && !["COMPLETED", "CANCELLED"].includes(data.status) && <button disabled={busy} onClick={() => { if (window.confirm("Cancel this collaboration?")) void send({ action: "CANCEL", message: "Cancelled from collaboration workspace." }, "Collaboration cancelled."); }} className="rounded-full border border-red-300 px-4 py-2 text-sm text-red-700">Cancel</button>}
     </div>
     <div className="mt-5 border-t border-slate-200 pt-4">
       <h3 className="font-medium">Activity history</h3>
