@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { SignOutButton } from "@/components/sign-out-button";
 import { BarChart3, Bell, LayoutDashboard, Mail, UserRound, ArrowUpRight, ChevronDown } from "lucide-react";
 
 const links = [
@@ -65,6 +66,7 @@ export function CreatorWorkspaceNav({ collapsed = false, userName = "Creator", u
             <Icon size={19} strokeWidth={1.8}/><span>{label === "Instagram analytics" ? "Analytics" : label}</span>
           </Link>;
         })}
+        <div className="flex justify-center border-t border-slate-100 pt-2"><SignOutButton/></div>
       </div>}
       <div className="grid grid-cols-5 gap-1">
         {mobilePrimary.map(({ href, label, icon: Icon, exact }) => {
