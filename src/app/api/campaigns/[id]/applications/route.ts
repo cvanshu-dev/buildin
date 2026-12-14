@@ -164,7 +164,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       if (parsed.data.decision === "ACCEPTED" || parsed.data.decision === "APPROVED_TO_START") {
         const campaign = await tx.campaign.findUnique({
           where: { id },
-          select: { slots: true, status: true },
+          select: { slots: true, status: true, brandId: true },
         });
         if (!campaign || campaign.status !== "PUBLISHED") {
           throw new Error("CAMPAIGN_NOT_ACCEPTING");
@@ -195,9 +195,17 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
           update: { agreedAmount: approved ? approvedAmount : app.proposedRate, ...(approved ? { status: "READY_TO_START" } : {}) },
         });
         if (approved) {
+          const brandWallet = await tx.wallet.upsert({ where: { brandId: campaign!.brandId }, create: { brandId: campaign!.brandId }, update: {} });
+          const existingHold = await tx.walletTransaction.findFirst({ where: { walletId: brandWallet.id, collaborationId: collaboration.id, type: "ESCROW_HOLD", direction: "DEBIT" } });
+          if (!existingHold) {
+            const reserveAmount = collaboration.agreedAmount ?? approvedAmount!;
+            const reserved = await tx.wallet.updateMany({ where: { id: brandWallet.id, balance: { gte: reserveAmount } }, data: { balance: { decrement: reserveAmount }, heldBalance: { increment: reserveAmount } } });
+            if (reserved.count !== 1) throw new Error("INSUFFICIENT_WALLET_BALANCE");
+            await tx.walletTransaction.create({ data: { walletId: brandWallet.id, amount: reserveAmount, direction: "DEBIT", type: "ESCROW_HOLD", status: "HELD", collaborationId: collaboration.id, actorId: user.id, note: "Campaign funds held for " + app.campaign.id } });
+          }
           const creator = await tx.creatorProfile.findUnique({ where: { id: current.creatorProfileId }, select: { userId: true } });
           if (creator) await tx.notification.create({ data: { userId: creator.userId, type: "COLLABORATION_READY_TO_START", title: "Brand approved your application", body: "The brand approved the campaign amount of " + String.fromCharCode(0x20B9) + approvedAmount!.toLocaleString("en-IN") + ". You can now start the campaign.", href: "/dashboard/creator/collaborations/" + collaboration.id } });
-          await tx.collaborationEvent.create({ data: { collaborationId: collaboration.id, actorId: user.id, action: "APPROVE_START", message: "Brand approved the creator rate and authorized campaign start.", metadata: { agreedAmount: approvedAmount, from: "PENDING_START", to: "READY_TO_START" } } });
+          await tx.collaborationEvent.create({ data: { collaborationId: collaboration.id, actorId: user.id, action: "APPROVE_START", message: "Brand approved the creator rate, secured the campaign funds, and authorized campaign start.", metadata: { agreedAmount: approvedAmount, fundsHeld: true, from: "PENDING_START", to: "READY_TO_START" } } });
         }
         return { application: updated, collaboration };
       }
@@ -207,6 +215,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     return NextResponse.json(result);
   } catch (error) {
     if (error instanceof Error) {
+      if (error.message === "INSUFFICIENT_WALLET_BALANCE") return NextResponse.json({ error: "Your wallet does not have enough available funds. Contact Buildin to add funds before approving this creator." }, { status: 409 });
       if (error.message === "DIRECT_APPROVAL_UNAVAILABLE") return NextResponse.json({ error: "Direct approval requires an amount and must happen before negotiation. Use the amount field on the application card or agree on terms in the negotiation panel." }, { status: 409 });
       if (error.message === "CAMPAIGN_FULL") {
         return NextResponse.json({ error: "All creator slots for this campaign have been filled." }, { status: 409 });
