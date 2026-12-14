@@ -183,6 +183,10 @@ export function InstagramAnalyticsWorkspace() {
             </div>
           </section>
 
+          <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+            <div className="min-w-0"><h2 className="text-sm font-bold text-slate-950">Share analytics with brands</h2><p className="mt-1 max-w-2xl text-xs leading-5 text-slate-500">When enabled, brands viewing your public Buildin profile can see the Instagram performance and recent post metrics below. You can turn this off at any time.</p></div>
+            <ShareAnalyticsToggle />
+          </section>
           {data.unavailableMetrics.length > 0 && (
             <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
               Meta didn’t provide these insights for this account or permission set: {data.unavailableMetrics.join(", ").replaceAll("_", " ")}. Other available metrics are shown below.
@@ -285,4 +289,14 @@ function PostRow({ post, followers }: { post: InstagramPost; followers: number |
       <span className="text-slate-500">Likes + comments / followers</span><span className="text-right font-semibold text-slate-800">{followerRate}</span>
     </div>
   </article>;
+}
+
+function ShareAnalyticsToggle() {
+  const [enabled,setEnabled]=useState(false);
+  const [loading,setLoading]=useState(true);
+  const [saving,setSaving]=useState(false);
+  const [error,setError]=useState("");
+  useEffect(()=>{void fetch("/api/instagram/sharing",{cache:"no-store"}).then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load sharing preference.");setEnabled(Boolean(d.enabled));}).catch(e=>setError(e instanceof Error?e.message:"Unable to load sharing preference.")).finally(()=>setLoading(false));},[]);
+  async function toggle(){setSaving(true);setError("");try{const r=await fetch("/api/instagram/sharing",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({enabled:!enabled})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to update sharing preference.");setEnabled(Boolean(d.enabled));}catch(e){setError(e instanceof Error?e.message:"Unable to update sharing preference.");}finally{setSaving(false);}}
+  return <div className="flex shrink-0 flex-col items-end gap-1"><button type="button" role="switch" aria-checked={enabled} disabled={loading||saving} onClick={()=>void toggle()} className={"relative h-7 w-12 rounded-full transition disabled:opacity-50 "+(enabled?"bg-blue-700":"bg-slate-300")}><span className={"absolute top-1 size-5 rounded-full bg-white shadow transition-all "+(enabled?"left-6":"left-1")}/></button><span className="text-[10px] font-semibold text-slate-500">{loading?"Loading":enabled?"Visible to brands":"Private to you"}</span>{error&&<span className="max-w-40 text-right text-[10px] text-red-600">{error}</span>}</div>;
 }
