@@ -3,6 +3,7 @@ CREATE TABLE "Wallet" (
   "brandId" TEXT,
   "creatorProfileId" TEXT,
   "balance" INTEGER NOT NULL DEFAULT 0,
+  "heldBalance" INTEGER NOT NULL DEFAULT 0,
   "currency" TEXT NOT NULL DEFAULT 'INR',
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updatedAt" TIMESTAMP(3) NOT NULL,
