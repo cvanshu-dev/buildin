@@ -17,7 +17,7 @@ async function participant(id: string, userId: string) {
       { campaign: { brand: { members: { some: { userId } } } } },
     ] },
     select: {
-      id: true, status: true, creatorProfile: { select: { userId: true } },
+      id: true, status: true, agreedAmount: true, creatorProfile: { select: { userId: true } },
       campaign: { select: { title: true, brand: { select: { members: { select: { userId: true } } } } } },
     },
   });
