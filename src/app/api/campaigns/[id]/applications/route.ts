@@ -140,7 +140,10 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if (app.status === "ACCEPTED") {
     return NextResponse.json({ error: "Accepted application cannot be changed here." }, { status: 409 });
   }
-  if (app.status === "REJECTED") {
+  if (app.status === "NEGOTIATING" && parsed.data.decision === "ACCEPTED") {
+    return NextResponse.json({ error: "This application is being negotiated. Accept the latest offer in the negotiation panel so both parties agree to the same terms." }, { status: 409 });
+  }
+  if (app.status === "REJECTED" || app.status === "WITHDRAWN") {
     return NextResponse.json({ error: "Rejected applications cannot be reopened." }, { status: 409 });
   }
 
@@ -183,8 +186,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
             applicationId: app.id,
             campaignId: id,
             creatorProfileId: current.creatorProfileId,
+            agreedAmount: app.proposedRate,
           },
-          update: {},
+          update: { agreedAmount: app.proposedRate },
         });
         return { application: updated, collaboration };
       }
