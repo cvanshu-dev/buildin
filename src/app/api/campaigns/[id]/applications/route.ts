@@ -143,9 +143,6 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if (app.status === "NEGOTIATING" && parsed.data.decision !== "REJECTED") {
     return NextResponse.json({ error: "This application is in negotiation. Use the negotiation panel to respond to the current offer." }, { status: 409 });
   }
-  if (app.status === "NEGOTIATING" && parsed.data.decision === "ACCEPTED") {
-    return NextResponse.json({ error: "This application is being negotiated. Accept the latest offer in the negotiation panel so both parties agree to the same terms." }, { status: 409 });
-  }
   if (app.status === "REJECTED" || app.status === "WITHDRAWN") {
     return NextResponse.json({ error: "Rejected applications cannot be reopened." }, { status: 409 });
   }
