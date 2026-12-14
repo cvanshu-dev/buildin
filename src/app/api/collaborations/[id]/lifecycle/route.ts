@@ -69,6 +69,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         if (!["PENDING_START", "AGREEMENT_PENDING"].includes(collab.status)) throw new Error("INVALID_TRANSITION");
         const amountToSave = parsed.data.agreedAmount ?? collab.agreedAmount;
         if (amountToSave == null) throw new Error("PRICE_NOT_AGREED");
+        if (amountToSave <= 0) throw new Error("PRICE_MUST_BE_POSITIVE");
         const brandWallet = await tx.wallet.upsert({ where: { brandId: collab.campaign.brand.id }, create: { brandId: collab.campaign.brand.id }, update: {} });
         const existingHold = await tx.walletTransaction.findFirst({ where: { walletId: brandWallet.id, collaborationId: id, type: "ESCROW_HOLD", direction: "DEBIT" } });
         if (!existingHold) {
@@ -127,7 +128,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
             if (released.count !== 1) throw new Error("ESCROW_BALANCE_MISMATCH");
             const creatorWallet = await tx.wallet.upsert({ where: { creatorProfileId: collab.creatorProfile.id }, create: { creatorProfileId: collab.creatorProfile.id }, update: {} });
             await tx.wallet.update({ where: { id: creatorWallet.id }, data: { balance: { increment: hold.amount } } });
-            await tx.walletTransaction.create({ data: { walletId: brandWallet.id, amount: hold.amount, direction: "CREDIT", type: "ESCROW_RELEASE", status: "COMPLETED", collaborationId: id, actorId: user.id, note: "Held campaign funds released after completion approval" } });
+            await tx.walletTransaction.create({ data: { walletId: brandWallet.id, amount: hold.amount, direction: "DEBIT", type: "ESCROW_RELEASE", status: "COMPLETED", collaborationId: id, actorId: user.id, note: "Held campaign funds released after completion approval" } });
             await tx.walletTransaction.create({ data: { walletId: creatorWallet.id, amount: hold.amount, direction: "CREDIT", type: "COLLABORATION_EARNED", status: "COMPLETED", collaborationId: id, actorId: user.id, note: "Campaign payment released for " + collab.campaign.title } });
             await tx.notification.create({ data: { userId: collab.creatorProfile.userId, type: "WALLET_CREDITED", title: "Campaign payment released", body: "₹" + hold.amount.toLocaleString("en-IN") + " is now available in your Buildin wallet for " + collab.campaign.title + ". Buildin will transfer it to your bank account manually.", href: "/dashboard/creator" } });
           }
@@ -167,6 +168,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       const messages: Record<string, string> = {
         CREATOR_ONLY: "Only the creator can perform this action.",
         PRICE_NOT_AGREED: "The agreed price must be recorded before the brand can approve the campaign start.",
+        PRICE_MUST_BE_POSITIVE: "The agreed campaign amount must be greater than zero to reserve funds.",
         INSUFFICIENT_WALLET_BALANCE: "Your wallet does not have enough available funds. Contact Buildin to add funds before approving the campaign.",
         ESCROW_BALANCE_MISMATCH: "The held campaign funds could not be reconciled. Contact Buildin support before completing this collaboration.",
         BRAND_ONLY: "Only the brand can perform this action.",
