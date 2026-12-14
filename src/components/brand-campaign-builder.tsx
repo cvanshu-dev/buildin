@@ -482,8 +482,8 @@ export function BrandCampaignBuilder({
   return (
     <div className="space-y-6">
       <button id="brand-campaign-create" type="button" onClick={startCampaign} className="hidden" tabIndex={-1} aria-hidden="true" />
-      {message && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{message}</p>}
-      {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {message && <p role="status" className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-950">{message}</p>}
+      {error && <p role="alert" className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900">{error}</p>}
 
       {!isCreating && <section className="mb-6 hidden gap-3 md:grid md:grid-cols-2 xl:grid-cols-4">
         <MetricCard icon={<Layers3 size={21}/>} label="Total Campaigns" value={campaigns.length.toString()} />
@@ -493,10 +493,10 @@ export function BrandCampaignBuilder({
       </section>}
 
       {isCreating && <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-        <div className="border-b border-slate-100 bg-gradient-to-r from-blue-50 via-white to-indigo-50 px-5 py-5 sm:px-8">
+        <div className="border-b border-slate-100 bg-gradient-to-r from-slate-50 via-white to-slate-50 px-5 py-5 sm:px-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[.18em] text-[#123fbd]">{editing ? "Edit campaign" : "Create campaign"}</p>
+              <p className="text-xs font-bold uppercase tracking-[.18em] text-[#111827]">{editing ? "Edit campaign" : "Create campaign"}</p>
               <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">{steps[step].title}</h2>
               <p className="mt-1 text-sm text-slate-600">{steps[step].subtitle}</p>
             </div>
@@ -504,8 +504,8 @@ export function BrandCampaignBuilder({
           </div>
           <div className="mt-6 grid grid-cols-4 gap-2" aria-label={`Step ${step + 1} of 4`}>
             {steps.map((item, index) => <button key={item.title} type="button" onClick={() => { if (index <= step || validateStep(index)) setStep(index); }} className="group text-left" aria-current={index === step ? "step" : undefined} aria-label={`Go to step ${index + 1}: ${item.title}`}>
-              <span className={`block h-1.5 rounded-full transition ${index <= step ? "bg-[#123fbd]" : "bg-slate-200"}`} />
-              <span className={`mt-2 hidden text-[11px] font-semibold sm:block ${index === step ? "text-slate-900" : index < step ? "text-blue-700" : "text-slate-500"}`}>{index < step ? <Check size={12} className="mr-1 inline" /> : null}{String(index + 1).padStart(2, "0")} · {item.title}</span>
+              <span className={`block h-1.5 rounded-full transition ${index <= step ? "bg-[#111827]" : "bg-slate-200"}`} />
+              <span className={`mt-2 hidden text-[11px] font-semibold sm:block ${index === step ? "text-slate-900" : index < step ? "text-slate-900" : "text-slate-500"}`}>{index < step ? <Check size={12} className="mr-1 inline" /> : null}{String(index + 1).padStart(2, "0")} · {item.title}</span>
             </button>)}
           </div>
         </div>
@@ -518,7 +518,7 @@ export function BrandCampaignBuilder({
                   <input autoFocus maxLength={120} value={form.title} onChange={(event) => update("title", event.target.value)} placeholder="e.g. New Summer Collection" className={inputClass} />
                 </Field>
                 <Field label="Brand">
-                  <div className={`${inputClass} flex items-center bg-slate-50 font-medium`}>{brandName}<span className="ml-auto text-xs text-emerald-700">Verified</span></div>
+                  <div className={`${inputClass} flex items-center bg-slate-50 font-medium`}>{brandName}<span className="ml-auto text-xs text-slate-900">Verified</span></div>
                 </Field>
                 <Field label="Campaign category">
                   <select value={form.category} onChange={(event) => update("category", event.target.value)} className={inputClass}>
@@ -573,7 +573,7 @@ export function BrandCampaignBuilder({
             {step === 1 && <div className="space-y-6">
               <Field label="Content format" hint="The content style a creator can make. Select all that apply.">
                 <div className="flex flex-wrap gap-2">{availableFormats.map((item) => <Chip key={item} active={form.contentFormats.includes(item)} onClick={() => toggleValue("contentFormats", item)}>{item}</Chip>)}</div>
-                {!availableFormats.length && <p className="text-sm text-amber-700">Select Instagram or YouTube in Campaign basics.</p>}
+                {!availableFormats.length && <p className="text-sm text-slate-900">Select Instagram or YouTube in Campaign basics.</p>}
               </Field>
 
               <Field label="Creator category" hint="Choose the creator niches most relevant to this campaign.">
@@ -607,9 +607,9 @@ export function BrandCampaignBuilder({
               <Field label="Deliverables" hint="What the creator must deliver. Set quantities separately for each item.">
                 <div className="space-y-2">{availableFormats.map((item) => {
                   const quantity = form.deliverableQuantities[item];
-                  return <div key={item} className={`flex items-center justify-between gap-3 rounded-xl border p-3 ${quantity ? "border-blue-200 bg-blue-50/60" : "border-slate-200 bg-white"}`}>
+                  return <div key={item} className={`flex items-center justify-between gap-3 rounded-xl border p-3 ${quantity ? "border-slate-200 bg-slate-50/60" : "border-slate-200 bg-white"}`}>
                     <label className="flex min-w-0 items-center gap-3 text-sm font-medium text-slate-800">
-                      <input type="checkbox" checked={Boolean(quantity)} onChange={(event) => update("deliverableQuantities", event.target.checked ? { ...form.deliverableQuantities, [item]: 1 } : Object.fromEntries(Object.entries(form.deliverableQuantities).filter(([name]) => name !== item)))} className="size-4 accent-blue-600" />
+                      <input type="checkbox" checked={Boolean(quantity)} onChange={(event) => update("deliverableQuantities", event.target.checked ? { ...form.deliverableQuantities, [item]: 1 } : Object.fromEntries(Object.entries(form.deliverableQuantities).filter(([name]) => name !== item)))} className="size-4 accent-slate-900" />
                       {item}
                     </label>
                     {quantity && <div className="flex items-center gap-2 text-xs text-slate-500"><span>Quantity</span><input aria-label={`${item} quantity`} type="number" min={1} max={100} value={quantity} onChange={(event) => update("deliverableQuantities", { ...form.deliverableQuantities, [item]: Math.max(1, Number(event.target.value) || 1) })} className="w-16 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-center text-sm text-slate-900" /></div>}
@@ -621,7 +621,7 @@ export function BrandCampaignBuilder({
               <Field label="Product or service arrangement">
                 <div className="grid gap-3 md:grid-cols-3">{compensationTypes.map(([value, title, description]) => <ChoiceCard key={value} selected={form.compensationType === value} onClick={() => update("compensationType", value)} title={title} description={description} />)}</div>
               </Field>
-              {["EXCHANGE", "PAID_AND_EXCHANGE"].includes(form.compensationType) && <div className="grid gap-4 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4 sm:grid-cols-2">
+              {["EXCHANGE", "PAID_AND_EXCHANGE"].includes(form.compensationType) && <div className="grid gap-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-4 sm:grid-cols-2">
                 <Field label="Product / service value (₹)">
                   <input type="number" min={0} step={1} value={form.productValue} onChange={(event) => update("productValue", event.target.value)} placeholder="e.g. 2500" className={inputClass} />
                 </Field>
@@ -647,8 +647,8 @@ export function BrandCampaignBuilder({
                 </Field>
               </div>
 
-              <section className="rounded-2xl border border-blue-100 bg-[#edf2ff] p-5 text-slate-900">
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500"><span className="text-indigo-300">₹</span> Budget snapshot</div>
+              <section className="rounded-2xl border border-slate-100 bg-[#f1f5f9] p-5 text-slate-900">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500"><span className="text-slate-300">₹</span> Budget snapshot</div>
                 <div className="mt-4 grid grid-cols-3 gap-3">
                   <div><p className="text-xs text-slate-400">Total budget</p><p className="mt-1 text-lg font-bold">{form.totalBudget ? amount(Number(form.totalBudget)) : "—"}</p></div>
                   <div><p className="text-xs text-slate-400">Creators needed</p><p className="mt-1 text-lg font-bold">{form.slots || "—"}</p></div>
@@ -677,9 +677,9 @@ export function BrandCampaignBuilder({
                 {step > 0 && <button type="button" onClick={() => { setError(""); setStep((current) => current - 1); }} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"><ArrowLeft size={16} /> Back</button>}
                 <button type="button" onClick={() => { setEditing(null); setIsCreating(false); setForm(blankForm()); setStep(0); setError(""); }} className="rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-500 hover:bg-slate-50">{editing ? "Cancel edit" : "Exit builder"}</button>
               </div>
-              {step < 3 ? <button type="button" onClick={() => { if (validateStep(step + 1)) setStep((current) => current + 1); }} className="inline-flex items-center gap-2 rounded-xl bg-[#123fbd] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0e3298]">Continue <ArrowRight size={16} /></button> : <div className="flex flex-wrap gap-2">
+              {step < 3 ? <button type="button" onClick={() => { if (validateStep(step + 1)) setStep((current) => current + 1); }} className="inline-flex items-center gap-2 rounded-xl bg-[#111827] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#000000]">Continue <ArrowRight size={16} /></button> : <div className="flex flex-wrap gap-2">
                 {(!editing || editing.status === "DRAFT") && <button type="button" disabled={working || busy} onClick={() => void save("DRAFT")} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">{working ? "Saving…" : "Save as draft"}</button>}
-                <button type="button" disabled={working || busy} onClick={() => void save("PUBLISHED")} className="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:brightness-105 disabled:opacity-50">{working ? "Saving…" : editing ? "Save changes" : "Publish campaign"}</button>
+                <button type="button" disabled={working || busy} onClick={() => void save("PUBLISHED")} className="rounded-xl bg-gradient-to-r from-slate-900 to-slate-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:brightness-105 disabled:opacity-50">{working ? "Saving…" : editing ? "Save changes" : "Publish campaign"}</button>
               </div>}
             </div>
           </div>
@@ -707,13 +707,13 @@ export function BrandCampaignBuilder({
           <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-3" role="group" aria-label="Filter campaigns by status" style={{ scrollbarWidth: "none" }}>
             {campaignStatusFilters.map(([value, label, count]) => {
               const displayLabel = value === "ALL" ? "All Campaigns" : value === "PUBLISHED" ? "Active" : value === "CLOSED" ? "Completed" : label;
-              return <button key={value} type="button" onClick={() => setStatusFilter(value)} aria-pressed={statusFilter === value} className={"inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-[13px] font-semibold transition " + (statusFilter === value ? "border-[#123fbd] bg-[#123fbd] text-white shadow-sm" : "border-slate-200 bg-white text-slate-600")}>
+              return <button key={value} type="button" onClick={() => setStatusFilter(value)} aria-pressed={statusFilter === value} className={"inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-[13px] font-semibold transition " + (statusFilter === value ? "border-[#111827] bg-[#111827] text-white shadow-sm" : "border-slate-200 bg-white text-slate-600")}>
                 {displayLabel}<span className={"rounded-full px-1.5 py-0.5 text-[10px] " + (statusFilter === value ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500")}>{count}</span>
               </button>;
             })}
           </div>
           <div className="flex items-center gap-2 border-b border-slate-200 pb-4">
-            <label className="relative min-w-0 flex-1"><Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"/><input aria-label="Search campaigns" value={campaignQuery} onChange={(event) => setCampaignQuery(event.target.value)} placeholder="Search campaigns..." className="h-[52px] w-full rounded-2xl border border-slate-200 bg-white py-3 pl-10 pr-3 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-blue-400"/></label>
+            <label className="relative min-w-0 flex-1"><Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"/><input aria-label="Search campaigns" value={campaignQuery} onChange={(event) => setCampaignQuery(event.target.value)} placeholder="Search campaigns..." className="h-[52px] w-full rounded-2xl border border-slate-200 bg-white py-3 pl-10 pr-3 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-slate-500"/></label>
             <div className="inline-flex h-[52px] shrink-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700">Newest <span className="text-slate-400">⌄</span></div>
           </div>
         </div>
@@ -721,35 +721,35 @@ export function BrandCampaignBuilder({
           <div className="flex min-w-0 gap-6 overflow-x-auto" role="group" aria-label="Filter campaigns by status">
             {campaignStatusFilters.map(([value, label, count]) => {
               const displayLabel = value === "ALL" ? "All Campaigns" : value === "PUBLISHED" ? "Active" : value === "CLOSED" ? "Completed" : label;
-              return <button key={value} type="button" onClick={() => setStatusFilter(value)} aria-pressed={statusFilter === value} className={"relative shrink-0 pb-3 text-sm font-semibold transition " + (statusFilter === value ? "text-[#123fbd]" : "text-slate-500 hover:text-slate-900")}>
-                {displayLabel}<span className={"ml-2 text-xs " + (statusFilter === value ? "text-blue-700" : "text-slate-400")}>{count}</span>
-                {statusFilter === value && <span className="absolute inset-x-0 bottom-0 h-[3px] rounded-full bg-[#123fbd]" />}
+              return <button key={value} type="button" onClick={() => setStatusFilter(value)} aria-pressed={statusFilter === value} className={"relative shrink-0 pb-3 text-sm font-semibold transition " + (statusFilter === value ? "text-[#111827]" : "text-slate-500 hover:text-slate-900")}>
+                {displayLabel}<span className={"ml-2 text-xs " + (statusFilter === value ? "text-slate-900" : "text-slate-400")}>{count}</span>
+                {statusFilter === value && <span className="absolute inset-x-0 bottom-0 h-[3px] rounded-full bg-[#111827]" />}
               </button>;
             })}
           </div>
-          <div className="flex items-center gap-2 pb-2"><label className="relative"><Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input aria-label="Search campaigns" value={campaignQuery} onChange={(event) => setCampaignQuery(event.target.value)} placeholder="Search campaigns" className="w-40 rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs outline-none focus:border-blue-400 sm:w-48"/></label><span className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700">Newest</span></div>
+          <div className="flex items-center gap-2 pb-2"><label className="relative"><Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input aria-label="Search campaigns" value={campaignQuery} onChange={(event) => setCampaignQuery(event.target.value)} placeholder="Search campaigns" className="w-40 rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs outline-none focus:border-slate-500 sm:w-48"/></label><span className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700">Newest</span></div>
         </div>
         {filteredCampaigns.length ? <div className="grid gap-3">
           {filteredCampaigns.map((campaign) => <CampaignCard key={campaign.id} campaign={campaign} busy={working || busy} onApps={() => onLoadApps(campaign.id)} onEdit={() => editCampaign(campaign)} onDuplicate={() => void duplicateCampaign(campaign)} onAction={(status) => void onCampaignAction(campaign.id, status)} />)}
-        </div> : campaigns.length > 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center"><p className="font-semibold text-slate-900">No campaigns match these filters</p><p className="mt-1 text-sm text-slate-500">Try another search or choose a different status.</p><button type="button" onClick={() => { setCampaignQuery(""); setStatusFilter("ALL"); }} className="mt-4 text-sm font-semibold text-blue-700 hover:text-blue-900">Clear filters</button></div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center"><p className="font-semibold text-slate-900">Your campaign list starts here</p><p className="mt-1 text-sm text-slate-500">Create a draft to review your setup, then publish when you’re ready.</p></div>}
+        </div> : campaigns.length > 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center"><p className="font-semibold text-slate-900">No campaigns match these filters</p><p className="mt-1 text-sm text-slate-500">Try another search or choose a different status.</p><button type="button" onClick={() => { setCampaignQuery(""); setStatusFilter("ALL"); }} className="mt-4 text-sm font-semibold text-slate-900 hover:text-slate-950">Clear filters</button></div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center"><p className="font-semibold text-slate-900">Your campaign list starts here</p><p className="mt-1 text-sm text-slate-500">Create a draft to review your setup, then publish when you’re ready.</p></div>}
       </section>
     </div>
   );
 }
 
-const inputClass = "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10";
+const inputClass = "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-slate-500 focus:ring-4 focus:ring-slate-600/10";
 
 function Field({ label, hint, className = "", children }: { label: string; hint?: string; className?: string; children: React.ReactNode }) {
   return <label className={`block min-w-0 ${className}`}><span className="block text-sm font-semibold text-slate-800">{label}</span>{hint && <span className="mt-1 block text-xs leading-5 text-slate-500">{hint}</span>}<div className="mt-2">{children}</div></label>;
 }
 function Chip({ active, children, onClick }: { active: boolean; children: React.ReactNode; onClick: () => void }) {
-  return <button type="button" onClick={onClick} aria-pressed={active} className={`rounded-full border px-3.5 py-2 text-sm font-medium transition ${active ? "border-blue-300 bg-blue-50 text-blue-800" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`}>{active && <Check size={14} className="mr-1 inline" />}{children}</button>;
+  return <button type="button" onClick={onClick} aria-pressed={active} className={`rounded-full border px-3.5 py-2 text-sm font-medium transition ${active ? "border-slate-300 bg-slate-50 text-slate-950" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`}>{active && <Check size={14} className="mr-1 inline" />}{children}</button>;
 }
 function ChoiceCard({ selected, title, description, onClick }: { selected: boolean; title: string; description: string; onClick: () => void }) {
-  return <button type="button" onClick={onClick} aria-pressed={selected} className={`rounded-2xl border p-4 text-left transition ${selected ? "border-blue-300 bg-blue-50/70 ring-2 ring-blue-100" : "border-slate-200 hover:border-slate-300"}`}><span className="flex items-start justify-between gap-2 text-sm font-bold text-slate-900">{title}{selected && <Check size={16} className="shrink-0 text-blue-700" />}</span><span className="mt-1 block text-xs leading-5 text-slate-500">{description}</span></button>;
+  return <button type="button" onClick={onClick} aria-pressed={selected} className={`rounded-2xl border p-4 text-left transition ${selected ? "border-slate-300 bg-slate-50/70 ring-2 ring-slate-100" : "border-slate-200 hover:border-slate-300"}`}><span className="flex items-start justify-between gap-2 text-sm font-bold text-slate-900">{title}{selected && <Check size={16} className="shrink-0 text-slate-900" />}</span><span className="mt-1 block text-xs leading-5 text-slate-500">{description}</span></button>;
 }
 function PlatformCard({ selected, title, subtitle, icon, onClick }: { selected: boolean; title: string; subtitle: string; icon: React.ReactNode; onClick: () => void }) {
-  return <button type="button" onClick={onClick} aria-pressed={selected} className={`flex items-center gap-3 rounded-2xl border p-4 text-left transition ${selected ? "border-blue-300 bg-gradient-to-br from-blue-50 to-indigo-50 ring-2 ring-blue-100" : "border-slate-200 hover:border-slate-300"}`}><span className={`grid size-11 shrink-0 place-items-center rounded-xl ${selected ? "bg-gradient-to-br from-blue-600 to-indigo-500 text-white" : "bg-slate-100 text-slate-500"}`}>{icon}</span><span className="min-w-0 flex-1"><span className="block font-bold text-slate-900">{title}</span><span className="mt-0.5 block text-xs text-slate-500">{subtitle}</span></span><span className={`grid size-5 place-items-center rounded-full border ${selected ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300"}`}>{selected && <Check size={13} />}</span></button>;
+  return <button type="button" onClick={onClick} aria-pressed={selected} className={`flex items-center gap-3 rounded-2xl border p-4 text-left transition ${selected ? "border-slate-300 bg-gradient-to-br from-slate-50 to-slate-50 ring-2 ring-slate-100" : "border-slate-200 hover:border-slate-300"}`}><span className={`grid size-11 shrink-0 place-items-center rounded-xl ${selected ? "bg-gradient-to-br from-slate-900 to-slate-600 text-white" : "bg-slate-100 text-slate-500"}`}>{icon}</span><span className="min-w-0 flex-1"><span className="block font-bold text-slate-900">{title}</span><span className="mt-0.5 block text-xs text-slate-500">{subtitle}</span></span><span className={`grid size-5 place-items-center rounded-full border ${selected ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300"}`}>{selected && <Check size={13} />}</span></button>;
 }
 function SummaryLine({ label, value }: { label: string; value: string }) {
   return <div className="flex items-start justify-between gap-3 py-2 text-xs"><span className="shrink-0 text-slate-500">{label}</span><span className="max-w-[65%] text-right font-semibold text-slate-800">{value}</span></div>;
@@ -764,10 +764,10 @@ function CampaignPreview({ form, brandName, averageBudget }: { form: FormState; 
   return <div className="space-y-4">
     <div><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Creator-facing preview</p><h3 className="mt-1 text-lg font-bold text-slate-950">Review every detail before publishing.</h3></div>
     <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      {form.coverImageUrl ? <img src={form.coverImageUrl} alt="" className="h-48 w-full object-cover" /> : <div className="grid h-36 place-items-center bg-gradient-to-br from-blue-100 via-blue-50 to-indigo-100 text-sm font-semibold text-blue-700">Campaign cover image (optional)</div>}
+      {form.coverImageUrl ? <img src={form.coverImageUrl} alt="" className="h-48 w-full object-cover" /> : <div className="grid h-36 place-items-center bg-gradient-to-br from-slate-100 via-slate-50 to-slate-100 text-sm font-semibold text-slate-900">Campaign cover image (optional)</div>}
       <div className="space-y-4 p-5">
-        <div><p className="text-xs font-semibold text-blue-700">{brandName} · {form.category || "Campaign category"}</p><h4 className="mt-1 text-xl font-bold text-slate-950">{form.title || "Campaign name"}</h4></div>
-        <div className="flex flex-wrap gap-2">{form.platforms.map((item) => <span key={item} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold">{platformNames[item]}</span>)}{form.contentFormats.map((item) => <span key={item} className="rounded-full bg-blue-50 px-3 py-1 text-xs text-blue-800">{item}</span>)}</div>
+        <div><p className="text-xs font-semibold text-slate-900">{brandName} · {form.category || "Campaign category"}</p><h4 className="mt-1 text-xl font-bold text-slate-950">{form.title || "Campaign name"}</h4></div>
+        <div className="flex flex-wrap gap-2">{form.platforms.map((item) => <span key={item} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold">{platformNames[item]}</span>)}{form.contentFormats.map((item) => <span key={item} className="rounded-full bg-slate-50 px-3 py-1 text-xs text-slate-950">{item}</span>)}</div>
         <div className="grid gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-2">
           <PreviewLine label="Promoting" value={`${form.promotionName || "Product / service name"} · ${target}`} />
           <PreviewLine label="Creator type" value={creatorType} />
@@ -783,7 +783,7 @@ function CampaignPreview({ form, brandName, averageBudget }: { form: FormState; 
           <PreviewLine label="Campaign location" value={form.location || location} />
           <PreviewLine label="Audience location" value={audience} />
         </div>
-        <p className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-900">Creators apply through Buildin. Once you publish, eligible creators can discover and apply to this campaign.</p>
+        <p className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs leading-5 text-slate-950">Creators apply through Buildin. Once you publish, eligible creators can discover and apply to this campaign.</p>
       </div>
     </article>
   </div>;
@@ -796,7 +796,7 @@ function CampaignCard({ campaign, busy, onApps, onEdit, onDuplicate, onAction }:
   campaign: Campaign; busy: boolean; onApps: () => void; onEdit: () => void; onDuplicate: () => void; onAction: (status: string) => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const statusStyles: Record<string, string> = { PUBLISHED: "bg-emerald-50 text-emerald-700", DRAFT: "bg-slate-100 text-slate-600", PAUSED: "bg-blue-50 text-blue-700", CLOSED: "bg-slate-100 text-slate-600" };
+  const statusStyles: Record<string, string> = { PUBLISHED: "bg-slate-50 text-slate-900", DRAFT: "bg-slate-100 text-slate-600", PAUSED: "bg-slate-50 text-slate-900", CLOSED: "bg-slate-100 text-slate-600" };
   const statusLabel = campaign.status === "PUBLISHED" ? "Active" : campaign.status === "CLOSED" ? "Completed" : campaign.status.charAt(0) + campaign.status.slice(1).toLowerCase();
   const applicationCount = campaign._count?.applications ?? 0;
   const budget = amount(campaign.totalBudget ?? campaign.budgetMax ?? campaign.budgetMin);
@@ -810,14 +810,14 @@ function CampaignCard({ campaign, busy, onApps, onEdit, onDuplicate, onAction }:
     {campaign.status === "PAUSED" && <MenuAction icon={<Play size={15}/>} onClick={() => { setMenuOpen(false); onAction("PUBLISHED"); }}>Resume campaign</MenuAction>}
     {["PUBLISHED", "PAUSED"].includes(campaign.status) && <MenuAction icon={<CheckCircle2 size={15}/>} danger onClick={() => { setMenuOpen(false); onAction("CLOSED"); }}>Complete campaign</MenuAction>}
   </div></>;
-  return <article role="button" tabIndex={0} aria-label={"Open applications for " + campaign.title} onClick={onApps} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onApps(); } }} className="group cursor-pointer rounded-2xl border border-slate-200/90 bg-white px-4 py-4 shadow-[0_2px_8px_rgba(16,24,40,.035)] transition hover:border-blue-200 hover:shadow-[0_7px_22px_rgba(16,24,40,.07)] focus:outline-none focus:ring-2 focus:ring-blue-500/30 sm:px-5">
+  return <article role="button" tabIndex={0} aria-label={"Open applications for " + campaign.title} onClick={onApps} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onApps(); } }} className="group cursor-pointer rounded-2xl border border-slate-200/90 bg-white px-4 py-4 shadow-[0_2px_8px_rgba(16,24,40,.035)] transition hover:border-slate-200 hover:shadow-[0_7px_22px_rgba(16,24,40,.07)] focus:outline-none focus:ring-2 focus:ring-slate-600/30 sm:px-5">
     <div className="flex items-start gap-3 md:hidden">
-      {campaign.coverImageUrl ? <img src={campaign.coverImageUrl} alt="" className="size-[74px] shrink-0 rounded-xl bg-slate-100 object-cover" /> : <div className="grid size-[74px] shrink-0 place-items-center rounded-xl bg-[#edf2ff] text-xl font-bold text-[#123fbd]">{campaign.title.slice(0,1).toUpperCase()}</div>}
+      {campaign.coverImageUrl ? <img src={campaign.coverImageUrl} alt="" className="size-[74px] shrink-0 rounded-xl bg-slate-100 object-cover" /> : <div className="grid size-[74px] shrink-0 place-items-center rounded-xl bg-[#f1f5f9] text-xl font-bold text-[#111827]">{campaign.title.slice(0,1).toUpperCase()}</div>}
       <div className="min-w-0 flex-1 pt-0.5">
         <h3 className="truncate text-[17px] font-bold tracking-tight text-slate-950">{campaign.title}</h3>
-        <p className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] text-slate-600">{campaign.platforms.map((item) => <span key={item} className="inline-flex items-center gap-1">{item === "INSTAGRAM" ? <Instagram size={15} className="text-[#d9468d]"/> : item === "YOUTUBE" ? <Youtube size={15} className="text-red-600"/> : null}{platformNames[item] ?? item}</span>)}{campaign.categories.length > 0 && <><span className="text-slate-300">·</span><span className="truncate">{campaign.categories.join(", ")}</span></>}</p>
+        <p className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] text-slate-600">{campaign.platforms.map((item) => <span key={item} className="inline-flex items-center gap-1">{item === "INSTAGRAM" ? <Instagram size={15} className="text-[#475569]"/> : item === "YOUTUBE" ? <Youtube size={15} className="text-slate-900"/> : null}{platformNames[item] ?? item}</span>)}{campaign.categories.length > 0 && <><span className="text-slate-300">·</span><span className="truncate">{campaign.categories.join(", ")}</span></>}</p>
         {created && <p className="mt-1.5 text-[12px] text-slate-500">Created {created}</p>}
-        <span className={"mt-2 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold " + (statusStyles[campaign.status] ?? statusStyles.DRAFT)}><span className={"size-1.5 rounded-full " + (campaign.status === "PUBLISHED" ? "bg-emerald-600" : campaign.status === "PAUSED" ? "bg-blue-600" : "bg-slate-400")}/>{statusLabel}</span>
+        <span className={"mt-2 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold " + (statusStyles[campaign.status] ?? statusStyles.DRAFT)}><span className={"size-1.5 rounded-full " + (campaign.status === "PUBLISHED" ? "bg-slate-900" : campaign.status === "PAUSED" ? "bg-slate-900" : "bg-slate-400")}/>{statusLabel}</span>
       </div>
       <div className="relative -mr-1 -mt-1 shrink-0" onClick={(event) => event.stopPropagation()}>
         <button type="button" aria-label={"Actions for " + campaign.title} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className="grid size-9 place-items-center rounded-xl text-slate-500 hover:bg-slate-50"><MoreHorizontal size={21}/></button>
@@ -831,23 +831,23 @@ function CampaignCard({ campaign, busy, onApps, onEdit, onDuplicate, onAction }:
     </div>
     <div className="hidden md:grid gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(110px,.24fr)_minmax(110px,.24fr)_minmax(135px,.3fr)_auto] xl:items-center">
       <div className="flex min-w-0 items-center gap-4">
-        {campaign.coverImageUrl ? <img src={campaign.coverImageUrl} alt="" className="size-16 shrink-0 rounded-xl bg-slate-100 object-cover sm:size-[88px]" /> : <div className="grid size-16 shrink-0 place-items-center rounded-xl bg-[#edf2ff] text-xl font-bold text-[#123fbd] sm:size-[88px] sm:text-2xl">{campaign.title.slice(0,1).toUpperCase()}</div>}
+        {campaign.coverImageUrl ? <img src={campaign.coverImageUrl} alt="" className="size-16 shrink-0 rounded-xl bg-slate-100 object-cover sm:size-[88px]" /> : <div className="grid size-16 shrink-0 place-items-center rounded-xl bg-[#f1f5f9] text-xl font-bold text-[#111827] sm:size-[88px] sm:text-2xl">{campaign.title.slice(0,1).toUpperCase()}</div>}
         <div className="min-w-0"><h3 className="truncate text-[17px] font-bold tracking-tight text-slate-950">{campaign.title}</h3><p className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-slate-600">{campaign.platforms.map((item) => platformNames[item] ?? item).join(" · ")}{campaign.categories.length > 0 && <><span className="text-slate-300">·</span>{campaign.categories.join(", ")}</>}</p>{created && <p className="mt-2 text-[12px] text-slate-500">Created {created}</p>}</div>
       </div>
-      <div className="flex items-center xl:justify-center"><span className={"inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold " + (statusStyles[campaign.status] ?? statusStyles.DRAFT)}><span className={"size-1.5 rounded-full " + (campaign.status === "PUBLISHED" ? "bg-emerald-600" : campaign.status === "PAUSED" ? "bg-blue-600" : "bg-slate-400")}/>{statusLabel}</span></div>
+      <div className="flex items-center xl:justify-center"><span className={"inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold " + (statusStyles[campaign.status] ?? statusStyles.DRAFT)}><span className={"size-1.5 rounded-full " + (campaign.status === "PUBLISHED" ? "bg-slate-900" : campaign.status === "PAUSED" ? "bg-slate-900" : "bg-slate-400")}/>{statusLabel}</span></div>
       <div className="border-l-0 pl-0 xl:border-l xl:pl-4"><p className="text-[11px] text-slate-500">Applications</p><p className="mt-1 text-lg font-bold tabular-nums text-slate-950">{applicationCount}</p></div>
       <div className="border-l border-slate-100 pl-4"><p className="text-[11px] text-slate-500">Creators</p><p className="mt-1 text-lg font-bold tabular-nums text-slate-950">{campaign.slots}</p></div>
-      <div className="flex items-center justify-between gap-3 border-l-0 pl-0 xl:border-l xl:pl-4"><div><p className="text-[11px] text-slate-500">Budget</p><p className="mt-1 whitespace-nowrap text-lg font-bold tabular-nums text-slate-950">{budget}</p></div><div className="relative" onClick={(event) => event.stopPropagation()}><button type="button" aria-label={"Actions for " + campaign.title} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className={"grid size-10 place-items-center rounded-xl border transition " + (menuOpen ? "border-blue-200 bg-blue-50 text-blue-700" : "border-transparent text-slate-500 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900")}><MoreHorizontal size={20}/></button>{menuOpen && menu}</div></div>
+      <div className="flex items-center justify-between gap-3 border-l-0 pl-0 xl:border-l xl:pl-4"><div><p className="text-[11px] text-slate-500">Budget</p><p className="mt-1 whitespace-nowrap text-lg font-bold tabular-nums text-slate-950">{budget}</p></div><div className="relative" onClick={(event) => event.stopPropagation()}><button type="button" aria-label={"Actions for " + campaign.title} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className={"grid size-10 place-items-center rounded-xl border transition " + (menuOpen ? "border-slate-200 bg-slate-50 text-slate-900" : "border-transparent text-slate-500 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900")}><MoreHorizontal size={20}/></button>{menuOpen && menu}</div></div>
     </div>
   </article>;
 }
 function MenuAction({ children, onClick, danger = false, icon }: { children: React.ReactNode; onClick: () => void; danger?: boolean; icon?: React.ReactNode }) {
-  return <button role="menuitem" type="button" onClick={onClick} className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium transition ${danger ? "text-rose-600 hover:bg-rose-50" : "text-slate-700 hover:bg-slate-50"}`}><span className={danger ? "text-rose-500" : "text-slate-400"}>{icon}</span>{children}</button>;
+  return <button role="menuitem" type="button" onClick={onClick} className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium transition ${danger ? "text-slate-900 hover:bg-slate-50" : "text-slate-700 hover:bg-slate-50"}`}><span className={danger ? "text-slate-600" : "text-slate-400"}>{icon}</span>{children}</button>;
 }
 
 function MetricCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return <div className="flex min-h-[104px] items-center gap-5 rounded-2xl border border-slate-200/80 bg-white px-6 py-5 shadow-[0_2px_10px_rgba(15,23,42,0.035)]">
-    <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-[#edf2ff] text-xl font-bold text-[#123fbd]">{icon}</span>
+    <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-[#f1f5f9] text-xl font-bold text-[#111827]">{icon}</span>
     <div className="min-w-0"><p className="text-[26px] font-bold tracking-tight text-slate-950">{value}</p><p className="mt-0.5 text-sm font-medium text-slate-600">{label}</p></div>
   </div>;
 }
