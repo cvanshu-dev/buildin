@@ -160,6 +160,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
 
       const approvedAmount = parsed.data.agreedAmount ?? app.proposedRate;
       if (parsed.data.decision === "APPROVED_TO_START" && (current.status === "NEGOTIATING" || approvedAmount == null)) throw new Error("DIRECT_APPROVAL_UNAVAILABLE");
+      if (parsed.data.decision === "APPROVED_TO_START" && approvedAmount <= 0) throw new Error("PRICE_MUST_BE_POSITIVE");
 
       if (parsed.data.decision === "ACCEPTED" || parsed.data.decision === "APPROVED_TO_START") {
         const campaign = await tx.campaign.findUnique({
@@ -215,6 +216,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     return NextResponse.json(result);
   } catch (error) {
     if (error instanceof Error) {
+      if (error.message === "PRICE_MUST_BE_POSITIVE") return NextResponse.json({ error: "The agreed campaign amount must be greater than zero to reserve funds." }, { status: 409 });
       if (error.message === "INSUFFICIENT_WALLET_BALANCE") return NextResponse.json({ error: "Your wallet does not have enough available funds. Contact Buildin to add funds before approving this creator." }, { status: 409 });
       if (error.message === "DIRECT_APPROVAL_UNAVAILABLE") return NextResponse.json({ error: "Direct approval requires an amount and must happen before negotiation. Use the amount field on the application card or agree on terms in the negotiation panel." }, { status: 409 });
       if (error.message === "CAMPAIGN_FULL") {
