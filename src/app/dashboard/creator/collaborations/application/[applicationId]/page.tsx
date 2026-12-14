@@ -22,7 +22,7 @@ export default async function CreatorApplicationDealRoom({ params }: { params: P
   if (!application) notFound();
   if (application.status === "ACCEPTED" && application.collaboration) redirect(`/dashboard/creator/collaborations/${application.collaboration.id}`);
   if (!["SUBMITTED", "SHORTLISTED", "NEGOTIATING"].includes(application.status)) redirect("/dashboard/creator");
-  return <DashboardShell title="Negotiate" role="Creator" description="Discuss and finalize the collaboration terms." backHref="/dashboard/creator/applications" backLabel="Back to applications" activeSection="applications" variant="negotiation">
+  return <DashboardShell title="Negotiate" role="Creator">
     <div className="mx-auto max-w-4xl space-y-5">
       <ApplicationNegotiationPanel campaignId={application.campaign.id} applicationId={application.id} role="CREATOR" proposedRate={application.proposedRate} campaignDeliverables={Array.isArray(application.campaign.deliverables) ? application.campaign.deliverables as string[] : []} creator={{ name: application.creatorProfile.displayName || "You", image: application.creatorProfile.user.image, handle: application.creatorProfile.socialAccounts[0]?.handle, platform: application.creatorProfile.socialAccounts[0]?.platform, categories: application.creatorProfile.categories }}/>
     </div>
