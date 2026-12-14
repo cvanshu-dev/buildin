@@ -1,8 +1,9 @@
 "use client";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { BarChart3, Bell, LayoutDashboard, Mail, UserRound } from "lucide-react";
+import { BarChart3, Bell, LayoutDashboard, Mail, UserRound, ArrowUpRight } from "lucide-react";
 
 const links = [
   { href: "/dashboard/creator", label: "Home", icon: LayoutDashboard, exact: true },
@@ -15,22 +16,41 @@ const links = [
 export function CreatorWorkspaceNav({ collapsed = false }: { collapsed?: boolean }) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
-  if (collapsed) {
-    return <nav aria-label="Creator workspace" className="group/creatornav absolute left-0 top-0 z-40 min-h-full w-[76px] overflow-hidden border-r border-slate-200 bg-white p-3 shadow-sm transition-[width,box-shadow] duration-200 ease-out hover:w-[232px] hover:shadow-xl">
-      <p className="mb-4 hidden whitespace-nowrap px-3 pb-2 pt-3 text-[11px] font-bold uppercase tracking-[.16em] text-slate-400 group-hover/creatornav:block">Workspace</p>
-      <div className="flex flex-col gap-1.5">
-        {links.map(({ href, label, icon: Icon, exact }) => {
-          const active = exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");
-          return <Link key={href} href={href} aria-current={active ? "page" : undefined} title={label} className={`inline-flex w-full items-center justify-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition group-hover/creatornav:justify-start ${active ? "bg-blue-600 text-white shadow-sm shadow-blue-600/15" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}>
-            <Icon size={18} strokeWidth={1.8} className="shrink-0"/><span className="hidden whitespace-nowrap group-hover/creatornav:inline">{label}</span>
-          </Link>;
-        })}
-      </div>
-      <div className="absolute bottom-3 left-3 right-3 hidden rounded-xl border border-slate-200 p-3 group-hover/creatornav:block"><p className="text-xs font-semibold text-slate-800">Need a hand?</p><p className="mt-1 text-xs leading-5 text-slate-500">Contact Buildin support.</p><a href="mailto:support@buildin.in" className="mt-2 inline-block text-xs font-semibold text-blue-700">Contact support ↗</a></div>
-    </nav>;
-  }
   const mobilePrimary = links.filter(({ href }) => ["/dashboard/creator", "/dashboard/creator/analytics", "/dashboard/creator/invitations", "/dashboard/creator/profile"].includes(href));
   const mobileMore = links.filter(({ href }) => ["/dashboard/creator/invitations", "/dashboard/creator/notifications"].includes(href));
+
+  if (collapsed) {
+    return (
+      <nav aria-label="Creator workspace" className="flex h-full min-h-[560px] flex-col rounded-2xl border border-slate-200 bg-white p-3 shadow-[0_2px_12px_rgba(15,23,42,.035)]">
+        <div className="px-3 pb-4 pt-3">
+          <p className="text-[10px] font-bold uppercase tracking-[.18em] text-slate-400">Creator</p>
+          <p className="mt-1 text-base font-bold tracking-tight text-slate-950">Workspace</p>
+        </div>
+        <div className="flex flex-col gap-1">
+          {links.map(({ href, label, icon: Icon, exact }) => {
+            const active = exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");
+            return (
+              <Link key={href} href={href} aria-current={active ? "page" : undefined} className={"group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-medium transition " + (active ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950")}>
+                <span className={"grid size-8 shrink-0 place-items-center rounded-lg " + (active ? "bg-blue-600 text-white shadow-sm shadow-blue-600/20" : "bg-slate-100 text-slate-500 group-hover:bg-white")}>
+                  <Icon size={16} strokeWidth={1.9}/>
+                </span>
+                <span className="min-w-0 flex-1">{label}</span>
+                {active && <span className="h-1.5 w-1.5 rounded-full bg-blue-600"/>}
+              </Link>
+            );
+          })}
+        </div>
+        <div className="mt-auto px-2 pb-2 pt-6">
+          <div className="rounded-xl bg-slate-50 p-3">
+            <p className="text-xs font-semibold text-slate-800">Need help?</p>
+            <p className="mt-1 text-[11px] leading-5 text-slate-500">Our team can help with your creator workspace.</p>
+            <a href="mailto:support@buildin.in" className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 hover:text-blue-900">Contact support <ArrowUpRight size={12}/></a>
+          </div>
+        </div>
+      </nav>
+    );
+  }
+
   return <nav aria-label="Creator workspace" className="w-full lg:sticky lg:top-24">
     <div className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur-lg lg:hidden">
       {moreOpen && <div className="mx-2 mb-2 grid grid-cols-3 gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-lg">
@@ -57,7 +77,7 @@ export function CreatorWorkspaceNav({ collapsed = false }: { collapsed?: boolean
       <p className="hidden px-3 pb-2 pt-3 text-[11px] font-bold uppercase tracking-[.16em] text-slate-400 lg:block">Workspace</p>
       {links.map(({ href, label, icon: Icon, exact }) => {
         const active = exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");
-        return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`inline-flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium transition lg:w-full ${active ? "bg-blue-600 text-white shadow-sm shadow-blue-600/15" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}>
+        return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={"inline-flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium transition lg:w-full " + (active ? "bg-blue-600 text-white shadow-sm shadow-blue-600/15" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950")}>
           <Icon size={17} strokeWidth={1.8}/><span>{label}</span>
         </Link>;
       })}
