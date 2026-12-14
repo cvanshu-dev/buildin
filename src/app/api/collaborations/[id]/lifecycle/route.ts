@@ -113,8 +113,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       if (!allowed[action].includes(collab.status)) throw new Error("INVALID_TRANSITION");
 
       if (action === "COMPLETE") {
-        const unfinishedDeliverables = await tx.deliverable.count({ where: { collaborationId: id, status: { not: "APPROVED" } } });
-        if (unfinishedDeliverables > 0) throw new Error("WORK_REMAINS");
+        const [deliverableCount, unfinishedDeliverables] = await Promise.all([
+          tx.deliverable.count({ where: { collaborationId: id } }),
+          tx.deliverable.count({ where: { collaborationId: id, status: { not: "APPROVED" } } }),
+        ]);
+        if (deliverableCount === 0 || unfinishedDeliverables > 0) throw new Error("WORK_REMAINS");
         const brandWallet = await tx.wallet.findUnique({ where: { brandId: collab.campaign.brand.id } });
         const hold = brandWallet ? await tx.walletTransaction.findFirst({ where: { walletId: brandWallet.id, collaborationId: id, type: "ESCROW_HOLD", direction: "DEBIT" } }) : null;
         if (brandWallet && hold) {
@@ -169,7 +172,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         BRAND_ONLY: "Only the brand can perform this action.",
         INVALID_TRANSITION: "This collaboration status transition is not allowed.",
         STATUS_CONFLICT: "The collaboration status changed. Refresh and retry.",
-        WORK_REMAINS: "Approve every deliverable before completing the collaboration.",
+        WORK_REMAINS: "Add at least one deliverable and approve every deliverable before completing the collaboration.",
       };
       if (messages[error.message]) return NextResponse.json({ error: messages[error.message] }, { status: 409 });
     }
