@@ -127,7 +127,7 @@ export function InstagramAnalyticsWorkspace() {
   return (
     <div className="mx-auto max-w-6xl space-y-5">
       {(notice || error) && (
-        <p role="status" className={`rounded-xl border p-3 text-sm ${error ? "border-red-200 bg-red-50 text-red-700" : "border-blue-200 bg-blue-50 text-blue-800"}`}>
+        <p role="status" className={`rounded-xl border p-3 text-sm ${error ? "border-slate-300 bg-slate-50 text-slate-800" : "border-slate-300 bg-slate-50 text-slate-950"}`}>
           {error || notice}
         </p>
       )}
@@ -157,7 +157,7 @@ export function InstagramAnalyticsWorkspace() {
             {configured ? (
               <a href="/api/instagram/connect" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800">Connect Instagram <ExternalLink size={16} /></a>
             ) : (
-              <div className="mt-6 max-w-xl rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              <div className="mt-6 max-w-xl rounded-xl border border-slate-300 bg-slate-50 p-3 text-sm text-slate-950">
                 <p>Instagram integration needs server configuration before it can connect.</p>
                 {missingConfiguration.length > 0 && <ul className="mt-2 list-disc space-y-1 pl-5">{missingConfiguration.map((item) => <li key={item}>{item}</li>)}</ul>}
                 <p className="mt-2">Set these in the server&apos;s .env, restart Next.js, and register the exact redirect URI in Meta.</p>
@@ -179,7 +179,7 @@ export function InstagramAnalyticsWorkspace() {
             </div>
             <div className="flex flex-wrap gap-2">
               <button onClick={() => void load()} disabled={loading || busy} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"><RefreshCw size={15} className={loading ? "animate-spin" : ""} /> Refresh</button>
-              <button onClick={() => void disconnect()} disabled={busy} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-semibold text-slate-600 hover:border-red-200 hover:text-red-700 disabled:opacity-50"><Unlink size={15} /> Disconnect</button>
+              <button onClick={() => void disconnect()} disabled={busy} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-semibold text-slate-600 hover:border-slate-300 hover:text-slate-800 disabled:opacity-50"><Unlink size={15} /> Disconnect</button>
             </div>
           </section>
 
@@ -188,7 +188,7 @@ export function InstagramAnalyticsWorkspace() {
             <ShareAnalyticsToggle />
           </section>
           {data.unavailableMetrics.length > 0 && (
-            <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <p className="rounded-xl border border-slate-300 bg-slate-50 p-3 text-sm text-slate-950">
               Meta didn’t provide these insights for this account or permission set: {data.unavailableMetrics.join(", ").replaceAll("_", " ")}. Other available metrics are shown below.
             </p>
           )}
@@ -280,7 +280,7 @@ function PostRow({ post, followers }: { post: InstagramPost; followers: number |
       </div>
       <p className="mt-1 line-clamp-2 text-sm text-slate-700">{post.caption?.trim() || "No caption"}</p>
       {post.permalink && <a href={post.permalink} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-fuchsia-700 hover:text-fuchsia-900">Open post <ExternalLink size={12} /></a>}
-      {!post.insightsAvailable && <p className="mt-1 text-xs text-amber-700">Post insights unavailable for this content.</p>}
+      {!post.insightsAvailable && <p className="mt-1 text-xs text-slate-800">Post insights unavailable for this content.</p>}
     </div>
     <div className="grid grid-cols-2 gap-x-5 gap-y-1 text-xs sm:min-w-48">
       <span className="text-slate-500">Likes / comments</span><span className="text-right font-semibold text-slate-800">{formatNumber(post.likes)} / {formatNumber(post.comments)}</span>
@@ -298,5 +298,5 @@ function ShareAnalyticsToggle() {
   const [error,setError]=useState("");
   useEffect(()=>{void fetch("/api/instagram/sharing",{cache:"no-store"}).then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load sharing preference.");setEnabled(Boolean(d.enabled));}).catch(e=>setError(e instanceof Error?e.message:"Unable to load sharing preference.")).finally(()=>setLoading(false));},[]);
   async function toggle(){setSaving(true);setError("");try{const r=await fetch("/api/instagram/sharing",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({enabled:!enabled})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to update sharing preference.");setEnabled(Boolean(d.enabled));}catch(e){setError(e instanceof Error?e.message:"Unable to update sharing preference.");}finally{setSaving(false);}}
-  return <div className="flex shrink-0 flex-col items-end gap-1"><button type="button" role="switch" aria-checked={enabled} disabled={loading||saving} onClick={()=>void toggle()} className={"relative h-7 w-12 rounded-full transition disabled:opacity-50 "+(enabled?"bg-blue-700":"bg-slate-300")}><span className={"absolute top-1 size-5 rounded-full bg-white shadow transition-all "+(enabled?"left-6":"left-1")}/></button><span className="text-[10px] font-semibold text-slate-500">{loading?"Loading":enabled?"Visible to brands":"Private to you"}</span>{error&&<span className="max-w-40 text-right text-[10px] text-red-600">{error}</span>}</div>;
+  return <div className="flex shrink-0 flex-col items-end gap-1"><button type="button" role="switch" aria-checked={enabled} disabled={loading||saving} onClick={()=>void toggle()} className={"relative h-7 w-12 rounded-full transition disabled:opacity-50 "+(enabled?"bg-slate-900":"bg-slate-300")}><span className={"absolute top-1 size-5 rounded-full bg-white shadow transition-all "+(enabled?"left-6":"left-1")}/></button><span className="text-[10px] font-semibold text-slate-500">{loading?"Loading":enabled?"Visible to brands":"Private to you"}</span>{error&&<span className="max-w-40 text-right text-[10px] text-slate-700">{error}</span>}</div>;
 }

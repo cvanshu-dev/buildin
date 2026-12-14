@@ -110,15 +110,15 @@ export function CreatorProfileVisibility() {
           <h2 className="text-lg font-semibold">Profile completeness</h2>
           <p className="mt-1 text-sm text-slate-600">Complete these details to make your profile more useful to brands.</p>
         </div>
-        <p className="text-2xl font-semibold text-blue-700">{Math.round(percentage)}%</p>
+        <p className="text-2xl font-semibold text-slate-900">{Math.round(percentage)}%</p>
       </div>
       <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10">
-        <div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: percentage + "%" }} />
+        <div className="h-full rounded-full bg-slate-900 transition-all" style={{ width: percentage + "%" }} />
       </div>
       <ul className="mt-5 grid gap-3 sm:grid-cols-2">
         {checks.map((check, index) => (
           <li key={check.key} className="flex items-center gap-2 text-sm">
-            <span className={completed[index] ? "text-blue-700" : "text-slate-500"}>{completed[index] ? "✓" : "○"}</span>
+            <span className={completed[index] ? "text-slate-900" : "text-slate-500"}>{completed[index] ? "✓" : "○"}</span>
             <span className={completed[index] ? "text-slate-800" : "text-slate-600"}>{check.label}</span>
           </li>
         ))}
@@ -135,18 +135,18 @@ export function CreatorProfileVisibility() {
             type="button"
             disabled={busy || (!profile.isPublic && !isComplete)}
             onClick={toggleVisibility}
-            className="rounded-full border border-blue-200 px-5 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50"
+            className="rounded-full border border-slate-300 px-5 py-2 text-sm font-medium text-slate-900 hover:bg-slate-50 disabled:opacity-50"
           >
             {busy ? "Saving…" : profile.isPublic ? "Make profile private" : isComplete ? "Make profile public" : "Complete profile to publish"}
           </button>
         </div>
         {!profile.isPublic && !isComplete && (
-          <p className="mt-3 text-xs text-amber-700">
+          <p className="mt-3 text-xs text-slate-800">
             Finish the remaining checklist items before publishing your profile.
           </p>
         )}
         {profile.isPublic && (
-          <a href={"/creators/" + profile.id} target="_blank" rel="noreferrer" className="mt-4 inline-block text-sm text-blue-700 underline underline-offset-4">
+          <a href={"/creators/" + profile.id} target="_blank" rel="noreferrer" className="mt-4 inline-block text-sm text-slate-900 underline underline-offset-4">
             Preview public profile
           </a>
         )}
