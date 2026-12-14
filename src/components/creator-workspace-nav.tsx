@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { BarChart3, Bell, LayoutDashboard, Mail, UserRound, ArrowUpRight } from "lucide-react";
+import { BarChart3, Bell, LayoutDashboard, Mail, UserRound, ArrowUpRight, ChevronDown } from "lucide-react";
 
 const links = [
   { href: "/dashboard/creator", label: "Home", icon: LayoutDashboard, exact: true },
@@ -13,7 +13,7 @@ const links = [
   { href: "/dashboard/creator/profile", label: "My profile", icon: UserRound },
 ];
 
-export function CreatorWorkspaceNav({ collapsed = false }: { collapsed?: boolean }) {
+export function CreatorWorkspaceNav({ collapsed = false, userName = "Creator", userImage = null }: { collapsed?: boolean; userName?: string; userImage?: string | null }) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
   const mobilePrimary = links.filter(({ href }) => ["/dashboard/creator", "/dashboard/creator/analytics", "/dashboard/creator/invitations", "/dashboard/creator/profile"].includes(href));
@@ -27,7 +27,7 @@ export function CreatorWorkspaceNav({ collapsed = false }: { collapsed?: boolean
           <p className="mt-1 text-base font-bold tracking-tight text-slate-950">Workspace</p>
         </div>
         <div className="flex flex-col gap-1">
-          {links.map(({ href, label, icon: Icon, exact }) => {
+          {links.filter(({ href }) => href !== "/dashboard/creator/profile").map(({ href, label, icon: Icon, exact }) => {
             const active = exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");
             return (
               <Link key={href} href={href} aria-current={active ? "page" : undefined} className={"group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-medium transition " + (active ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950")}>
@@ -40,12 +40,17 @@ export function CreatorWorkspaceNav({ collapsed = false }: { collapsed?: boolean
             );
           })}
         </div>
-        <div className="mt-auto px-2 pb-2 pt-6">
+        <div className="mt-auto space-y-3 px-1 pb-1 pt-6">
           <div className="rounded-xl bg-slate-50 p-3">
             <p className="text-xs font-semibold text-slate-800">Need help?</p>
             <p className="mt-1 text-[11px] leading-5 text-slate-500">Our team can help with your creator workspace.</p>
             <a href="mailto:support@buildin.in" className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 hover:text-blue-900">Contact support <ArrowUpRight size={12}/></a>
           </div>
+          <Link href="/dashboard/creator/profile" aria-label="Open creator account profile" className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-[0_2px_10px_rgba(15,23,42,.04)] transition hover:border-slate-300 hover:shadow-sm">
+            {userImage ? <img src={userImage} alt="" className="size-10 shrink-0 rounded-full object-cover"/> : <span className="grid size-10 shrink-0 place-items-center rounded-full bg-slate-100 text-sm font-bold text-slate-700">{userName.trim().slice(0,1).toUpperCase() || "U"}</span>}
+            <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-slate-900">{userName}</span><span className="mt-0.5 block text-xs text-slate-500">Creator Account</span></span>
+            <ChevronDown size={17} className="shrink-0 text-slate-500"/>
+          </Link>
         </div>
       </nav>
     );
