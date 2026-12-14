@@ -68,3 +68,36 @@ img { max-width: 100%; }
 @media (min-width: 1024px) {
   .creator-mobile-dock { display: none !important; }
 }
+
+
+/* Brand dashboard mobile-only presentation */
+.brand-mobile-header { box-shadow: 0 4px 18px rgba(15,23,42,.035); }
+.brand-mobile-dock {
+  display: block;
+  min-height: 76px;
+  border: 1px solid rgba(255,255,255,.92);
+  background: rgba(255,255,255,.76);
+  box-shadow: 0 12px 38px rgba(25,43,83,.16), inset 0 1px 0 rgba(255,255,255,.95);
+  -webkit-backdrop-filter: blur(24px) saturate(1.55);
+  backdrop-filter: blur(24px) saturate(1.55);
+}
+.brand-mobile-nav-item { transition: background .2s ease, color .2s ease, transform .2s ease; }
+.brand-mobile-nav-item.is-active {
+  color: #0757e8;
+  background: rgba(226,236,255,.9);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.85);
+}
+.brand-mobile-nav-item:active { transform: scale(.96); }
+.brand-mobile-more { max-height: min(50vh, 340px); overflow-y: auto; }
+.brand-tablet-nav { scrollbar-width: none; }
+.brand-tablet-nav::-webkit-scrollbar { display: none; }
+@media (max-width: 767px) {
+  .brand-dashboard-main { min-height: 100dvh; }
+  .brand-page-heading { margin-bottom: 1.25rem; }
+  .brand-mobile-header { margin-top: 0; }
+  .brand-dashboard-main > header { padding-right: 0; }
+  .brand-dashboard-main .brand-campaign-create-area { scroll-margin-top: 1rem; }
+}
+@media (min-width: 768px) {
+  .brand-mobile-header, .brand-mobile-dock { display: none !important; }
+}
