@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Layers3, Users, ClipboardList, Handshake, Building2, Bell, RefreshCw, Plus, ChevronDown, Bookmark, Search, Image as ImageIcon, SlidersHorizontal, MapPin, ExternalLink, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { BrandCampaignBuilder } from "@/components/brand-campaign-builder";
@@ -28,6 +28,7 @@ export function BrandDashboard({brandName,brandLogo,brandId,userName,userImage}:
  const [tab,setTab]=useState<Tab>("campaigns"),[mobileMoreOpen,setMobileMoreOpen]=useState(false),[brandApplications,setBrandApplications]=useState<BrandApplication[]>([]),[applicationCounts,setApplicationCounts]=useState<Record<string,number>>({}),[applicationTotal,setApplicationTotal]=useState(0),[applicationStatus,setApplicationStatus]=useState("ALL"),[applicationSearch,setApplicationSearch]=useState(""),[applicationCampaign,setApplicationCampaign]=useState(""),[applicationCategory,setApplicationCategory]=useState(""),[applicationLoading,setApplicationLoading]=useState(false),[creatorSection,setCreatorSection]=useState<"discover"|"shortlist"|"invitations">("discover"),[collaborationStage,setCollaborationStage]=useState<"active"|"completed">("active"),[profileSection,setProfileSection]=useState<"details"|"reviews">("details"),[overview,setOverview]=useState<Overview|null>(null),[campaigns,setCampaigns]=useState<Campaign[]>([]),[creators,setCreators]=useState<Creator[]>([]),[collaborations,setCollaborations]=useState<Collaboration[]>([]),[applications,setApplications]=useState<Application[]>([]),[selectedCampaign,setSelectedCampaign]=useState(""),[query,setQuery]=useState(""),[city,setCity]=useState(""),[category,setCategory]=useState(""),[platform,setPlatform]=useState(""),[message,setMessage]=useState(""),[busy,setBusy]=useState(false),[notifications,setNotifications]=useState<NotificationItem[]>([]),[shortlist,setShortlist]=useState<ShortlistItem[]>([]),[invitations,setInvitations]=useState<InvitationItem[]>([]),[savedIds,setSavedIds]=useState<string[]>([]),[inviteCampaign,setInviteCampaign]=useState("");
  const [profile,setProfile]=useState<Record<string,string>>({});
  const [selectedNegotiation,setSelectedNegotiation]=useState<BrandApplication|null>(null);
+ const applicationFetchInFlight = useRef(false);
  useEffect(()=>{const requestedTab=new URLSearchParams(window.location.search).get("tab");const matchingTab=nav.find(([id])=>id===requestedTab);if(matchingTab)setTab(matchingTab[0]==="overview"?"campaigns":matchingTab[0]);},[]);
  useEffect(()=>{const applicationId=new URLSearchParams(window.location.search).get("negotiate");if(!applicationId||brandApplications.length===0)return;const match=brandApplications.find(item=>item.id===applicationId);if(match){setTab("applications");setSelectedNegotiation(match);}},[brandApplications]);
  const request=async(url:string,init?:RequestInit)=>{const r=await fetch(url,{...init,headers:{"Content-Type":"application/json",...(init?.headers||{})},cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Request failed");return d;};
@@ -58,15 +59,32 @@ export function BrandDashboard({brandName,brandLogo,brandId,userName,userImage}:
  const loadCreators=useCallback(async()=>{try{const p=new URLSearchParams({q:query,city,category,platform,page:"1",pageSize:"24"});const d=await request("/api/discovery?"+p);setCreators(d.creators||[]);}catch(e){setMessage(e instanceof Error?e.message:"Creator search failed");}},[query,city,category,platform]);
  useEffect(()=>{if(tab==="creators"){const t=setTimeout(()=>void loadCreators(),250);return()=>clearTimeout(t);}},[tab,loadCreators]);
  const loadApps=async(id:string)=>{setSelectedCampaign(id);try{const d=await request("/api/campaigns/"+id+"/applications");setApplications(d.applications||[]);setTab("applications");}catch(e){setMessage(e instanceof Error?e.message:"Unable to load applications");}};
- const loadBrandApplications=useCallback(async()=>{setApplicationLoading(true);try{const d=await request("/api/brand/applications");setBrandApplications(d.applications||[]);setApplicationCounts(d.counts||{});setApplicationTotal(d.total||0);}catch(e){setMessage(e instanceof Error?e.message:"Unable to load applications");}finally{setApplicationLoading(false);}},[]);
+ const loadBrandApplications=useCallback(async(showLoading=true)=>{
+  if(applicationFetchInFlight.current)return;
+  applicationFetchInFlight.current=true;
+  if(showLoading)setApplicationLoading(true);
+  try{
+   const d=await request("/api/brand/applications");
+   setBrandApplications(d.applications||[]);
+   setApplicationCounts(d.counts||{});
+   setApplicationTotal(d.total||0);
+  }catch(e){
+   if(showLoading)setMessage(e instanceof Error?e.message:"Unable to load applications");
+  }finally{
+   applicationFetchInFlight.current=false;
+   if(showLoading)setApplicationLoading(false);
+  }
+ },[]);
  useEffect(()=>{
-  if(tab!=="applications") return;
-  void loadBrandApplications();
-  const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void loadBrandApplications();},10000);
-  const refreshOnFocus=()=>void loadBrandApplications();
+  if(tab!=="applications")return;
+  void loadBrandApplications(true);
+  const timer=window.setInterval(()=>{
+   if(document.visibilityState==="visible")void loadBrandApplications(false);
+  },30000);
+  const refreshOnFocus=()=>void loadBrandApplications(false);
   window.addEventListener("focus",refreshOnFocus);
   return()=>{window.clearInterval(timer);window.removeEventListener("focus",refreshOnFocus);};
-},[tab,loadBrandApplications]);
+ },[tab,loadBrandApplications]);
  const act=async(fn:()=>Promise<unknown>,success:string)=>{setBusy(true);setMessage("");try{await fn();setMessage(success);await load();}catch(e){setMessage(e instanceof Error?e.message:"Action failed");}finally{setBusy(false);}};
  const toggleShortlist=async(c:Creator)=>act(async()=>{if(savedIds.includes(c.id)){await request("/api/brand/shortlist",{method:"DELETE",body:JSON.stringify({creatorProfileId:c.id})});setSavedIds(ids=>ids.filter(x=>x!==c.id));}else{await request("/api/brand/shortlist",{method:"POST",body:JSON.stringify({creatorProfileId:c.id})});setSavedIds(ids=>[...ids,c.id]);}},savedIds.includes(c.id)?"Creator removed from shortlist.":"Creator saved to shortlist.");
  const inviteCreator=async(creatorProfileId:string)=>{if(!inviteCampaign){setMessage("Select a campaign before sending an invitation.");return;}await act(async()=>{await request("/api/brand/invitations",{method:"POST",body:JSON.stringify({campaignId:inviteCampaign,creatorProfileId})});},"Invitation sent to creator.");};
