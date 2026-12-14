@@ -17,7 +17,7 @@ export async function GET() {
     prisma.campaignApplication.findMany({
       where: { creatorProfileId: profile.id },
       orderBy: { createdAt: "desc" }, take: 50,
-      select: { id: true, pitch: true, proposedRate: true, status: true, createdAt: true, campaign: { select: { id: true, title: true, status: true, applicationDeadline: true, brand: { select: { name: true } } } } },
+      select: { id: true, pitch: true, proposedRate: true, status: true, createdAt: true, campaign: { select: { id: true, title: true, status: true, applicationDeadline: true, deliverables: true, brand: { select: { name: true } } } } },
     }),
     prisma.collaboration.findMany({
       where: { creatorProfileId: profile.id },
