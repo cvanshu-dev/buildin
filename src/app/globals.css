@@ -38,7 +38,6 @@ img { max-width: 100%; }
 .creator-home { padding-bottom: 1.25rem; }
 .creator-empty-state { min-height: 390px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
 .creator-mobile-dock {
-  display:block;
   grid-template-columns:repeat(5,minmax(0,1fr));
   align-items:center;
   min-height:78px;
@@ -59,4 +58,13 @@ img { max-width: 100%; }
   .creator-empty-state { min-height:405px; padding-top:2.75rem; padding-bottom:2.75rem; }
   .creator-tabs { margin-top:.15rem; }
   .creator-signout { display:none !important; }
+}
+
+
+/* Explicit viewport guard: mobile dock must never leak onto tablet/desktop. */
+@media (min-width: 768px) {
+  .creator-mobile-dock { display: none !important; }
+}
+@media (min-width: 1024px) {
+  .creator-mobile-dock { display: none !important; }
 }

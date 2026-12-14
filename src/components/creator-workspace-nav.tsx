@@ -80,7 +80,7 @@ export function CreatorWorkspaceNav({ collapsed = false, userName = "Creator", u
         </button>
       </div>
     </div>
-    <div className="hidden w-full grid-cols-2 gap-1 md:grid md:grid-cols-3 lg:grid lg:grid-cols-1">
+    <div className="hidden w-full grid-cols-2 gap-1 md:grid md:grid-cols-3 lg:hidden">
       <p className="hidden px-3 pb-2 pt-3 text-[11px] font-bold uppercase tracking-[.16em] text-slate-400 lg:block">Workspace</p>
       {links.map(({ href, label, icon: Icon, exact }) => {
         const active = exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");
