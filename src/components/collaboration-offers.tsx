@@ -11,7 +11,7 @@ type OfferEvent = {
   metadata: Record<string, unknown> | null;
 };
 
-const field = "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-50";
+const field = "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-slate-500 focus:ring-4 focus:ring-slate-50";
 const AMOUNTS = [1000, 2500, 5000, 10000, 15000, 25000, 50000, 100000];
 const SCOPES = ["Instagram Reel", "Instagram Reel + 3 Stories", "YouTube integration", "Dedicated YouTube video", "Instagram + YouTube package"];
 const DELIVERABLES = ["1 short-form video", "1 Reel + 3 Stories", "2 Reels", "1 YouTube integration", "1 dedicated YouTube video", "1 Reel + 1 YouTube integration"];
@@ -112,7 +112,7 @@ export function CollaborationOffers({ collaborationId }: { collaborationId: stri
         return (
           <div key={event.id} className={`flex ${proposalEvent && mine ? "justify-end" : "justify-start"}`}>
             {proposalEvent ? (
-              <article className={`w-full max-w-[95%] rounded-2xl border p-4 shadow-sm sm:max-w-[88%] ${mine ? "rounded-br-md border-rose-200 bg-rose-50/70" : "rounded-bl-md border-slate-200 bg-white"}`}>
+              <article className={`w-full max-w-[95%] rounded-2xl border p-4 shadow-sm sm:max-w-[88%] ${mine ? "rounded-br-md border-slate-200 bg-slate-50/70" : "rounded-bl-md border-slate-200 bg-white"}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs font-semibold text-slate-700">{mine ? "You sent an offer" : `${String(metadata.proposedByName || "The other party")} sent an offer`}</p>
                   <time className="text-[10px] text-slate-400">{new Date(event.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</time>
@@ -128,7 +128,7 @@ export function CollaborationOffers({ collaborationId }: { collaborationId: stri
                 <p className="mt-3 text-[11px] font-medium text-slate-500">{isPending ? "Waiting for a response" : latestProposalAccepted && isLatest ? "Accepted" : latestProposalDeclined && isLatest ? "Declined" : latestProposalSuperseded && isLatest ? "Replaced by a newer offer" : "Previous offer"}</p>
                 {isPending && !mine && canNegotiate && (
                   <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-200 pt-3">
-                    <button type="button" disabled={busy} onClick={() => void act({ action: "ACCEPT", proposalId: event.id }, "Offer accepted by both parties.")} className="rounded-full bg-rose-500 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">Accept offer</button>
+                    <button type="button" disabled={busy} onClick={() => void act({ action: "ACCEPT", proposalId: event.id }, "Offer accepted by both parties.")} className="rounded-full bg-slate-500 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">Accept offer</button>
                     <button type="button" disabled={busy} onClick={() => void act({ action: "DECLINE", proposalId: event.id }, "Offer declined.")} className="rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">Decline</button>
                   </div>
                 )}
@@ -144,15 +144,15 @@ export function CollaborationOffers({ collaborationId }: { collaborationId: stri
         );
       })}
 
-      {status === "AWAITING_PAYMENT" && <div className="flex justify-center"><div className="max-w-[95%] rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-center"><p className="text-sm font-semibold text-amber-900">Agreement signed by both parties</p><p className="mt-1 text-xs text-amber-800">Buildin is verifying payment before campaign activation.</p></div></div>}
-      {status === "ACTIVE" && <div className="flex justify-center"><div className="max-w-[95%] rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center"><p className="text-sm font-semibold text-emerald-800">✓ Campaign is now active</p><p className="mt-1 text-xs text-emerald-700">Payment has been verified by Buildin. The collaboration is ready for execution.</p></div></div>}
+      {status === "AWAITING_PAYMENT" && <div className="flex justify-center"><div className="max-w-[95%] rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-center"><p className="text-sm font-semibold text-slate-900">Agreement signed by both parties</p><p className="mt-1 text-xs text-slate-800">Buildin is verifying payment before campaign activation.</p></div></div>}
+      {status === "ACTIVE" && <div className="flex justify-center"><div className="max-w-[95%] rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-center"><p className="text-sm font-semibold text-slate-900">✓ Campaign is now active</p><p className="mt-1 text-xs text-slate-800">Payment has been verified by Buildin. The collaboration is ready for execution.</p></div></div>}
 
       {canNegotiate && (
         <div className="flex justify-start">
           <div className="w-full max-w-[95%] rounded-2xl rounded-bl-md border border-slate-200 bg-white p-4 shadow-sm sm:max-w-[88%]">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div><p className="text-sm font-semibold text-slate-900">Let’s put an offer together</p><p className="mt-1 text-xs text-slate-500">Choose the terms and send them as your next chat message.</p></div>
-              <button type="button" onClick={() => setExpanded(value => !value)} className="rounded-full bg-rose-500 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-600">{expanded ? "Close offer" : latestProposal ? "Make a counteroffer" : "Create offer"}</button>
+              <button type="button" onClick={() => setExpanded(value => !value)} className="rounded-full bg-slate-500 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-700">{expanded ? "Close offer" : latestProposal ? "Make a counteroffer" : "Create offer"}</button>
             </div>
             {expanded && (
               <form className="mt-4 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2" onSubmit={event => {
@@ -165,13 +165,13 @@ export function CollaborationOffers({ collaborationId }: { collaborationId: stri
                 <label className="text-xs font-semibold text-slate-700">Delivery timeline<select value={deadlineDays} onChange={event => setDeadlineDays(event.target.value)} className={field + " mt-1"}>{DEADLINES.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
                 <label className="text-xs font-semibold text-slate-700">Included revisions<select value={revisions} onChange={event => setRevisions(event.target.value)} className={field + " mt-1"}><option value="0">No revisions</option><option value="1">1 revision</option><option value="2">2 revisions</option></select></label>
                 <label className="text-xs font-semibold text-slate-700 sm:col-span-2">Usage rights<select value={usageRights} onChange={event => setUsageRights(event.target.value)} className={field + " mt-1"}>{RIGHTS.map(value => <option key={value}>{value}</option>)}</select></label>
-                <div className="flex justify-end gap-2 sm:col-span-2"><button type="button" onClick={() => setExpanded(false)} className="rounded-full border border-slate-300 px-4 py-2 text-xs">Cancel</button><button disabled={busy} className="rounded-full bg-rose-500 px-5 py-2 text-xs font-semibold text-white disabled:opacity-50">{busy ? "Sending…" : "Send offer"}</button></div>
+                <div className="flex justify-end gap-2 sm:col-span-2"><button type="button" onClick={() => setExpanded(false)} className="rounded-full border border-slate-300 px-4 py-2 text-xs">Cancel</button><button disabled={busy} className="rounded-full bg-slate-500 px-5 py-2 text-xs font-semibold text-white disabled:opacity-50">{busy ? "Sending…" : "Send offer"}</button></div>
               </form>
             )}
           </div>
         </div>
       )}
-      {(error || notice) && <div className="flex justify-center"><p role="status" className={`rounded-full px-3 py-2 text-xs ${error ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>{error || notice}</p></div>}
+      {(error || notice) && <div className="flex justify-center"><p role="status" className={`rounded-full px-3 py-2 text-xs ${error ? "bg-slate-50 text-slate-800" : "bg-slate-50 text-slate-800"}`}>{error || notice}</p></div>}
     </div>
   );
 
