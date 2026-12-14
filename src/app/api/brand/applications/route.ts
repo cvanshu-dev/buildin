@@ -32,6 +32,7 @@ export async function GET(request: Request) {
       take: 250,
       select: {
         id: true, pitch: true, proposedRate: true, status: true, createdAt: true,
+        collaboration: { select: { id: true, status: true, agreedAmount: true } },
         campaign: { select: { id: true, title: true, categories: true, platforms: true, deliverables: true, contentFormats: true, coverImageUrl: true, currency: true } },
         creatorProfile: {
           select: {
