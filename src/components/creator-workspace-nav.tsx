@@ -14,7 +14,7 @@ const links = [
 
 export function CreatorWorkspaceNav({ collapsed = false, userName = "Creator", userImage = null }: { collapsed?: boolean; userName?: string; userImage?: string | null }) {
   const pathname = usePathname();
-  const mobilePrimary = links.filter(({ href }) => ["/dashboard/creator", "/dashboard/creator/analytics", "/dashboard/creator/invitations", "/dashboard/creator/notifications"].includes(href));
+  const mobilePrimary = links.filter(({ href }) => ["/dashboard/creator", "/dashboard/creator/analytics", "/dashboard/creator/invitations", "/dashboard/creator/profile"].includes(href));
 
   if (collapsed) {
     return (

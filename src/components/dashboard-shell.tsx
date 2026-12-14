@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Bell } from "lucide-react";
+import { ArrowLeft, Bell, Wallet } from "lucide-react";
 import { SignOutButton } from "@/components/sign-out-button";
 import { CreatorWorkspaceNav } from "@/components/creator-workspace-nav";
 export function DashboardShell({ title, role, userName, userImage, children }: { title: string; role: string; userName?: string; userImage?: string | null; children: React.ReactNode }) {
@@ -7,9 +7,10 @@ export function DashboardShell({ title, role, userName, userImage, children }: {
   return <div className={`min-h-screen text-slate-900 ${isCreator ? "creator-dashboard-shell" : "bg-[#f7f8fa]"}`}>
     <header className="dashboard-topbar sticky top-0 z-40 border-b border-slate-200/60 bg-white/85 backdrop-blur-xl">
       <div className="relative mx-auto flex h-[68px] max-w-[1600px] items-center justify-between px-4 sm:h-20 sm:px-6 lg:px-8">
-        <Link href="/" className={"flex items-center gap-2.5 " + (isCreator ? "absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0" : "")} aria-label="Buildin home"><span className="grid size-9 place-items-center rounded-xl bg-[#111827] text-base font-black text-white shadow-sm sm:size-12 sm:rounded-2xl sm:text-lg">b.</span><span className="text-[21px] font-extrabold tracking-[-.06em] text-slate-950 sm:text-[26px]">buildin<span className="text-slate-900">.</span></span></Link>
-        <div className="flex items-center gap-2 sm:gap-3">
-          {isCreator ? <><Link href="/dashboard/creator/notifications" aria-label="Notifications" className="relative grid size-10 place-items-center rounded-full text-slate-900 transition hover:bg-slate-50"><Bell size={24} strokeWidth={1.9}/><span className="absolute right-2 top-1.5 size-2.5 rounded-full bg-slate-600 ring-2 ring-white"/></Link><Link href="/dashboard/creator/profile" aria-label="Open creator profile" className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-full bg-slate-200 text-sm font-bold text-slate-700 ring-1 ring-white sm:size-12">{userImage ? <img src={userImage} alt="" className="size-full object-cover"/> : (userName?.trim().slice(0,1).toUpperCase() || "C")}</Link><span className="creator-signout hidden sm:inline-flex"><SignOutButton/></span></> : <><span className="hidden rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600 sm:inline-flex">{role.replaceAll("_"," ")}</span><SignOutButton/></>}
+        {isCreator && <Link href="/dashboard/creator/notifications" aria-label="Notifications" className="relative z-10 grid size-10 shrink-0 place-items-center rounded-full text-slate-900 transition hover:bg-slate-50"><Bell size={23} strokeWidth={1.9}/><span className="absolute right-2 top-1.5 size-2.5 rounded-full bg-slate-600 ring-2 ring-white"/></Link>}
+        <Link href="/" className={"flex items-center gap-2.5 " + (isCreator ? "absolute left-1/2 -translate-x-1/2" : "")} aria-label="Buildin home"><span className="grid size-9 place-items-center rounded-xl bg-[#111827] text-base font-black text-white shadow-sm sm:size-12 sm:rounded-2xl sm:text-lg">b.</span><span className="text-[21px] font-extrabold tracking-[-.06em] text-slate-950 sm:text-[26px]">buildin<span className="text-slate-900">.</span></span></Link>
+        <div className="relative z-10 flex items-center gap-2 sm:gap-3">
+          {isCreator ? <><Link href="/dashboard/creator/wallet" aria-label="Open creator wallet" className="grid size-10 shrink-0 place-items-center rounded-full text-slate-900 transition hover:bg-slate-50"><Wallet size={22} strokeWidth={1.9}/></Link><span className="creator-signout hidden sm:inline-flex"><SignOutButton/></span></> : <><span className="hidden rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600 sm:inline-flex">{role.replaceAll("_"," ")}</span><SignOutButton/></>}
         </div>
       </div>
     </header>
