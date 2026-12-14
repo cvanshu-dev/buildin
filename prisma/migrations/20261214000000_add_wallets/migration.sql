@@ -32,3 +32,5 @@ ALTER TABLE "Wallet" ADD CONSTRAINT "Wallet_brandId_fkey" FOREIGN KEY ("brandId"
 ALTER TABLE "Wallet" ADD CONSTRAINT "Wallet_creatorProfileId_fkey" FOREIGN KEY ("creatorProfileId") REFERENCES "CreatorProfile"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE "WalletTransaction" ADD CONSTRAINT "WalletTransaction_walletId_fkey" FOREIGN KEY ("walletId") REFERENCES "Wallet"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE "WalletTransaction" ADD CONSTRAINT "WalletTransaction_actorId_fkey" FOREIGN KEY ("actorId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+CREATE UNIQUE INDEX "WalletTransaction_walletId_collaborationId_type_direction_key" ON "WalletTransaction"("walletId","collaborationId","type","direction");
