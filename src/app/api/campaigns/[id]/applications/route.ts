@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 
 const applySchema = z.object({
   pitch: z.string().trim().min(20).max(2000),
-  proposedRate: z.number().int().min(0).optional().nullable(),
+  proposedRate: z.number().int().min(0).max(100000000).optional().nullable(),
 });
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
