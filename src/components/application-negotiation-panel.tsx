@@ -41,7 +41,7 @@ export function ApplicationNegotiationPanel({ campaignId, applicationId, role, p
     if (refreshInFlight.current) return;
     refreshInFlight.current = true;
     try {
-      const response = await fetch(endpoint, { cache: "no-store", headers: { "Cache-Control": "no-cache" } });
+      const response = await fetch(`${endpoint}?_=${Date.now()}`, { cache: "no-store", credentials: "same-origin", headers: { "Cache-Control": "no-cache, no-store", Pragma: "no-cache" } });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Unable to load negotiation.");
       const snapshot = JSON.stringify([data.offers || [], data.applicationStatus || "", data.currentUserId || ""]);
@@ -62,7 +62,7 @@ export function ApplicationNegotiationPanel({ campaignId, applicationId, role, p
     void refresh();
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") void refresh(true);
-    }, 3000);
+    }, 1500);
     const onFocus = () => void refresh(true);
     const onVisibility = () => { if (document.visibilityState === "visible") void refresh(true); };
     window.addEventListener("focus", onFocus);
