@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
 
 const actionSchema = z.object({
-  action: z.enum(["PAUSE", "RESUME", "REQUEST_COMPLETION", "COMPLETE", "CANCEL"]),
+  action: z.enum(["APPROVE_START", "START", "PAUSE", "RESUME", "REQUEST_COMPLETION", "COMPLETE", "CANCEL"]),
   message: z.string().trim().max(1000).optional(),
 });
 
@@ -61,10 +61,42 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         return { requested: true };
       }
 
+      if (action === "APPROVE_START") {
+        if (isCreator) throw new Error("BRAND_ONLY");
+        if (!["PENDING_START", "AGREEMENT_PENDING"].includes(collab.status)) throw new Error("INVALID_TRANSITION");
+        const updated = await tx.collaboration.updateMany({
+          where: { id, status: collab.status, agreedAmount: { not: null } },
+          data: { status: "READY_TO_START" },
+        });
+        if (updated.count !== 1) throw new Error("PRICE_NOT_AGREED");
+        await tx.collaborationEvent.create({ data: { collaborationId: id, actorId: user.id, action, message: message ?? "Brand approved the agreed terms. Creator may begin work.", metadata: { from: collab.status, to: "READY_TO_START" } } });
+        await tx.notification.create({ data: {
+          userId: collab.creatorProfile.userId, type: "COLLABORATION_READY_TO_START",
+          title: "Brand approved the campaign",
+          body: `The brand approved the agreed terms for ${collab.campaign.title}. You can now start work.`,
+          href: `/dashboard/creator/collaborations/${id}`,
+        } });
+        return { status: "READY_TO_START" };
+      }
+
+      if (action === "START") {
+        if (!isCreator) throw new Error("CREATOR_ONLY");
+        if (collab.status !== "READY_TO_START") throw new Error("INVALID_TRANSITION");
+        const updated = await tx.collaboration.updateMany({ where: { id, status: "READY_TO_START" }, data: { status: "ACTIVE" } });
+        if (updated.count !== 1) throw new Error("STATUS_CONFLICT");
+        await tx.collaborationEvent.create({ data: { collaborationId: id, actorId: user.id, action, message: message ?? "Creator started the campaign.", metadata: { from: "READY_TO_START", to: "ACTIVE" } } });
+        await tx.notification.createMany({ data: brandRecipients.map(userId => ({
+          userId, type: "COLLABORATION_STARTED", title: "Creator started the campaign",
+          body: `${user.name} started work on ${collab.campaign.title}.`,
+          href: `/dashboard/brand/collaborations/${id}`,
+        })) });
+        return { status: "ACTIVE" };
+      }
+
       if (isCreator && action !== "CANCEL") throw new Error("BRAND_ONLY");
       const allowed: Record<string, string[]> = {
         PAUSE: ["ACTIVE"], RESUME: ["ON_HOLD"], COMPLETE: ["ACTIVE"],
-        CANCEL: ["PENDING_START", "NEGOTIATING", "AWAITING_PAYMENT", "ACTIVE", "ON_HOLD"],
+        CANCEL: ["PENDING_START", "AGREEMENT_PENDING", "READY_TO_START", "NEGOTIATING", "AWAITING_PAYMENT", "ACTIVE", "ON_HOLD"],
       };
       if (!allowed[action].includes(collab.status)) throw new Error("INVALID_TRANSITION");
 
@@ -91,7 +123,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return NextResponse.json({ error: "This collaboration changed concurrently. Refresh and retry." }, { status: 409 });
     if (error instanceof Error) {
       const messages: Record<string, string> = {
-        CREATOR_ONLY: "Only the creator can request completion.",
+        CREATOR_ONLY: "Only the creator can perform this action.",
+        PRICE_NOT_AGREED: "The agreed price must be recorded before the brand can approve the campaign start.",
         BRAND_ONLY: "Only the brand can perform this action.",
         INVALID_TRANSITION: "This collaboration status transition is not allowed.",
         STATUS_CONFLICT: "The collaboration status changed. Refresh and retry.",
