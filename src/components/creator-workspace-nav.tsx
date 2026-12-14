@@ -58,7 +58,7 @@ export function CreatorWorkspaceNav({ collapsed = false, userName = "Creator", u
   }
 
   return <nav aria-label="Creator workspace" className="w-full lg:sticky lg:top-24">
-    <div className="creator-mobile-dock fixed inset-x-4 bottom-[max(env(safe-area-inset-bottom),12px)] z-50 rounded-full border border-white/90 bg-white/75 px-2 pb-2 pt-2 shadow-[0_12px_38px_rgba(25,43,83,.16)] backdrop-blur-2xl lg:hidden">
+    <div className="creator-mobile-dock fixed inset-x-4 bottom-[max(env(safe-area-inset-bottom),12px)] z-50 rounded-full border border-white/90 bg-white/75 px-2 pb-2 pt-2 shadow-[0_12px_38px_rgba(25,43,83,.16)] backdrop-blur-2xl md:hidden">
       {moreOpen && <div className="mx-2 mb-2 grid grid-cols-1 gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-lg">
         {mobileMore.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(href + "/");
@@ -80,7 +80,7 @@ export function CreatorWorkspaceNav({ collapsed = false, userName = "Creator", u
         </button>
       </div>
     </div>
-    <div className="hidden w-full grid-cols-2 gap-1 sm:grid-cols-3 lg:grid lg:grid-cols-1">
+    <div className="hidden w-full grid-cols-2 gap-1 md:grid md:grid-cols-3 lg:grid lg:grid-cols-1">
       <p className="hidden px-3 pb-2 pt-3 text-[11px] font-bold uppercase tracking-[.16em] text-slate-400 lg:block">Workspace</p>
       {links.map(({ href, label, icon: Icon, exact }) => {
         const active = exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");

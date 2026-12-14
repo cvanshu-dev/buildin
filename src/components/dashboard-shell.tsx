@@ -20,7 +20,7 @@ export function DashboardShell({ title, role, userName, userImage, children }: {
         {!isCreator && <nav className="rounded-2xl border border-slate-200 bg-white p-2"><Link href="/dashboard/brand" className="flex items-center gap-3 rounded-xl bg-blue-600 px-3.5 py-3 text-sm font-semibold text-white"><ArrowLeft size={16}/> Brand dashboard</Link></nav>}
         {!isCreator && <div className="mt-8 hidden rounded-2xl border border-slate-200 bg-white p-4 lg:block"><p className="text-sm font-semibold">Need a hand?</p><p className="mt-1 text-xs leading-5 text-slate-500">Contact Buildin support for help with campaigns and collaborations.</p><a href="mailto:support@buildin.in" className="mt-3 inline-block text-xs font-semibold text-blue-700">Contact support ↗</a></div>}
       </aside>
-      <main className={isCreator ? "min-w-0 pb-24 lg:pb-0" : "min-w-0"}>
+      <main className={isCreator ? "min-w-0 pb-24 md:pb-0" : "min-w-0"}>
         {isCreator && <CreatorWorkspaceNav userName={userName} userImage={userImage}/>}
         <div className="creator-page-heading mb-6 flex items-end justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[.2em] text-blue-700 sm:text-sm">{role.replaceAll("_"," ")} workspace</p><h1 className="mt-1.5 text-[34px] font-bold leading-tight tracking-[-.045em] text-slate-950 sm:text-4xl">{title}</h1>{isCreator&&<p className="mt-2 text-sm text-slate-500 sm:text-base">Discover opportunities and manage your collaborations.</p>}</div>{!isCreator&&<Link href="/" className="hidden items-center gap-2 text-xs font-medium text-slate-500 hover:text-blue-700 sm:inline-flex"><ArrowLeft size={14}/> Back to Buildin</Link>}</div>
         {children}
