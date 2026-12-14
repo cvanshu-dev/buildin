@@ -196,7 +196,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         });
         if (approved) {
           const creator = await tx.creatorProfile.findUnique({ where: { id: current.creatorProfileId }, select: { userId: true } });
-          if (creator) await tx.notification.create({ data: { userId: creator.userId, type: "COLLABORATION_READY_TO_START", title: "Brand approved your application", body: "The brand approved your proposed rate of " + String.fromCharCode(0x20B9) + app.proposedRate!.toLocaleString("en-IN") + ". You can now start the campaign.", href: "/dashboard/creator/collaborations/" + collaboration.id } });
+          if (creator) await tx.notification.create({ data: { userId: creator.userId, type: "COLLABORATION_READY_TO_START", title: "Brand approved your application", body: "The brand approved the campaign amount of " + String.fromCharCode(0x20B9) + approvedAmount!.toLocaleString("en-IN") + ". You can now start the campaign.", href: "/dashboard/creator/collaborations/" + collaboration.id } });
           await tx.collaborationEvent.create({ data: { collaborationId: collaboration.id, actorId: user.id, action: "APPROVE_START", message: "Brand approved the creator rate and authorized campaign start.", metadata: { agreedAmount: approvedAmount, from: "PENDING_START", to: "READY_TO_START" } } });
         }
         return { application: updated, collaboration };
