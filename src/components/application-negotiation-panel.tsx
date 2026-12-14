@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRightLeft, CalendarDays, Check, CheckCircle2, Clock3, ExternalLink, FileText, Instagram, Layers3, MessageSquareText, Send, ShieldCheck, X } from "lucide-react";
+import { ArrowRightLeft, CalendarDays, Check, CheckCircle2, Clock3, ExternalLink, Layers3, MessageSquareText, Send, ShieldCheck, X } from "lucide-react";
 
 type Offer = {
   id: string; version: number; proposedById: string; proposedByRole: string; amount: number;
