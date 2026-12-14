@@ -179,6 +179,10 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         data: { status: parsed.data.decision },
       });
 
+      if (parsed.data.decision === "REJECTED") {
+        await tx.applicationOffer.updateMany({ where: { applicationId: app.id, status: "PENDING" }, data: { status: "DECLINED", respondedById: user.id, respondedAt: new Date() } });
+      }
+
       if (parsed.data.decision === "ACCEPTED") {
         const collaboration = await tx.collaboration.upsert({
           where: { applicationId: app.id },
