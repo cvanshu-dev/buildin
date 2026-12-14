@@ -23,7 +23,7 @@ export function DashboardShell({ title, role, userName, userImage, children }: {
       </aside>
       <main className={isCreator ? "min-w-0 pb-24 md:pb-0" : "min-w-0"}>
         {isCreator && <CreatorWorkspaceNav userName={userName} userImage={userImage}/>}
-        <div className="creator-page-heading mb-6 flex items-end justify-between gap-4"><h1 className="text-[30px] font-bold leading-tight tracking-[-.04em] text-slate-950 sm:text-4xl">{title}</h1>{!isCreator&&<Link href="/" className="hidden items-center gap-2 text-xs font-medium text-slate-500 hover:text-slate-900 sm:inline-flex"><ArrowLeft size={14}/> Back to Buildin</Link>}</div>
+        {!isCreator&&<div className="creator-page-heading mb-6 flex items-end justify-between gap-4"><h1 className="text-[30px] font-bold leading-tight tracking-[-.04em] text-slate-950 sm:text-4xl">{title}</h1><Link href="/" className="hidden items-center gap-2 text-xs font-medium text-slate-500 hover:text-slate-900 sm:inline-flex"><ArrowLeft size={14}/> Back to Buildin</Link></div>}
         {children}
       </main>
     </div>
