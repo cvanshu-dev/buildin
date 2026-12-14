@@ -41,7 +41,7 @@ export async function GET(request: Request) {
       take: pageSize,
       select: {
         id: true,
-        user: { select: { id: true } },
+        user: { select: { id: true, image: true } },
         displayName: true,
         bio: true,
         city: true,
@@ -68,7 +68,7 @@ export async function GET(request: Request) {
   }) : [];
   const ratingByUser = new Map(ratings.map(item => [item.targetUserId, { rating: item._avg.rating ? Number(item._avg.rating.toFixed(1)) : null, reviewCount: item._count._all }]));
   return NextResponse.json({
-    creators: creators.map(({ user, ...creator }) => ({ ...creator, ...(ratingByUser.get(user.id) ?? { rating: null, reviewCount: 0 }) })),
+    creators: creators.map(({ user, ...creator }) => ({ ...creator, user: { image: user.image }, ...(ratingByUser.get(user.id) ?? { rating: null, reviewCount: 0 }) })),
     pagination: { page, pageSize, total, pages: Math.ceil(total / pageSize) },
   });
 }
