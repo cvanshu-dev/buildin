@@ -29,10 +29,12 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   const { id } = await context.params;
   const collab = await participant(id, user.id);
   if (!collab) return NextResponse.json({ error: "Collaboration not found." }, { status: 404 });
-  const events = await prisma.collaborationEvent.findMany({
-    where: { collaborationId: id }, orderBy: { createdAt: "desc" }, take: 40,
-  });
-  return NextResponse.json({ status: collab.status, events });
+  const [events, deliverableCount, approvedDeliverables] = await Promise.all([
+    prisma.collaborationEvent.findMany({ where: { collaborationId: id }, orderBy: { createdAt: "desc" }, take: 40 }),
+    prisma.deliverable.count({ where: { collaborationId: id } }),
+    prisma.deliverable.count({ where: { collaborationId: id, status: "APPROVED" } }),
+  ]);
+  return NextResponse.json({ status: collab.status, events, deliverableCount, approvedDeliverables, allDeliverablesApproved: deliverableCount > 0 && deliverableCount === approvedDeliverables });
 }
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -125,6 +127,19 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
             await tx.walletTransaction.create({ data: { walletId: brandWallet.id, amount: hold.amount, direction: "CREDIT", type: "ESCROW_RELEASE", status: "COMPLETED", collaborationId: id, actorId: user.id, note: "Held campaign funds released after completion approval" } });
             await tx.walletTransaction.create({ data: { walletId: creatorWallet.id, amount: hold.amount, direction: "CREDIT", type: "COLLABORATION_EARNED", status: "COMPLETED", collaborationId: id, actorId: user.id, note: "Campaign payment released for " + collab.campaign.title } });
             await tx.notification.create({ data: { userId: collab.creatorProfile.userId, type: "WALLET_CREDITED", title: "Campaign payment released", body: "₹" + hold.amount.toLocaleString("en-IN") + " is now available in your Buildin wallet for " + collab.campaign.title + ". Buildin will transfer it to your bank account manually.", href: "/dashboard/creator" } });
+          }
+        }
+      }
+
+      if (action === "CANCEL") {
+        const brandWallet = await tx.wallet.findUnique({ where: { brandId: collab.campaign.brand.id } });
+        const hold = brandWallet ? await tx.walletTransaction.findFirst({ where: { walletId: brandWallet.id, collaborationId: id, type: "ESCROW_HOLD", direction: "DEBIT" } }) : null;
+        if (brandWallet && hold) {
+          const alreadyReleased = await tx.walletTransaction.findFirst({ where: { walletId: brandWallet.id, collaborationId: id, type: "ESCROW_REFUND", direction: "CREDIT" } });
+          if (!alreadyReleased) {
+            const refunded = await tx.wallet.updateMany({ where: { id: brandWallet.id, heldBalance: { gte: hold.amount } }, data: { heldBalance: { decrement: hold.amount }, balance: { increment: hold.amount } } });
+            if (refunded.count !== 1) throw new Error("ESCROW_BALANCE_MISMATCH");
+            await tx.walletTransaction.create({ data: { walletId: brandWallet.id, amount: hold.amount, direction: "CREDIT", type: "ESCROW_REFUND", status: "COMPLETED", collaborationId: id, actorId: user.id, note: "Held campaign funds returned after collaboration cancellation" } });
           }
         }
       }
