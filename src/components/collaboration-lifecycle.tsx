@@ -50,8 +50,8 @@ export function CollaborationLifecycle({ id, role }: { id: string; role: "BRAND"
   const readyForCreator = data.status === "READY_TO_START";
   const canApproveCompletion = brand && active && data.allDeliverablesApproved;
 
-  return <section className="rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-sm">
-    <div className="flex flex-wrap items-center justify-between gap-3">
+  return <section className="rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-sm sm:p-5">
+    <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
       <div><p className="text-xs font-semibold uppercase tracking-wider text-blue-700">Collaboration</p><h2 className="mt-1 text-lg font-semibold">Status & activity</h2></div>
       <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold">{data.status.replaceAll("_", " ")}</span>
     </div>
