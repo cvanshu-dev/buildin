@@ -485,7 +485,7 @@ export function BrandCampaignBuilder({
       {message && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{message}</p>}
       {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
-      {!isCreating && <section className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {!isCreating && <section className="mb-6 hidden gap-3 md:grid md:grid-cols-2 xl:grid-cols-4">
         <MetricCard icon={<Layers3 size={21}/>} label="Total Campaigns" value={campaigns.length.toString()} />
         <MetricCard icon={<Users size={21}/>} label="Applications" value={campaigns.reduce((sum, item) => sum + (item._count?.applications ?? 0), 0).toString()} />
         <MetricCard icon={<Handshake size={21}/>} label="Active Collaborations" value={activeCollaborationCount.toString()} />
