@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 const actionSchema = z.object({
   action: z.enum(["APPROVE_START", "START", "PAUSE", "RESUME", "REQUEST_COMPLETION", "COMPLETE", "CANCEL"]),
   message: z.string().trim().max(1000).optional(),
+  agreedAmount: z.number().int().min(0).max(100000000).optional(),
 });
 
 async function participant(id: string, userId: string) {
@@ -64,9 +65,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       if (action === "APPROVE_START") {
         if (isCreator) throw new Error("BRAND_ONLY");
         if (!["PENDING_START", "AGREEMENT_PENDING"].includes(collab.status)) throw new Error("INVALID_TRANSITION");
+        const amountToSave = parsed.data.agreedAmount ?? collab.agreedAmount;
+        if (amountToSave == null) throw new Error("PRICE_NOT_AGREED");
         const updated = await tx.collaboration.updateMany({
-          where: { id, status: collab.status, agreedAmount: { not: null } },
-          data: { status: "READY_TO_START" },
+          where: { id, status: collab.status },
+          data: { status: "READY_TO_START", ...(collab.agreedAmount == null ? { agreedAmount: amountToSave } : {}) },
         });
         if (updated.count !== 1) throw new Error("PRICE_NOT_AGREED");
         await tx.collaborationEvent.create({ data: { collaborationId: id, actorId: user.id, action, message: message ?? "Brand approved the agreed terms. Creator may begin work.", metadata: { from: collab.status, to: "READY_TO_START" } } });
