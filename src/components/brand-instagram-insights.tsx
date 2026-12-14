@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Activity, Eye, Heart, MessageCircle, Bookmark, Share2, Users, BarChart3, Instagram, AlertCircle } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Activity, Eye, Heart, MessageCircle, Bookmark, Share2, Users, Instagram } from "lucide-react";
 
 type Point={date:string;value:number};
 type Media={id:string;caption:string|null;mediaType:string;mediaUrl:string|null;permalink:string|null;timestamp:string|null;thumbnailUrl:string|null;likes:number|null;comments:number|null;reach:number|null;saves:number|null;shares:number|null;totalInteractions:number|null;insightsAvailable:boolean};
@@ -40,4 +40,4 @@ export function BrandInstagramInsights({creatorId}:{creatorId:string}) {
   <p className="px-1 text-[10px] leading-5 text-slate-400">Data is provided through the creator&apos;s connected professional Instagram account. Views, demographics, audience age/gender and audience location are not available in this current API response, so they are not estimated or shown. Meta may omit individual post insights based on media type or permissions.</p>
  </section>;
 }
-function Metric({icon,label,value}:{icon:React.ReactNode;label:string;value:string}){return <div className="rounded-xl bg-[#f5f7fc] p-3"><div className="flex items-center gap-1.5 text-slate-500">{icon}<span className="text-[10px] font-semibold">{label}</span></div><p className="mt-1.5 text-xl font-bold tracking-tight">{value}</p></div>}
+function Metric({icon,label,value}:{icon:ReactNode;label:string;value:string}){return <div className="rounded-xl bg-[#f5f7fc] p-3"><div className="flex items-center gap-1.5 text-slate-500">{icon}<span className="text-[10px] font-semibold">{label}</span></div><p className="mt-1.5 text-xl font-bold tracking-tight">{value}</p></div>}
