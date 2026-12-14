@@ -36,6 +36,21 @@ export function CreatorDashboardWorkspace(){
  }
  const load=useCallback(async()=>{try{setError("");const [overviewResponse,campaignResponse]=await Promise.all([fetch("/api/creator/overview",{cache:"no-store"}),fetch("/api/campaigns",{cache:"no-store"})]);const [d,c]=await Promise.all([overviewResponse.json(),campaignResponse.json()]);if(!overviewResponse.ok)throw new Error(d.error||"Unable to load your workspace.");if(!campaignResponse.ok)throw new Error(c.error||"Unable to load campaigns.");setData(d);setCampaigns(c.campaigns||[]);}catch(e){setError(e instanceof Error?e.message:"Unable to load your workspace.");}finally{setLoading(false);}},[]);
  useEffect(()=>{void load();},[load]);
+ useEffect(()=>{
+  let active=true;
+  const refreshUpdates=async()=>{
+   if(!active||document.visibilityState!=="visible")return;
+   try{
+    const response=await fetch("/api/creator/overview",{cache:"no-store"});
+    const next=await response.json();
+    if(response.ok&&active)setData(current=>JSON.stringify(current)===JSON.stringify(next)?current:next);
+   }catch{/* Keep the last successful dashboard state when the network is temporarily unavailable. */}
+  };
+  const timer=window.setInterval(()=>void refreshUpdates(),10000);
+  const onFocus=()=>void refreshUpdates();
+  window.addEventListener("focus",onFocus);
+  return()=>{active=false;window.clearInterval(timer);window.removeEventListener("focus",onFocus);};
+ },[]);
  useEffect(()=>{if(!selectedCampaign)return;const onKey=(event:KeyboardEvent)=>{if(event.key==="Escape")setSelectedCampaign(null);};window.addEventListener("keydown",onKey);return()=>window.removeEventListener("keydown",onKey);},[selectedCampaign]);
  const completed=useMemo(()=>data?[Boolean(data.profile.displayName?.trim()),Boolean(data.profile.bio?.trim()),Boolean(data.profile.city?.trim()),Boolean(data.profile.state?.trim()),data.profile.categories.length>0,data.profile.specialties.length>0,data.profile.portfolioItems.length>0,data.profile.socialAccounts.length>0].filter(Boolean).length:0,[data]);
  const applications=(data?.applications??[]).filter(a=>!["ACCEPTED","REJECTED","WITHDRAWN"].includes(a.status));
