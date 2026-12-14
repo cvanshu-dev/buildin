@@ -62,7 +62,7 @@ export function ApplicationNegotiationPanel({ campaignId, applicationId, role, p
     void refresh();
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") void refresh(true);
-    }, 1500);
+    }, 5000);
     const onFocus = () => void refresh(true);
     const onVisibility = () => { if (document.visibilityState === "visible") void refresh(true); };
     window.addEventListener("focus", onFocus);
