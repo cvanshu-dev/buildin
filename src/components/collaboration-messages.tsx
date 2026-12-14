@@ -35,19 +35,30 @@ export function CollaborationMessages({ collaborationId, disabled = false }: { c
   const [activeGroup, setActiveGroup] = useState("General");
   const bottomRef = useRef<HTMLDivElement>(null);
   const firstLoad = useRef(true);
+  const refreshInFlight = useRef(false);
 
   const refresh = useCallback(async () => {
-    const response = await fetch(`/api/collaborations/${collaborationId}/messages?limit=60`, { cache: "no-store" });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Unable to load messages.");
-    setCurrentUserId(data.currentUserId);
-    setNegotiationClosed(!["PENDING_START", "NEGOTIATING"].includes(data.status));
-    setMessages(data.messages);
-    setUnreadCount(data.unreadCount);
-    setLoading(false);
-    if (firstLoad.current) {
-      firstLoad.current = false;
-      requestAnimationFrame(() => bottomRef.current?.scrollIntoView({ behavior: "auto" }));
+    if (refreshInFlight.current) return;
+    refreshInFlight.current = true;
+    try {
+      const response = await fetch(`/api/collaborations/${collaborationId}/messages?limit=60`, { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to load messages.");
+      setCurrentUserId(data.currentUserId);
+      setNegotiationClosed(!["PENDING_START", "NEGOTIATING"].includes(data.status));
+      setMessages((current: Message[]) => {
+        const incoming = data.messages as Message[];
+        return current.length === incoming.length && current.every((item, index) => item.id === incoming[index]?.id && item.readAt === incoming[index]?.readAt) ? current : incoming;
+      });
+      setUnreadCount(data.unreadCount);
+      setLoading(false);
+      if (firstLoad.current) {
+        firstLoad.current = false;
+        requestAnimationFrame(() => bottomRef.current?.scrollIntoView({ behavior: "auto" }));
+      }
+      setError("");
+    } finally {
+      refreshInFlight.current = false;
     }
   }, [collaborationId]);
 
@@ -58,8 +69,19 @@ export function CollaborationMessages({ collaborationId, disabled = false }: { c
       catch (cause) { if (alive) setError(cause instanceof Error ? cause.message : "Unable to load messages."); }
     };
     void poll();
-    const timer = window.setInterval(() => void poll(), 3500);
-    return () => { alive = false; window.clearInterval(timer); };
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void poll();
+    }, 4000);
+    const onFocus = () => void poll();
+    const onVisibility = () => { if (document.visibilityState === "visible") void poll(); };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [refresh]);
 
   useEffect(() => {
