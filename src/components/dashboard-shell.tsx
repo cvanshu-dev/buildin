@@ -2,32 +2,8 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { SignOutButton } from "@/components/sign-out-button";
 import { CreatorWorkspaceNav } from "@/components/creator-workspace-nav";
-
 export function DashboardShell({ title, role, children }: { title: string; role: string; children: React.ReactNode }) {
   const isCreator = role.toUpperCase() === "CREATOR";
-  return <div className="min-h-screen bg-[#f7f8fa] text-slate-900">
-    <header className="sticky top-0 z-40 border-b border-slate-100 bg-white">
-      <div className="mx-auto flex h-[68px] max-w-[1600px] items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-2.5"><span className="grid size-9 place-items-center rounded-xl bg-blue-600 text-sm font-black text-white">B.</span><span className="text-lg font-extrabold tracking-tight">Buildin</span></Link>
-        <div className="flex items-center gap-3"><button type="button" aria-label="Notifications" className="relative rounded-full p-2 text-slate-600 hover:bg-slate-100"><Bell size={19}/><span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-blue-600"/></button><SignOutButton/></div>
-      </div>
-    </header>
-    <div className="mx-auto grid max-w-[1600px] gap-6 px-4 py-5 sm:px-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10 lg:px-8 lg:py-0">
-      <aside className="hidden min-h-[calc(100vh-68px)] border-r border-slate-100 pr-5 pt-10 lg:block">
-        {isCreator ? <CreatorWorkspaceNav/> : <nav className="space-y-1">
-          {brandNavigation.map(item => { const Icon = item.icon; const active = activeSection === item.id; return <Link key={item.id} href={item.href} className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition ${active ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-100"}`}><Icon size={19}/>{item.label}</Link>; })}
-        </nav>}
-      </aside>
-      <main className="min-w-0 py-8">
-        <div className="mb-7">
-          {backHref && <Link href={backHref} className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-blue-700"><ArrowLeft size={16}/>{backLabel}</Link>}
-          <h1 className="text-3xl font-extrabold tracking-tight text-slate-950 sm:text-[34px]">{title}</h1>
-          {description && <p className="mt-1.5 text-base text-slate-500">{description}</p>}
-        </div>
-        {children}
-      </main>
-    </div>
-  </div>;
   return <div className="min-h-screen bg-[#f7f8fa] text-slate-900">
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
       <div className="mx-auto flex h-[68px] max-w-[1600px] items-center justify-between px-4 sm:px-6 lg:px-8">
