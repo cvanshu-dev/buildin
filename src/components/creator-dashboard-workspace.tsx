@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowRight, Bell, CalendarDays, CheckCircle2, MapPin, Search, X, Wallet, BriefcaseBusiness, Clock3, Sparkles } from "lucide-react";
+import { ArrowRight, Bell, CalendarDays, CheckCircle2, MapPin, Search, X, Sparkles } from "lucide-react";
 import { WalletPanel } from "@/components/wallet-panel";
 
 type Campaign = {
