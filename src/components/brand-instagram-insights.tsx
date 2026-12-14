@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { Activity, Eye, Heart, MessageCircle, Bookmark, Share2, Users, Instagram } from "lucide-react";
+import { Activity, Eye, Heart, MessageCircle, Bookmark, Share2, Users, Instagram, BarChart3 } from "lucide-react";
 
 type Point={date:string;value:number};
 type Media={id:string;caption:string|null;mediaType:string;mediaUrl:string|null;permalink:string|null;timestamp:string|null;thumbnailUrl:string|null;likes:number|null;comments:number|null;reach:number|null;saves:number|null;shares:number|null;totalInteractions:number|null;insightsAvailable:boolean};
@@ -30,7 +30,10 @@ export function BrandInstagramInsights({creatorId}:{creatorId:string}) {
     <Metric icon={<Users size={15}/>} label="Accounts engaged · 30 days" value={fmt(engaged)}/>
     <Metric icon={<Heart size={15}/>} label="Avg. likes · recent posts" value={avgLikes}/>
     <Metric icon={<MessageCircle size={15}/>} label="Avg. comments · recent posts" value={avgComments}/>
+    <Metric icon={<BarChart3 size={15}/>} label="Posts published" value={fmt(data.profile?.mediaCount)}/>
+    <Metric icon={<Activity size={15}/>} label="Account type" value={data.profile?.accountType?.replaceAll("_"," ")??"—"}/>
    </div>
+   <div className="mt-4 rounded-xl border border-slate-100 p-3"><div className="flex items-center justify-between gap-2"><p className="text-xs font-bold text-slate-700">Daily reach · last 30 days</p><span className="text-[10px] text-slate-400">{(data.insights?.reach??[]).length} data points</span></div>{(data.insights?.reach??[]).length>1?<ReachLine points={data.insights?.reach??[]}/>:<p className="py-6 text-center text-xs text-slate-400">Daily reach history unavailable.</p>}</div>
    <div className="mt-3 grid grid-cols-2 gap-2"><div className="rounded-xl bg-[#f5f7fc] p-3"><p className="text-[10px] font-semibold text-slate-500">Avg. post reach</p><p className="mt-1 text-xl font-bold">{avgReach}</p></div><div className="rounded-xl bg-[#f5f7fc] p-3"><p className="text-[10px] font-semibold text-slate-500">Engagement by reach</p><p className="mt-1 text-xl font-bold">{engagement==null?"—":engagement.toFixed(2)+"%"}</p><p className="text-[9px] text-slate-400">Recent posts with reach data</p></div></div>
    <p className="mt-3 text-[10px] text-slate-400">Updated {data.fetchedAt?new Date(data.fetchedAt).toLocaleString("en-IN"):"—"} · Averages use up to {posts.length} recent posts. Daily reach totals may include repeat viewers across days.</p>
   </div>
@@ -41,3 +44,9 @@ export function BrandInstagramInsights({creatorId}:{creatorId:string}) {
  </section>;
 }
 function Metric({icon,label,value}:{icon:ReactNode;label:string;value:string}){return <div className="rounded-xl bg-[#f5f7fc] p-3"><div className="flex items-center gap-1.5 text-slate-500">{icon}<span className="text-[10px] font-semibold">{label}</span></div><p className="mt-1.5 text-xl font-bold tracking-tight">{value}</p></div>}
+
+function ReachLine({points}:{points:Point[]}) {
+ const width=640,height=112,pad=8,max=Math.max(1,...points.map(p=>p.value));
+ const d=points.map((p,i)=>{const x=pad+i/(Math.max(points.length-1,1))*(width-pad*2);const y=height-pad-(p.value/max)*(height-pad*2);return (i?"L":"M")+x+","+y;}).join(" ");
+ return <div className="mt-2"><svg viewBox={"0 0 "+width+" "+height} className="h-24 w-full" role="img" aria-label="Instagram daily reach for the last 30 days"><path d={d} fill="none" stroke="#315be8" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>{points.map((p,i)=>{const x=pad+i/(Math.max(points.length-1,1))*(width-pad*2);const y=height-pad-(p.value/max)*(height-pad*2);return <circle key={p.date+"-"+i} cx={x} cy={y} r="2.5" fill="#315be8"><title>{p.date}: {fmt(p.value)}</title></circle>;})}</svg><div className="flex justify-between text-[9px] text-slate-400"><span>{points[0]?.date}</span><span>{points.at(-1)?.date}</span></div></div>;
+}
