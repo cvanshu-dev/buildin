@@ -29,7 +29,7 @@ export function CreatorDashboardWorkspace(){
  async function apply(campaignId:string){
   const pitch=(pitches[campaignId]||"").trim(),rate=(rates[campaignId]||"").trim();
   if(pitch.length<20){setError("Your pitch must contain at least 20 characters.");return;}
-  if(rate&&(!/^\\d+$/.test(rate)||!Number.isSafeInteger(Number(rate))||Number(rate)<0||Number(rate)>100000000)){setError("Enter a whole INR amount between ₹0 and ₹10,00,00,000.");return;}
+  if(rate&&(!/^[0-9]+$/.test(rate)||!Number.isSafeInteger(Number(rate))||Number(rate)<0||Number(rate)>100000000)){setError("Enter a whole INR amount between ₹0 and ₹10,00,00,000.");return;}
   setBusy(campaignId);setError("");setNotice("");
   try{const response=await fetch("/api/campaigns/"+campaignId+"/applications",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pitch,...(rate?{proposedRate:Number(rate)}:{})})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Application failed.");await load();setNotice("Application submitted.");setPitches(v=>({...v,[campaignId]:""}));setRates(v=>({...v,[campaignId]:""}));setSelectedCampaign(null);}
   catch(e){setError(e instanceof Error?e.message:"Application failed.");}finally{setBusy("");}
