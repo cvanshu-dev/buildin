@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Bell, LayoutDashboard, Mail, UserRound, ArrowUpRight, ChevronDown } from "lucide-react";
+import { BarChart3, Bell, LayoutDashboard, Mail, UserRound, ArrowUpRight, ChevronDown, Wallet } from "lucide-react";
 
 const links = [
   { href: "/dashboard/creator", label: "Home", icon: LayoutDashboard, exact: true },
@@ -24,6 +24,7 @@ export function CreatorWorkspaceNav({ collapsed = false, userName = "Creator", u
           <p className="mt-1 text-base font-bold tracking-tight text-slate-950">Workspace</p>
         </div>
         <div className="flex flex-col gap-1">
+          <Link href="/dashboard/creator/wallet" aria-current={pathname==="/dashboard/creator/wallet"?"page":undefined} className={"group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-medium transition "+(pathname==="/dashboard/creator/wallet"?"bg-slate-50 text-slate-900":"text-slate-600 hover:bg-slate-50 hover:text-slate-950")}><span className={"grid size-8 shrink-0 place-items-center rounded-lg "+(pathname==="/dashboard/creator/wallet"?"bg-slate-900 text-white shadow-sm shadow-slate-900/20":"bg-slate-100 text-slate-500 group-hover:bg-white")}><Wallet size={16} strokeWidth={1.9}/></span><span className="min-w-0 flex-1">Wallet</span>{pathname==="/dashboard/creator/wallet"&&<span className="h-1.5 w-1.5 rounded-full bg-slate-900"/>}</Link>
           {links.filter(({ href }) => href !== "/dashboard/creator/profile").map(({ href, label, icon: Icon, exact }) => {
             const active = exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");
             return (

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowRight, CalendarDays, CheckCircle2, MapPin, Megaphone, Search, X } from "lucide-react";
-import { WalletPanel } from "@/components/wallet-panel";
 
 type Campaign = {
  id:string; title:string; brief:string; categories:string[]; creatorCategories?:string[]; platforms:string[]; contentFormats?:string[]; deliverables:string[]; deliverableQuantities?:Record<string,number>; minimumFollowers:Record<string,number>; promotionName?:string|null; creatorType?:string|null; audienceLocation?:string|null; totalBudget?:number|null; compensationType?:string|null; productValue?:number|null; location:string|null;
@@ -37,7 +36,6 @@ export function CreatorDashboardWorkspace(){
  }
  const load=useCallback(async()=>{try{setError("");const [overviewResponse,campaignResponse]=await Promise.all([fetch("/api/creator/overview",{cache:"no-store"}),fetch("/api/campaigns",{cache:"no-store"})]);const [d,c]=await Promise.all([overviewResponse.json(),campaignResponse.json()]);if(!overviewResponse.ok)throw new Error(d.error||"Unable to load your workspace.");if(!campaignResponse.ok)throw new Error(c.error||"Unable to load campaigns.");setData(d);setCampaigns(c.campaigns||[]);}catch(e){setError(e instanceof Error?e.message:"Unable to load your workspace.");}finally{setLoading(false);}},[]);
  useEffect(()=>{void load();},[load]);
- useEffect(()=>{if(window.location.hash==="#wallet")setTab("wallet");},[]);
  useEffect(()=>{
   let active=true;
   const refreshUpdates=async()=>{
