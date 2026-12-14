@@ -4,7 +4,7 @@ import { SignOutButton } from "@/components/sign-out-button";
 import { CreatorWorkspaceNav } from "@/components/creator-workspace-nav";
 export function DashboardShell({ title, role, userName, userImage, children }: { title: string; role: string; userName?: string; userImage?: string | null; children: React.ReactNode }) {
   const isCreator = role.toUpperCase() === "CREATOR";
-  return <div className="min-h-screen bg-[#f7f8fa] text-slate-900">
+  return <div className={`min-h-screen text-slate-900 ${isCreator ? "creator-dashboard-shell" : "bg-[#f7f8fa]"}`}>
     <header className="dashboard-topbar sticky top-0 z-40 border-b border-slate-200/60 bg-white/85 backdrop-blur-xl">
       <div className="mx-auto flex h-[68px] max-w-[1600px] items-center justify-between px-4 sm:h-20 sm:px-6 lg:px-8">
         <Link href="/" className="flex items-center gap-2.5" aria-label="Buildin home"><span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-lg font-black text-white shadow-sm sm:size-12 sm:rounded-2xl">b.</span><span className="text-[22px] font-extrabold tracking-[-.06em] text-slate-950 sm:text-[26px]">buildin<span className="text-blue-600">.</span></span></Link>

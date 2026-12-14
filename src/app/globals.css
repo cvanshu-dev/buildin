@@ -38,7 +38,7 @@ img { max-width: 100%; }
 .creator-home { padding-bottom: 1.25rem; }
 .creator-empty-state { min-height: 390px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
 .creator-mobile-dock {
-  display:grid;
+  display:block;
   grid-template-columns:repeat(5,minmax(0,1fr));
   align-items:center;
   min-height:78px;
