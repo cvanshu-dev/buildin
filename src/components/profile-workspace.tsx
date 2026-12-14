@@ -397,24 +397,28 @@ export function ProfileWorkspace({
       {type === "CREATOR" && <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-2">
         {([{id:"profile",label:"Profile details"},{id:"portfolio",label:"Portfolio"},{id:"social",label:"Social accounts"},{id:"verification",label:"Verification"}] as const).map(tab => <button key={tab.id} type="button" onClick={() => setCreatorSection(tab.id)} className={"rounded-xl px-4 py-2.5 text-sm font-semibold transition " + (creatorSection === tab.id ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-100")}>{tab.label}</button>)}
       </div>}
-      {(type === "BRAND" || creatorSection === "profile") && <section className={panel}>
-        <h2 className="mb-2 text-lg font-semibold">{type === "CREATOR" ? "Profile picture" : "Brand logo"}</h2>
-        <p className="mb-4 text-sm text-slate-600">{type === "CREATOR" ? "Upload a clear profile image so brands can recognise your creator profile." : "Upload a clear logo so customers can recognise your brand."}</p>
+      {type === "CREATOR" && creatorSection === "profile" && <section className={panel}>
+        <h2 className="mb-2 text-lg font-semibold">Instagram profile photo</h2>
+        <p className="mb-4 text-sm text-slate-600">Your Buildin profile photo is synced directly from the Instagram account you connect. There is no separate profile-photo upload.</p>
         <div className="flex flex-wrap items-center gap-4">
-          {(type === "CREATOR" ? profile.user?.image : profile.logoUrl) ? <img src={(type === "CREATOR" ? profile.user?.image : profile.logoUrl) ?? ""} alt="Profile" className="h-20 w-20 rounded-full border border-slate-200 object-cover" /> : <div className="flex h-20 w-20 items-center justify-center rounded-full bg-slate-100 text-2xl text-slate-500">{(profile.displayName ?? profile.name ?? "B").slice(0,1).toUpperCase()}</div>}
-          <MediaUploader context={type === "CREATOR" ? "avatar" : "brand-logo"} accept="image/jpeg,image/png,image/webp" maxSizeMb={8} onUpload={async (asset) => {
-            if (type === "CREATOR") {
-              const response = await fetch("/api/profile/avatar", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image: asset.secure_url, publicId: asset.public_id }) });
-              const data = await response.json(); if (!response.ok) throw new Error(data.error ?? "Could not save profile picture.");
-            } else {
-              const response = await fetch("/api/profile", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, logoUrl: asset.secure_url, logoPublicId: asset.public_id }) });
-              const data = await response.json(); if (!response.ok) throw new Error(data.error ?? "Could not save brand logo.");
-            }
+          {profile.user?.image ? <img src={profile.user.image} alt="Instagram profile" className="h-20 w-20 rounded-full border border-slate-200 object-cover" referrerPolicy="no-referrer" /> : <div className="flex h-20 w-20 items-center justify-center rounded-full bg-slate-100 text-2xl text-slate-500">{(profile.displayName ?? "C").slice(0,1).toUpperCase()}</div>}
+          <div className="min-w-0">
+            {profile.socialAccounts?.some(account => account.platform === "INSTAGRAM" && account.source === "INSTAGRAM_OAUTH") ? <p className="text-sm font-semibold text-emerald-700">Synced from your connected Instagram account</p> : <><p className="text-sm font-semibold text-slate-800">Instagram not connected</p><Link href="/dashboard/creator/analytics" className="mt-1 inline-flex text-sm font-semibold text-blue-700 hover:text-blue-800">Connect Instagram to add your profile photo →</Link></>}
+          </div>
+        </div>
+      </section>}
+      {type === "BRAND" && <section className={panel}>
+        <h2 className="mb-2 text-lg font-semibold">Brand logo</h2>
+        <p className="mb-4 text-sm text-slate-600">Upload a clear logo so customers can recognise your brand.</p>
+        <div className="flex flex-wrap items-center gap-4">
+          {profile.logoUrl ? <img src={profile.logoUrl} alt="Brand logo" className="h-20 w-20 rounded-full border border-slate-200 object-cover" /> : <div className="flex h-20 w-20 items-center justify-center rounded-full bg-slate-100 text-2xl text-slate-500">{(profile.name ?? "B").slice(0,1).toUpperCase()}</div>}
+          <MediaUploader context="brand-logo" accept="image/jpeg,image/png,image/webp" maxSizeMb={8} onUpload={async (asset) => {
+            const response = await fetch("/api/profile", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, logoUrl: asset.secure_url, logoPublicId: asset.public_id }) });
+            const data = await response.json(); if (!response.ok) throw new Error(data.error ?? "Could not save brand logo.");
             await load();
           }} />
         </div>
       </section>}
-
       {/* Profile details */}
       {(type === "BRAND" || creatorSection === "profile") && <section className={panel}>
         <h2 className="mb-5 text-lg font-semibold">
