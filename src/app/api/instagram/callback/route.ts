@@ -108,10 +108,11 @@ export async function GET(request: Request) {
       "me",
       accessToken,
       {
-        fields: "username,followers_count,media_count,account_type",
+        fields: "username,followers_count,media_count,account_type,profile_picture_url",
       },
     );
     const handle = requiredString(instagramProfile.username, "a username");
+    const instagramAvatar = typeof instagramProfile.profile_picture_url === "string" && instagramProfile.profile_picture_url.startsWith("https://") ? instagramProfile.profile_picture_url : null;
     const profile = await prisma.creatorProfile.findUnique({
       where: { userId: user.id },
       select: { id: true },
@@ -150,6 +151,7 @@ export async function GET(request: Request) {
         instagramAccessTokenExpiresAt: expiresAt,
       },
     });
+    await prisma.user.update({ where: { id: user.id }, data: { image: instagramAvatar } });
     return redirectToAnalytics(request, "connected");
   } catch (error) {
     if (isUniqueConstraintError(error)) {

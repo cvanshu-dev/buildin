@@ -246,7 +246,7 @@ export async function GET() {
     }
 
     const instagramProfile = await instagramGraphGet("me", accessToken, {
-      fields: "username,followers_count,follows_count,media_count,account_type",
+      fields: "username,followers_count,follows_count,media_count,account_type,profile_picture_url",
     });
     const handle = typeof instagramProfile.username === "string"
       ? instagramProfile.username
@@ -254,6 +254,8 @@ export async function GET() {
     const followers = numberValue(instagramProfile.followers_count);
     const follows = numberValue(instagramProfile.follows_count);
     const mediaCount = numberValue(instagramProfile.media_count);
+    const instagramAvatar = typeof instagramProfile.profile_picture_url === "string" && instagramProfile.profile_picture_url.startsWith("https://") ? instagramProfile.profile_picture_url : null;
+    if (instagramAvatar) await prisma.user.update({ where: { id: user.id }, data: { image: instagramAvatar } });
     await prisma.socialAccount.update({
       where: { id: account.id },
       data: {
