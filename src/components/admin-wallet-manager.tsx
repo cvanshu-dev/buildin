@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-type Operation = "CREDIT_BRAND" | "CREDIT_CREATOR" | "PAY_CREATOR";
+type Operation = "CREDIT_BRAND" | "CREDIT_CREATOR";
 type Owner = {
   id: string;
   name?: string;
   displayName?: string | null;
   user?: { name: string; email: string };
-  wallet: { balance: number; heldBalance?: number; currency: string };
+  wallet: { balance: number; currency: string };
 };
 
 const money = (n: number) =>
@@ -40,22 +40,16 @@ export function AdminWalletManager() {
   useEffect(() => { void load(); }, [load]);
 
   const isBrand = operation === "CREDIT_BRAND";
-  const isCredit = operation !== "PAY_CREATOR";
+  const isCredit = true;
   const owners = isBrand ? brands : creators;
   const selectedOwner = owners.find(owner => owner.id === ownerId);
-  const actionLabel = operation === "CREDIT_BRAND"
-    ? "Credit brand wallet"
-    : operation === "CREDIT_CREATOR"
-      ? "Credit creator wallet"
-      : "Mark creator payout as transferred";
+  const actionLabel = isBrand ? "Credit brand wallet" : "Credit creator wallet";
 
   async function submit() {
     const parsedAmount = Number(amount);
     if (!ownerId || !Number.isSafeInteger(parsedAmount) || parsedAmount <= 0 || note.trim().length < 3) return;
 
-    const confirmation = operation === "PAY_CREATOR"
-      ? "Confirm that this amount has actually been transferred to the creator's bank account?"
-      : `Confirm adding ₹${parsedAmount.toLocaleString("en-IN")} to this ${isBrand ? "brand" : "creator"} wallet?`;
+    const confirmation = `Confirm adding ₹${parsedAmount.toLocaleString("en-IN")} to this ${isBrand ? "brand" : "creator"} wallet?`;
     if (!window.confirm(confirmation)) return;
 
     setBusy(true);
@@ -75,11 +69,7 @@ export function AdminWalletManager() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Wallet update failed.");
 
-      setMessage(operation === "CREDIT_BRAND"
-        ? "Brand wallet credited successfully."
-        : operation === "CREDIT_CREATOR"
-          ? "Creator wallet credited successfully."
-          : "Creator payout recorded as transferred.");
+      setMessage(isBrand ? "Brand wallet credited successfully." : "Creator wallet credited successfully.");
       setAmount("");
       setNote("");
       setReference("");
@@ -98,7 +88,7 @@ export function AdminWalletManager() {
       <section className="rounded-2xl border border-slate-200 bg-white p-5">
         <h3 className="font-semibold text-slate-950">Manual wallet operation</h3>
         <p className="mt-1 text-sm text-slate-500">
-          Wallet credits add funds to the selected account. Only record a creator payout after the bank transfer has actually been sent.
+          Add verified funds to the selected brand or creator wallet.
         </p>
 
         <div className="mt-4 grid gap-3 md:grid-cols-2">
@@ -111,7 +101,6 @@ export function AdminWalletManager() {
             >
               <option value="CREDIT_BRAND">Add funds to brand wallet</option>
               <option value="CREDIT_CREATOR">Add funds to creator wallet</option>
-              <option value="PAY_CREATOR">Record creator payout (debit wallet)</option>
             </select>
           </label>
 
@@ -139,20 +128,19 @@ export function AdminWalletManager() {
           </label>
 
           <label className="text-xs font-semibold text-slate-600">
-            {isCredit ? "Payment / funding reference (optional)" : "Bank / UTR reference (optional)"}
+            "Payment / funding reference (optional)"
             <input value={reference} onChange={event => setReference(event.target.value)} placeholder="Enter transaction reference" className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm" />
           </label>
 
           <label className="text-xs font-semibold text-slate-600 md:col-span-2">
             Internal note (required)
-            <input value={note} onChange={event => setNote(event.target.value)} placeholder={isCredit ? "Reason for adding wallet funds…" : "Bank transfer confirmation…" } className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm" />
+            <input value={note} onChange={event => setNote(event.target.value)} placeholder="Reason for adding wallet funds…" className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm" />
           </label>
         </div>
 
         {selectedOwner && (
           <p className="mt-3 text-sm text-slate-600">
             Current balance: <strong>{money(selectedOwner.wallet.balance)}</strong>
-            {isBrand && <> · Held: <strong>{money(selectedOwner.wallet.heldBalance || 0)}</strong></>}
           </p>
         )}
 
@@ -175,7 +163,6 @@ export function AdminWalletManager() {
                 <span className="font-medium text-slate-800">{brand.name}</span>
                 <span className="text-right">
                   <strong className="block">{money(brand.wallet.balance)}</strong>
-                  <span className="text-xs text-amber-700">Held {money(brand.wallet.heldBalance || 0)}</span>
                 </span>
               </div>
             ))}
