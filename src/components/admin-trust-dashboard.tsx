@@ -10,8 +10,6 @@ const input = "w-full rounded-lg border border-white/15 bg-white/[0.05] px-3 py-
 
 export function AdminTrustDashboard() {
   const [disputes, setDisputes] = useState<Row[]>([]);
-  const [reports, setReports] = useState<Row[]>([]);
-  const [reviewStats, setReviewStats] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -21,8 +19,6 @@ export function AdminTrustDashboard() {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Could not load trust operations.");
     setDisputes(data.disputes || []);
-    setReports(data.reports || []);
-    setReviewStats(data.reviewStats || {});
   }, []);
 
   useEffect(() => { void load().catch(error => setMessage(error instanceof Error ? error.message : "Could not load trust operations.")); }, [load]);
@@ -40,12 +36,11 @@ export function AdminTrustDashboard() {
   }
 
   const activeDisputes = disputes.filter(x => ["OPEN", "UNDER_REVIEW"].includes(x.status));
-  const pendingReports = reports.filter(x => x.status === "PENDING");
 
   return <main className="mx-auto max-w-7xl px-4 py-10 text-white sm:px-8">
-    <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-300">Platform operations</p><h1 className="mt-2 text-3xl font-semibold">Trust & disputes</h1><p className="mt-2 text-sm text-white/55">Review reports, resolve collaboration disputes and moderate published feedback.</p></div><button onClick={() => void load()} className="rounded-xl border border-white/15 px-4 py-2 text-sm">Refresh</button></div>
+    <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-300">Platform operations</p><h1 className="mt-2 text-3xl font-semibold">Trust & disputes</h1><p className="mt-2 text-sm text-white/55">Resolve collaboration disputes and manage platform operations.</p></div><button onClick={() => void load()} className="rounded-xl border border-white/15 px-4 py-2 text-sm">Refresh</button></div>
     {message && <p role="status" className="mt-5 rounded-xl border border-cyan-300/20 bg-cyan-300/5 p-3 text-sm text-cyan-100">{message}</p>}
-    <div className="mt-7 grid gap-3 sm:grid-cols-3">{[["Open disputes",activeDisputes.length],["Pending review reports",pendingReports.length],["Published reviews",reviewStats.PUBLISHED || 0]].map(([label,value])=><div key={String(label)} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5"><p className="text-sm text-white/50">{label}</p><p className="mt-2 text-3xl font-semibold">{value}</p></div>)}</div>
+    <div className="mt-7 grid gap-3 sm:grid-cols-1"><div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5"><p className="text-sm text-white/50">Open disputes</p><p className="mt-2 text-3xl font-semibold">{activeDisputes.length}</p></div></div>
 
     <section className="mt-8"><div className="mb-4 flex items-center justify-between"><h2 className="text-xl font-semibold">Collaboration disputes</h2><span className="text-xs text-white/45">{disputes.length} records · latest 100</span></div>
       <div className="space-y-4">{disputes.length ? disputes.map(item=><article key={item.id} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
@@ -59,14 +54,5 @@ export function AdminTrustDashboard() {
       </article>) : <p className="rounded-xl border border-dashed border-white/15 p-8 text-center text-sm text-white/45">No disputes have been opened.</p>}</div>
     </section>
 
-    <section className="mt-10"><div className="mb-4 flex items-center justify-between"><h2 className="text-xl font-semibold">Review reports</h2><span className="text-xs text-white/45">{pendingReports.length} pending</span></div>
-      <div className="space-y-4">{reports.length ? reports.map(report=><article key={report.id} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-semibold">{pretty(report.reason)}</h3><p className="mt-1 text-xs text-white/45">Reported by {report.reporter.name} · {new Date(report.createdAt).toLocaleString("en-IN")}</p></div><span className="rounded-full bg-white/10 px-3 py-1 text-xs">{pretty(report.status)}</span></div>
-        {report.details && <p className="mt-3 text-sm text-white/60">{report.details}</p>}
-        <div className="mt-3 rounded-xl bg-black/20 p-4"><p className="text-xs text-white/45">Review by {report.review.reviewer.name} ({pretty(report.review.reviewer.role)}) · {report.review.collaboration.campaign.title}</p><p className="mt-1 text-amber-300">{"★".repeat(report.review.rating)}<span className="text-white/20">{"★".repeat(5-report.review.rating)}</span></p><p className="mt-2 whitespace-pre-wrap text-sm text-white/70">{report.review.comment}</p><p className="mt-2 text-xs text-white/40">Review status: {pretty(report.review.status)}</p></div>
-        {report.status==="PENDING" && <div className="mt-4 flex flex-wrap gap-2"><button disabled={busy===report.id} onClick={()=>void act({entity:"REPORT",id:report.id,action:"DISMISS"},"Report dismissed.")} className="rounded-lg border border-white/15 px-3 py-2 text-xs">Dismiss report</button><button disabled={busy===report.id} onClick={()=>void act({entity:"REPORT",id:report.id,action:"HIDE_REVIEW"},"Review hidden.")} className="rounded-lg border border-red-300/30 px-3 py-2 text-xs text-red-200">Hide review</button></div>}
-        {report.review.status==="HIDDEN" && <button disabled={busy===report.id} onClick={()=>void act({entity:"REPORT",id:report.id,action:"RESTORE_REVIEW"},"Review restored.")} className="mt-3 rounded-lg border border-emerald-300/30 px-3 py-2 text-xs text-emerald-200">Restore review</button>}
-      </article>) : <p className="rounded-xl border border-dashed border-white/15 p-8 text-center text-sm text-white/45">No review reports have been submitted.</p>}</div>
-    </section>
   </main>;
 }
