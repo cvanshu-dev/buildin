@@ -10,7 +10,7 @@ export async function GET() {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!isAdmin(user.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  const disputes = await collaborationDispute.findMany({ orderBy: { createdAt: "desc" }, take: 100, include: { openedBy: { select: { id: true, name: true, email: true, role: true } }, resolver: { select: { name: true } }, collaboration: { select: { id: true, status: true, campaign: { select: { title: true, brand: { select: { name: true } } } }, creatorProfile: { select: { displayName: true, user: { select: { name: true, email: true } } } } } }, evidence: { orderBy: { createdAt: "asc" }, include: { submittedBy: { select: { name: true, role: true } } } } } });
+  const disputes = await prisma.collaborationDispute.findMany({ orderBy: { createdAt: "desc" }, take: 100, include: { openedBy: { select: { id: true, name: true, email: true, role: true } }, resolver: { select: { name: true } }, collaboration: { select: { id: true, status: true, campaign: { select: { title: true, brand: { select: { name: true } } } }, creatorProfile: { select: { displayName: true, user: { select: { name: true, email: true } } } } } }, evidence: { orderBy: { createdAt: "asc" }, include: { submittedBy: { select: { name: true, role: true } } } } } });
   return NextResponse.json({ disputes });
 }
 
