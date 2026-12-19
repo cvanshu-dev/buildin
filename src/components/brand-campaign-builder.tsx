@@ -266,6 +266,9 @@ export function BrandCampaignBuilder({
     setFieldErrors(next);
     const firstInvalid = Object.keys(next)[0];
     if (firstInvalid) {
+      const basicsFields = ["title", "category", "platforms", "promotionType", "promotionTarget", "promotionName", "location"];
+      const requirementFields = ["contentFormats", "creatorCategories", "creatorType", "deliverables", "audienceLocationDetail", "productValue"];
+      setStep(basicsFields.includes(firstInvalid) ? 0 : requirementFields.includes(firstInvalid) ? 1 : 2);
       setError("Please complete the highlighted fields before continuing.");
       window.setTimeout(() => {
         const field = document.querySelector<HTMLElement>(`[data-field="${firstInvalid}"]`);
