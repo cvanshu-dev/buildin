@@ -176,10 +176,14 @@ export function BrandCampaignBuilder({
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((current) => ({ ...current, [key]: value }));
+    setError("");
     setFieldErrors((current) => {
-      if (!current[String(key)]) return current;
       const next = { ...current };
-      delete next[String(key)];
+      const keys = [String(key)];
+      if (key === "deliverableQuantities") keys.push("deliverables");
+      if (key === "budgetMin" || key === "budgetMax") keys.push("budgetMin", "budgetMax");
+      if (key === "startDate" || key === "endDate") keys.push("startDate", "endDate", "applicationDeadline");
+      for (const field of keys) delete next[field];
       return next;
     });
   }
@@ -886,7 +890,7 @@ function CampaignCard({ campaign, busy, onApps, onEdit, onDuplicate, onDelete, o
   </article>;
 }
 function MenuAction({ children, onClick, danger = false, icon }: { children: React.ReactNode; onClick: () => void; danger?: boolean; icon?: React.ReactNode }) {
-  return <button role="menuitem" type="button" onClick={onClick} className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium transition ${danger ? "text-red-600 hover:bg-red-50" : "text-slate-700 hover:bg-slate-50"}`}><span className={danger ? "text-slate-600" : "text-slate-400"}>{icon}</span>{children}</button>;
+  return <button role="menuitem" type="button" onClick={onClick} className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium transition ${danger ? "text-red-600 hover:bg-red-50" : "text-slate-700 hover:bg-slate-50"}`}><span className={danger ? "text-red-500" : "text-slate-400"}>{icon}</span>{children}</button>;
 }
 
 function MetricCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
