@@ -8,7 +8,7 @@ type Tab = "Overview" | "Users" | "Campaigns" | "Applications" | "Verifications"
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = Record<string, any>;
 type Overview = {
-  metrics: { users: number; activeUsers: number; suspendedUsers: number; brands: number; creators: number; pendingVerifications: number; pendingDisputes: number; pendingReviewReports: number; committedAmount: number };
+  metrics: { users: number; activeUsers: number; suspendedUsers: number; brands: number; creators: number; pendingVerifications: number; pendingDisputes: number; committedAmount: number };
   campaignCounts: Record<string, number>; applicationCounts: Record<string, number>;
   collaborationCounts: Record<string, number>; deliverableCounts: Record<string, number>;
   recentUsers: Row[]; recentCampaigns: Row[]; recentCollaborations: Row[]; recentAudit: Row[];
