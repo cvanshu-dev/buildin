@@ -107,3 +107,38 @@ export async function PATCH(request:Request,context:{params:Promise<{id:string}>
   throw e;
  }
 }
+
+export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
+ const user = await getCurrentUser();
+ if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+ if (user.role !== "BRAND") return NextResponse.json({ error: "Brand account required." }, { status: 403 });
+ const { id } = await context.params;
+ try {
+  await prisma.$transaction(async (tx) => {
+   const campaign = await tx.campaign.findFirst({
+    where: { id, brand: { members: { some: { userId: user.id, title: "Owner" } } } },
+    select: { id: true },
+   });
+   if (!campaign) throw new Error("NOT_FOUND");
+   const [applications, collaborations, invitations] = await Promise.all([
+    tx.campaignApplication.count({ where: { campaignId: id } }),
+    tx.collaboration.count({ where: { campaignId: id } }),
+    tx.campaignInvitation.count({ where: { campaignId: id } }),
+   ]);
+   if (applications || collaborations || invitations) throw new Error("CAMPAIGN_IN_USE");
+   await tx.campaign.delete({ where: { id } });
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  return NextResponse.json({ success: true });
+ } catch (error) {
+  if (error instanceof Error && error.message === "NOT_FOUND") {
+   return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
+  }
+  if (error instanceof Error && error.message === "CAMPAIGN_IN_USE") {
+   return NextResponse.json({ error: "This campaign has applications, invitations, or collaborations. Close it instead of deleting its history." }, { status: 409 });
+  }
+  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") {
+   return NextResponse.json({ error: "Campaign activity changed while deleting. Refresh and try again." }, { status: 409 });
+  }
+  throw error;
+ }
+}
