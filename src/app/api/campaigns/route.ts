@@ -41,8 +41,8 @@ const schema = z.object({
 .refine(v=>!v.applicationDeadline||!v.startDate||new Date(v.applicationDeadline)<=new Date(v.startDate),"Application deadline must be on or before the campaign start date.")
 .refine(v=>v.deliverables.every(item=>Object.hasOwn(v.deliverableQuantities,item)),"Add a quantity for each selected deliverable.")
 .refine(v=>v.platforms.every(platform=>Object.hasOwn(v.minimumFollowers,platform)),"Set the minimum follower tier for every selected platform.")
-.refine(v=>v.contentFormats.every(item=>(v.platforms.includes("INSTAGRAM")&&["Reel","Story","Feed post","Carousel"].includes(item))||(v.platforms.includes("YOUTUBE")&&["YouTube Short","Dedicated video","Integrated video"].includes(item))),"Choose content formats that match the selected platform.")
-.refine(v=>v.deliverables.every(item=>(v.platforms.includes("INSTAGRAM")&&["Reel","Story","Feed post","Carousel"].includes(item))||(v.platforms.includes("YOUTUBE")&&["YouTube Short","Dedicated video","Integrated video"].includes(item))),"Choose deliverables that match the selected platform.");
+.refine(v=>v.contentFormats.every(item=>["Reel","Story","Feed post","Carousel"].includes(item)),"Choose content formats that match Instagram.")
+.refine(v=>v.deliverables.every(item=>["Reel","Story","Feed post","Carousel"].includes(item)),"Choose deliverables that match Instagram.");
 
 export async function GET(){
  const user=await getCurrentUser();if(!user)return NextResponse.json({error:"Unauthorized"},{status:401});
