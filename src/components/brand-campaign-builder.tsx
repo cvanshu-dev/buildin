@@ -162,6 +162,7 @@ export function BrandCampaignBuilder({
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [campaignQuery, setCampaignQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [autoSaveState, setAutoSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -175,6 +176,12 @@ export function BrandCampaignBuilder({
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((current) => ({ ...current, [key]: value }));
+    setFieldErrors((current) => {
+      if (!current[String(key)]) return current;
+      const next = { ...current };
+      delete next[String(key)];
+      return next;
+    });
   }
 
   function togglePlatform(platform: string) {
@@ -204,49 +211,64 @@ export function BrandCampaignBuilder({
   }
 
   function validateStep(target: number) {
-    if (target > 0 && (!form.title.trim() || !form.category || !form.platforms.length || !form.promotionType || !form.promotionTarget || form.promotionName.trim().length < 2)) {
-      setError("Complete the campaign basics before continuing.");
-      return false;
+    const next: Record<string, string> = {};
+    if (target > 0) {
+      if (form.title.trim().length < 4) next.title = "Enter a campaign name (at least 4 characters).";
+      if (!form.category) next.category = "Select a campaign category.";
+      if (!form.platforms.length) next.platforms = "Select at least one platform.";
+      if (!form.promotionType) next.promotionType = "Select a promotion type.";
+      if (!form.promotionTarget) next.promotionTarget = "Choose what you are promoting.";
+      if (form.promotionName.trim().length < 2) next.promotionName = "Enter the product or service name.";
+      if (["SPECIFIC_CITY", "MULTIPLE_CITIES"].includes(form.campaignLocationType) && !form.location.trim()) {
+        next.location = "Enter the city or cities for this campaign.";
+      }
     }
-    if (target > 0 && ["SPECIFIC_CITY", "MULTIPLE_CITIES"].includes(form.campaignLocationType) && !form.location.trim()) {
-      setError("Enter the city or cities for this campaign.");
-      return false;
-    }
-    if (target > 1 && (!form.contentFormats.length || !form.creatorCategories.length || !form.creatorType || !form.platforms.every((item) => form.minimumFollowers[item] !== undefined) || !Object.keys(form.deliverableQuantities).length)) {
-      setError("Choose creator categories, content formats, audience requirements and at least one deliverable.");
-      return false;
+    if (target > 1) {
+      if (!form.contentFormats.length) next.contentFormats = "Select at least one content format.";
+      if (!form.creatorCategories.length) next.creatorCategories = "Select at least one creator category.";
+      if (!form.creatorType) next.creatorType = "Choose the type of creator you need.";
+      if (!Object.keys(form.deliverableQuantities).length) next.deliverables = "Select at least one deliverable.";
     }
     if (target > 2) {
       const total = Number(form.totalBudget);
       const creators = Number(form.slots);
-      if (!Number.isInteger(total) || total < 1 || !Number.isInteger(creators) || creators < 1) {
-        setError("Enter a total campaign budget and a valid number of creators.");
-        return false;
+      if (!Number.isInteger(total) || total < 1) next.totalBudget = "Enter a valid total campaign budget.";
+      if (!Number.isInteger(creators) || creators < 1) next.slots = "Enter at least one creator.";
+      if (!form.applicationDeadline || new Date(form.applicationDeadline) <= new Date()) {
+        next.applicationDeadline = "Choose a future application deadline.";
+      }
+      if (!form.startDate) next.startDate = "Choose a campaign start date.";
+      if (!form.endDate) next.endDate = "Choose a campaign end date.";
+      if (form.startDate && form.endDate && new Date(form.endDate) < new Date(form.startDate)) {
+        next.endDate = "Campaign end must be on or after its start date.";
+      }
+      if (form.applicationDeadline && form.startDate && new Date(form.applicationDeadline) > new Date(form.startDate)) {
+        next.applicationDeadline = "Deadline must be on or before the campaign start date.";
       }
       if (form.budgetMin && form.budgetMax && Number(form.budgetMax) < Number(form.budgetMin)) {
-        setError("Maximum creator payout must be at least the minimum payout.");
-        return false;
+        next.budgetMax = "Maximum payout must be at least the minimum payout.";
       }
       if ((form.budgetMin && Number(form.budgetMin) > total) || (form.budgetMax && Number(form.budgetMax) > total)) {
-        setError("Creator payout limits cannot exceed the total campaign budget.");
-        return false;
-      }
-      if (!form.applicationDeadline || new Date(form.applicationDeadline) <= new Date() || !form.startDate || !form.endDate || new Date(form.endDate) < new Date(form.startDate)) {
-        setError("Choose a future application deadline and valid campaign start and end dates.");
-        return false;
-      }
-      if (new Date(form.applicationDeadline) > new Date(form.startDate)) {
-        setError("Application deadline must be on or before the campaign start date.");
-        return false;
+        if (form.budgetMin && Number(form.budgetMin) > total) next.budgetMin = "Minimum payout cannot exceed the total budget.";
+        if (form.budgetMax && Number(form.budgetMax) > total) next.budgetMax = "Maximum payout cannot exceed the total budget.";
       }
       if (["Specific state", "Specific city"].includes(form.audienceLocation) && !form.audienceLocationDetail.trim()) {
-        setError("Enter the state or city where you want to reach an audience.");
-        return false;
+        next.audienceLocationDetail = "Enter the state or city for your target audience.";
       }
       if (["EXCHANGE", "PAID_AND_EXCHANGE"].includes(form.compensationType) && (form.productValue === "" || Number(form.productValue) < 0)) {
-        setError("Enter the product or service value for an exchange campaign.");
-        return false;
+        next.productValue = "Enter the product or service value.";
       }
+    }
+    setFieldErrors(next);
+    const firstInvalid = Object.keys(next)[0];
+    if (firstInvalid) {
+      setError("Please complete the highlighted fields before continuing.");
+      window.setTimeout(() => {
+        const field = document.querySelector<HTMLElement>(`[data-field="${firstInvalid}"]`);
+        field?.scrollIntoView({ behavior: "smooth", block: "center" });
+        field?.querySelector<HTMLElement>("input, select, textarea, button")?.focus({ preventScroll: true });
+      }, 50);
+      return false;
     }
     setError("");
     return true;
@@ -334,12 +356,15 @@ export function BrandCampaignBuilder({
   async function save(status: "DRAFT" | "PUBLISHED") {
     if (status === "PUBLISHED" && !validateStep(3)) return;
     if (!form.title.trim() || form.title.trim().length < 4) {
-      setError("Campaign name must contain at least 4 characters.");
+      setFieldErrors({ title: "Enter a campaign name (at least 4 characters)." });
+      setError("Please complete the highlighted field.");
       setStep(0);
+      window.setTimeout(() => document.querySelector<HTMLElement>('[data-field="title"]')?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
       return;
     }
     setWorking(true);
     setError("");
+    setFieldErrors({});
     setMessage("");
     try {
       const response = await fetch(editing ? `/api/campaigns/${editing.id}` : "/api/campaigns", {
@@ -373,6 +398,7 @@ export function BrandCampaignBuilder({
     setStep(0);
     setMessage("");
     setError("");
+    setFieldErrors({});
     setForm({
       ...blankForm(),
       title: campaign.title,
@@ -473,6 +499,7 @@ export function BrandCampaignBuilder({
     setForm(blankForm());
     setStep(0);
     setError("");
+    setFieldErrors({});
     setMessage("");
     setIsCreating(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -513,37 +540,37 @@ export function BrandCampaignBuilder({
           <div className="min-w-0">
             {step === 0 && <div className="space-y-6">
               <div className="grid gap-5 sm:grid-cols-2">
-                <Field label="Campaign name" hint="Give your campaign a clear, memorable title." className="sm:col-span-2">
+                <Field fieldKey="title" error={fieldErrors.title} label="Campaign name" hint="Give your campaign a clear, memorable title." className="sm:col-span-2">
                   <input autoFocus maxLength={120} value={form.title} onChange={(event) => update("title", event.target.value)} placeholder="e.g. New Summer Collection" className={inputClass} />
                 </Field>
                 <Field label="Brand">
                   <div className={`${inputClass} flex items-center bg-slate-50 font-medium`}>{brandName}<span className="ml-auto text-xs text-slate-900">Verified</span></div>
                 </Field>
-                <Field label="Campaign category">
+                <Field fieldKey="category" error={fieldErrors.category} label="Campaign category">
                   <select value={form.category} onChange={(event) => update("category", event.target.value)} className={inputClass}>
                     <option value="">Select a category</option>{campaignCategories.map((item) => <option key={item}>{item}</option>)}
                   </select>
                 </Field>
               </div>
 
-              <Field label="Choose your platforms" hint="Instagram campaigns are supported currently.">
+              <Field fieldKey="platforms" error={fieldErrors.platforms} label="Choose your platforms" hint="Instagram campaigns are supported currently.">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <PlatformCard selected={form.platforms.includes("INSTAGRAM")} title="Instagram" subtitle="Reels · Stories · Posts" onClick={() => { if (!form.platforms.includes("INSTAGRAM")) togglePlatform("INSTAGRAM"); }} icon={<Instagram size={21} />} />
                 </div>
               </Field>
 
               <div className="grid gap-5 sm:grid-cols-2">
-                <Field label="Promotion type">
+                <Field fieldKey="promotionType" error={fieldErrors.promotionType} label="Promotion type">
                   <select value={form.promotionType} onChange={(event) => update("promotionType", event.target.value)} className={inputClass}>
                     <option value="">What is your campaign goal?</option>{promotionTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                   </select>
                 </Field>
-                <Field label="What are you promoting?">
+                <Field fieldKey="promotionTarget" error={fieldErrors.promotionTarget} label="What are you promoting?">
                   <select value={form.promotionTarget} onChange={(event) => update("promotionTarget", event.target.value)} className={inputClass}>
                     <option value="">Choose what you are promoting</option>{promotionTargets.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                   </select>
                 </Field>
-                <Field label="Product or service name" className="sm:col-span-2">
+                <Field fieldKey="promotionName" error={fieldErrors.promotionName} label="Product or service name" className="sm:col-span-2">
                   <input maxLength={120} value={form.promotionName} onChange={(event) => update("promotionName", event.target.value)} placeholder="e.g. Daily Glow Serum" className={inputClass} />
                 </Field>
                 <Field label="Campaign location">
@@ -551,7 +578,7 @@ export function BrandCampaignBuilder({
                     {locationTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                   </select>
                 </Field>
-                {["SPECIFIC_CITY", "MULTIPLE_CITIES"].includes(form.campaignLocationType) && <Field label={form.campaignLocationType === "SPECIFIC_CITY" ? "City" : "Cities"} hint="Separate multiple cities with commas.">
+                {["SPECIFIC_CITY", "MULTIPLE_CITIES"].includes(form.campaignLocationType) && <Field fieldKey="location" error={fieldErrors.location} label={form.campaignLocationType === "SPECIFIC_CITY" ? "City" : "Cities"} hint="Separate multiple cities with commas.">
                   <input maxLength={100} value={form.location} onChange={(event) => update("location", event.target.value)} placeholder={form.campaignLocationType === "SPECIFIC_CITY" ? "e.g. Mumbai" : "e.g. Mumbai, Pune, Delhi"} className={inputClass} />
                 </Field>}
               </div>
@@ -569,16 +596,16 @@ export function BrandCampaignBuilder({
             </div>}
 
             {step === 1 && <div className="space-y-6">
-              <Field label="Content format" hint="The content style a creator can make. Select all that apply.">
+              <Field fieldKey="contentFormats" error={fieldErrors.contentFormats} label="Content format" hint="The content style a creator can make. Select all that apply.">
                 <div className="flex flex-wrap gap-2">{availableFormats.map((item) => <Chip key={item} active={form.contentFormats.includes(item)} onClick={() => toggleValue("contentFormats", item)}>{item}</Chip>)}</div>
                 {!availableFormats.length && <p className="text-sm text-slate-900">Select Instagram in Campaign basics.</p>}
               </Field>
 
-              <Field label="Creator category" hint="Choose the creator niches most relevant to this campaign.">
+              <Field fieldKey="creatorCategories" error={fieldErrors.creatorCategories} label="Creator category" hint="Choose the creator niches most relevant to this campaign.">
                 <div className="flex flex-wrap gap-2">{creatorCategories.map((item) => <Chip key={item} active={form.creatorCategories.includes(item)} onClick={() => toggleValue("creatorCategories", item)}>{item}</Chip>)}</div>
               </Field>
 
-              <Field label="What kind of creator are you looking for?">
+              <Field fieldKey="creatorType" error={fieldErrors.creatorType} label="What kind of creator are you looking for?">
                 <div className="grid gap-3 md:grid-cols-3">{creatorTypes.map(([value, title, description]) => <ChoiceCard key={value} selected={form.creatorType === value} onClick={() => update("creatorType", value)} title={title} description={description} />)}</div>
               </Field>
 
@@ -597,12 +624,12 @@ export function BrandCampaignBuilder({
                     {audienceLocations.map((item) => <option key={item}>{item}</option>)}
                   </select>
                 </Field>
-                {["Specific state", "Specific city"].includes(form.audienceLocation) && <Field label={form.audienceLocation === "Specific state" ? "State" : "City"}>
+                {["Specific state", "Specific city"].includes(form.audienceLocation) && <Field fieldKey="audienceLocationDetail" error={fieldErrors.audienceLocationDetail} label={form.audienceLocation === "Specific state" ? "State" : "City"}>
                   <input maxLength={80} value={form.audienceLocationDetail} onChange={(event) => update("audienceLocationDetail", event.target.value)} placeholder={form.audienceLocation === "Specific state" ? "e.g. Maharashtra" : "e.g. Mumbai"} className={inputClass} />
                 </Field>}
               </div>
 
-              <Field label="Deliverables" hint="What the creator must deliver. Set quantities separately for each item.">
+              <Field fieldKey="deliverables" error={fieldErrors.deliverables} label="Deliverables" hint="What the creator must deliver. Set quantities separately for each item.">
                 <div className="space-y-2">{availableFormats.map((item) => {
                   const quantity = form.deliverableQuantities[item];
                   return <div key={item} className={`flex items-center justify-between gap-3 rounded-xl border p-3 ${quantity ? "border-slate-200 bg-slate-50/60" : "border-slate-200 bg-white"}`}>
@@ -620,7 +647,7 @@ export function BrandCampaignBuilder({
                 <div className="grid gap-3 md:grid-cols-3">{compensationTypes.map(([value, title, description]) => <ChoiceCard key={value} selected={form.compensationType === value} onClick={() => update("compensationType", value)} title={title} description={description} />)}</div>
               </Field>
               {["EXCHANGE", "PAID_AND_EXCHANGE"].includes(form.compensationType) && <div className="grid gap-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-4 sm:grid-cols-2">
-                <Field label="Product / service value (₹)">
+                <Field fieldKey="productValue" error={fieldErrors.productValue} label="Product / service value (₹)">
                   <input type="number" min={0} step={1} value={form.productValue} onChange={(event) => update("productValue", event.target.value)} placeholder="e.g. 2500" className={inputClass} />
                 </Field>
                 <Field label="Product delivery required?">
@@ -631,16 +658,16 @@ export function BrandCampaignBuilder({
 
             {step === 2 && <div className="space-y-6">
               <div className="grid gap-5 sm:grid-cols-2">
-                <Field label="Total campaign budget (₹)" hint="Your total planned spend for this campaign.">
+                <Field fieldKey="totalBudget" error={fieldErrors.totalBudget} label="Total campaign budget (₹)" hint="Your total planned spend for this campaign.">
                   <input autoFocus type="number" min={1} step={1} value={form.totalBudget} onChange={(event) => update("totalBudget", event.target.value)} placeholder="e.g. 20000" className={inputClass} />
                 </Field>
-                <Field label="Number of creators">
+                <Field fieldKey="slots" error={fieldErrors.slots} label="Number of creators">
                   <input type="number" min={1} max={100} step={1} value={form.slots} onChange={(event) => update("slots", event.target.value)} className={inputClass} />
                 </Field>
-                <Field label="Minimum creator payout (₹)" hint="Optional">
+                <Field fieldKey="budgetMin" error={fieldErrors.budgetMin} label="Minimum creator payout (₹)" hint="Optional">
                   <input type="number" min={0} step={1} value={form.budgetMin} onChange={(event) => update("budgetMin", event.target.value)} placeholder="Not specified" className={inputClass} />
                 </Field>
-                <Field label="Maximum creator payout (₹)" hint="Optional">
+                <Field fieldKey="budgetMax" error={fieldErrors.budgetMax} label="Maximum creator payout (₹)" hint="Optional">
                   <input type="number" min={0} step={1} value={form.budgetMax} onChange={(event) => update("budgetMax", event.target.value)} placeholder="Not specified" className={inputClass} />
                 </Field>
               </div>
@@ -656,13 +683,13 @@ export function BrandCampaignBuilder({
               </section>
 
               <div className="grid gap-5 sm:grid-cols-3">
-                <Field label="Application deadline">
+                <Field fieldKey="applicationDeadline" error={fieldErrors.applicationDeadline} label="Application deadline">
                   <input type="datetime-local" value={form.applicationDeadline} onChange={(event) => update("applicationDeadline", event.target.value)} className={inputClass} />
                 </Field>
-                <Field label="Campaign starts">
+                <Field fieldKey="startDate" error={fieldErrors.startDate} label="Campaign starts">
                   <input type="datetime-local" value={form.startDate} onChange={(event) => update("startDate", event.target.value)} className={inputClass} />
                 </Field>
-                <Field label="Campaign ends">
+                <Field fieldKey="endDate" error={fieldErrors.endDate} label="Campaign ends">
                   <input type="datetime-local" value={form.endDate} onChange={(event) => update("endDate", event.target.value)} className={inputClass} />
                 </Field>
               </div>
@@ -672,8 +699,8 @@ export function BrandCampaignBuilder({
 
             <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
               <div className="flex gap-2">
-                {step > 0 && <button type="button" onClick={() => { setError(""); setStep((current) => current - 1); }} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"><ArrowLeft size={16} /> Back</button>}
-                <button type="button" onClick={() => { setEditing(null); setIsCreating(false); setForm(blankForm()); setStep(0); setError(""); }} className="rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-500 hover:bg-slate-50">{editing ? "Cancel edit" : "Exit builder"}</button>
+                {step > 0 && <button type="button" onClick={() => { setError(""); setFieldErrors({}); setStep((current) => current - 1); }} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"><ArrowLeft size={16} /> Back</button>}
+                <button type="button" onClick={() => { setEditing(null); setIsCreating(false); setForm(blankForm()); setStep(0); setError(""); setFieldErrors({}); }} className="rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-500 hover:bg-slate-50">{editing ? "Cancel edit" : "Exit builder"}</button>
               </div>
               {step < 3 ? <button type="button" onClick={() => { if (validateStep(step + 1)) setStep((current) => current + 1); }} className="inline-flex items-center gap-2 rounded-xl bg-[#111827] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#000000]">Continue <ArrowRight size={16} /></button> : <div className="flex flex-wrap gap-2">
                 {(!editing || editing.status === "DRAFT") && <button type="button" disabled={working || busy} onClick={() => void save("DRAFT")} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">{working ? "Saving…" : "Save as draft"}</button>}
@@ -737,8 +764,8 @@ export function BrandCampaignBuilder({
 
 const inputClass = "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-slate-500 focus:ring-4 focus:ring-slate-600/10";
 
-function Field({ label, hint, className = "", children }: { label: string; hint?: string; className?: string; children: React.ReactNode }) {
-  return <label className={`block min-w-0 ${className}`}><span className="block text-sm font-semibold text-slate-800">{label}</span>{hint && <span className="mt-1 block text-xs leading-5 text-slate-500">{hint}</span>}<div className="mt-2">{children}</div></label>;
+function Field({ label, hint, className = "", fieldKey, error, children }: { label: string; hint?: string; className?: string; fieldKey?: string; error?: string; children: React.ReactNode }) {
+  return <label data-field={fieldKey} data-invalid={Boolean(error)} className={`block min-w-0 ${className}`}><span className="block text-sm font-semibold text-slate-800">{label}</span>{hint && <span className="mt-1 block text-xs leading-5 text-slate-500">{hint}</span>}<div className={`mt-2 ${error ? "[&>input]:!border-red-500 [&>select]:!border-red-500 [&>textarea]:!border-red-500 [&>div]:!border-red-500 [&>div]:!ring-1 [&>div]:!ring-red-100" : ""}`}>{children}</div>{error && <span role="alert" className="mt-1.5 block text-xs font-medium text-red-600">{error}</span>}</label>;
 }
 function Chip({ active, children, onClick }: { active: boolean; children: React.ReactNode; onClick: () => void }) {
   return <button type="button" onClick={onClick} aria-pressed={active} className={`rounded-full border px-3.5 py-2 text-sm font-medium transition ${active ? "border-slate-300 bg-slate-50 text-slate-950" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`}>{active && <Check size={14} className="mr-1 inline" />}{children}</button>;
