@@ -167,6 +167,8 @@ export function BrandCampaignBuilder({
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [autoSaveState, setAutoSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const lastAutosavedRef = useRef("");
+  const draftCampaignIdRef = useRef<string | null>(null);
+  const draftSaveInFlightRef = useRef<Promise<void> | null>(null);
 
   const averageBudget = useMemo(() => {
     const total = Number(form.totalBudget);
@@ -339,22 +341,38 @@ export function BrandCampaignBuilder({
     const snapshot = JSON.stringify(form);
     if (snapshot === lastAutosavedRef.current) return;
     const timeout = window.setTimeout(async () => {
-      setAutoSaveState("saving");
-      try {
+      // Serialize autosaves so concurrent field changes cannot create multiple drafts.
+      if (draftSaveInFlightRef.current) {
+        await draftSaveInFlightRef.current.catch(() => undefined);
+        setForm((current) => ({ ...current }));
+        return;
+      }
+      const saveId = draftCampaignIdRef.current ?? editing?.id ?? null;
+      const request = (async () => {
+        setAutoSaveState("saving");
         const payload = createPayload("DRAFT");
         const { coverImageUrl: _coverImageUrl, coverImagePublicId: _coverImagePublicId, ...draftPayload } = payload;
-        const response = await fetch(editing ? "/api/campaigns/" + editing.id : "/api/campaigns", {
-          method: editing ? "PATCH" : "POST",
+        const response = await fetch(saveId ? "/api/campaigns/" + saveId : "/api/campaigns", {
+          method: saveId ? "PATCH" : "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(draftPayload),
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error ?? "Autosave failed.");
+        if (result.campaign?.id) {
+          draftCampaignIdRef.current = result.campaign.id;
+          setEditing(result.campaign);
+        }
         lastAutosavedRef.current = snapshot;
-        if (!editing && result.campaign) setEditing(result.campaign);
         setAutoSaveState("saved");
-      } catch {
-        setAutoSaveState("error");
+      })();
+      draftSaveInFlightRef.current = request;
+      try { await request; }
+      catch { setAutoSaveState("error"); }
+      finally {
+        draftSaveInFlightRef.current = null;
+        // Re-run the effect if fields changed during the in-flight request.
+        setForm((current) => ({ ...current }));
       }
     }, 1000);
     return () => window.clearTimeout(timeout);
@@ -374,8 +392,11 @@ export function BrandCampaignBuilder({
     setFieldErrors({});
     setMessage("");
     try {
-      const response = await fetch(editing ? `/api/campaigns/${editing.id}` : "/api/campaigns", {
-        method: editing ? "PATCH" : "POST",
+      // Wait for a first autosave to return its ID; then update that draft.
+      if (draftSaveInFlightRef.current) await draftSaveInFlightRef.current.catch(() => undefined);
+      const campaignId = draftCampaignIdRef.current ?? editing?.id ?? null;
+      const response = await fetch(campaignId ? "/api/campaigns/" + campaignId : "/api/campaigns", {
+        method: campaignId ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(createPayload(status)),
       });
@@ -383,6 +404,7 @@ export function BrandCampaignBuilder({
       if (!response.ok) throw new Error(result.error ?? "Unable to save campaign.");
       setMessage(editing ? "Campaign changes saved." : status === "PUBLISHED" ? "Campaign published. Creators can now discover it." : "Campaign saved as a draft.");
       setEditing(null);
+      draftCampaignIdRef.current = null;
       lastAutosavedRef.current = "";
       setAutoSaveState("idle");
       setIsCreating(false);
@@ -401,6 +423,7 @@ export function BrandCampaignBuilder({
     const audience = campaign.audienceLocation ?? "Any location";
     const [audienceType, ...audienceDetails] = audience === "Any location" ? ["Any location"] : audience.split(": ");
     setEditing(campaign);
+    draftCampaignIdRef.current = campaign.id;
     setIsCreating(true);
     setStep(0);
     setMessage("");
@@ -520,6 +543,7 @@ export function BrandCampaignBuilder({
   ];
   const startCampaign = () => {
     setEditing(null);
+    draftCampaignIdRef.current = null;
     lastAutosavedRef.current = "";
     setAutoSaveState("idle");
     setForm(blankForm());
@@ -726,7 +750,7 @@ export function BrandCampaignBuilder({
             <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
               <div className="flex gap-2">
                 {step > 0 && <button type="button" onClick={() => { setError(""); setFieldErrors({}); setStep((current) => current - 1); }} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"><ArrowLeft size={16} /> Back</button>}
-                <button type="button" onClick={() => { setEditing(null); setIsCreating(false); setForm(blankForm()); setStep(0); setError(""); setFieldErrors({}); }} className="rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-500 hover:bg-slate-50">{editing ? "Cancel edit" : "Exit builder"}</button>
+                <button type="button" onClick={() => { setEditing(null); draftCampaignIdRef.current = null; lastAutosavedRef.current = ""; setIsCreating(false); setForm(blankForm()); setStep(0); setError(""); setFieldErrors({}); }} className="rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-500 hover:bg-slate-50">{editing ? "Cancel edit" : "Exit builder"}</button>
               </div>
               {step < 3 ? <button type="button" onClick={() => { if (validateStep(step + 1)) setStep((current) => current + 1); }} className="inline-flex items-center gap-2 rounded-xl bg-[#111827] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#000000]">Continue <ArrowRight size={16} /></button> : <div className="flex flex-wrap gap-2">
                 {(!editing || editing.status === "DRAFT") && <button type="button" disabled={working || busy} onClick={() => void save("DRAFT")} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">{working ? "Saving…" : "Save as draft"}</button>}
