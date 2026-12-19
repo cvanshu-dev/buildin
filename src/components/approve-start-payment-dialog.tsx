@@ -13,7 +13,6 @@ export function ApproveStartPaymentDialog({ amount, onConfirm, onClose, onAddFun
   busy?:boolean;
 }) {
   const [balance,setBalance]=useState<number|null>(null);
-  const [heldBalance,setHeldBalance]=useState(0);
   const [loading,setLoading]=useState(true);
   const [loadError,setLoadError]=useState("");
 
@@ -21,7 +20,7 @@ export function ApproveStartPaymentDialog({ amount, onConfirm, onClose, onAddFun
     let active=true;
     fetch("/api/wallet",{cache:"no-store"})
       .then(async response=>{const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to check your wallet.");return data;})
-      .then(data=>{if(active){setBalance(Number(data.wallet?.balance??0));setHeldBalance(Number(data.wallet?.heldBalance??0));}})
+      .then(data=>{if(active){setBalance(Number(data.wallet?.balance??0));}})
       .catch(error=>{if(active)setLoadError(error instanceof Error?error.message:"Unable to check your wallet.");})
       .finally(()=>{if(active)setLoading(false);});
     return()=>{active=false;};
@@ -36,10 +35,9 @@ export function ApproveStartPaymentDialog({ amount, onConfirm, onClose, onAddFun
         <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"><X size={18}/></button>
       </div>
       <div className="space-y-4 px-6 py-5">
-        <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs font-medium text-slate-500">Amount to reserve</p><p className="mt-1 text-3xl font-bold tracking-tight text-slate-950">{money(amount)}</p><p className="mt-1 text-xs text-slate-500">One-time hold · released only after all deliverables are approved.</p></div>
+        <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs font-medium text-slate-500">Amount to reserve</p><p className="mt-1 text-3xl font-bold tracking-tight text-slate-950">{money(amount)}</p><p className="mt-1 text-xs text-slate-500">Funds are secured for this campaign after approval.</p></div>
         <div className="rounded-2xl border border-slate-200 p-4">
           <div className="flex items-center justify-between text-sm"><span className="text-slate-500">Available wallet balance</span><strong className="tabular-nums text-slate-950">{loading?"Checking…":balance===null?"Unavailable":money(balance)}</strong></div>
-          <div className="mt-2 flex items-center justify-between text-sm"><span className="text-slate-500">Already held for campaigns</span><strong className="tabular-nums text-slate-700">{loading?"—":money(heldBalance)}</strong></div>
           {!loading&&balance!==null&&<div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-sm"><span className="font-medium text-slate-700">{sufficient?"Balance after approval":"Additional funds required"}</span><strong className={sufficient?"text-slate-900":"text-slate-900"}>{sufficient?money(balance-amount):money(shortfall)}</strong></div>}
         </div>
         {loadError&&<p role="alert" className="rounded-xl bg-slate-50 p-3 text-sm text-slate-900">{loadError}</p>}
@@ -49,7 +47,7 @@ export function ApproveStartPaymentDialog({ amount, onConfirm, onClose, onAddFun
       </div>
       <div className="flex flex-col-reverse gap-2 border-t border-slate-100 bg-slate-50/70 px-6 py-4 sm:flex-row sm:justify-end">
         <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
-        <button type="button" disabled={loading||!sufficient||busy} onClick={onConfirm} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#111827] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#000000] disabled:cursor-not-allowed disabled:opacity-45">{busy?"Processing…": "Confirm & hold funds"}</button>
+        <button type="button" disabled={loading||!sufficient||busy} onClick={onConfirm} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#111827] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#000000] disabled:cursor-not-allowed disabled:opacity-45">{busy?"Processing…": "Confirm campaign funding"}</button>
       </div>
     </div>
   </div>;
