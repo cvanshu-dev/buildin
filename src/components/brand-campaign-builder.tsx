@@ -571,7 +571,7 @@ export function BrandCampaignBuilder({
             {step === 1 && <div className="space-y-6">
               <Field label="Content format" hint="The content style a creator can make. Select all that apply.">
                 <div className="flex flex-wrap gap-2">{availableFormats.map((item) => <Chip key={item} active={form.contentFormats.includes(item)} onClick={() => toggleValue("contentFormats", item)}>{item}</Chip>)}</div>
-                {!availableFormats.length && <p className="text-sm text-slate-900">Select Instagram or YouTube in Campaign basics.</p>}
+                {!availableFormats.length && <p className="text-sm text-slate-900">Select Instagram in Campaign basics.</p>}
               </Field>
 
               <Field label="Creator category" hint="Choose the creator niches most relevant to this campaign.">
@@ -813,7 +813,7 @@ function CampaignCard({ campaign, busy, onApps, onEdit, onDuplicate, onAction }:
       {campaign.coverImageUrl ? <img src={campaign.coverImageUrl} alt="" className="size-[74px] shrink-0 rounded-xl bg-slate-100 object-cover" /> : <div className="grid size-[74px] shrink-0 place-items-center rounded-xl bg-[#f1f5f9] text-xl font-bold text-[#111827]">{campaign.title.slice(0,1).toUpperCase()}</div>}
       <div className="min-w-0 flex-1 pt-0.5">
         <h3 className="truncate text-[17px] font-bold tracking-tight text-slate-950">{campaign.title}</h3>
-        <p className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] text-slate-600">{campaign.platforms.map((item) => <span key={item} className="inline-flex items-center gap-1">{item === "INSTAGRAM" ? <Instagram size={15} className="text-[#475569]"/> : item === "YOUTUBE" ? <Youtube size={15} className="text-slate-900"/> : null}{platformNames[item] ?? item}</span>)}{campaign.categories.length > 0 && <><span className="text-slate-300">·</span><span className="truncate">{campaign.categories.join(", ")}</span></>}</p>
+        <p className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] text-slate-600">{campaign.platforms.map((item) => <span key={item} className="inline-flex items-center gap-1">{item === "INSTAGRAM" ? <Instagram size={15} className="text-[#475569]"/> : null}{platformNames[item] ?? item}</span>)}{campaign.categories.length > 0 && <><span className="text-slate-300">·</span><span className="truncate">{campaign.categories.join(", ")}</span></>}</p>
         {created && <p className="mt-1.5 text-[12px] text-slate-500">Created {created}</p>}
         <span className={"mt-2 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold " + (statusStyles[campaign.status] ?? statusStyles.DRAFT)}><span className={"size-1.5 rounded-full " + (campaign.status === "PUBLISHED" ? "bg-slate-900" : campaign.status === "PAUSED" ? "bg-slate-900" : "bg-slate-400")}/>{statusLabel}</span>
       </div>
