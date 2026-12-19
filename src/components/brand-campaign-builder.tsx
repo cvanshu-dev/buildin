@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Clock3, ImagePlus, Instagram, Plus, Search, Youtube, Layers3, Users, Wallet, Handshake, MoreHorizontal, FileText, Pencil, Copy, Pause, Play, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Clock3, ImagePlus, Instagram, Plus, Search, Layers3, Users, Wallet, Handshake, MoreHorizontal, FileText, Pencil, Copy, Pause, Play, CheckCircle2 } from "lucide-react";
 import { MediaUploader } from "@/components/media-uploader";
 
 type Campaign = {
@@ -80,7 +80,6 @@ const campaignCategories = ["Fashion", "Beauty", "Food & Beverage", "Fitness", "
 const creatorCategories = ["Fashion", "Beauty & Skincare", "Fitness & Wellness", "Food & Beverage", "Travel", "Lifestyle", "Technology", "Gaming", "Education", "Entertainment", "Finance", "Other"];
 const formats: Record<string, string[]> = {
   INSTAGRAM: ["Reel", "Story", "Feed post", "Carousel"],
-  YOUTUBE: ["YouTube Short", "Dedicated video", "Integrated video"],
 };
 const followerTiers = [
   { label: "Any audience", value: 0 },
@@ -121,7 +120,7 @@ const compensationTypes = [
   ["PAID_AND_EXCHANGE", "Paid + product / service", "Combine creator pay and an exchange"],
 ];
 const audienceLocations = ["Any location", "India", "Specific state", "Specific city"];
-const platformNames: Record<string, string> = { INSTAGRAM: "Instagram", YOUTUBE: "YouTube" };
+const platformNames: Record<string, string> = { INSTAGRAM: "Instagram" };
 const amount = (value: number | null | undefined) => new Intl.NumberFormat("en-IN", {
   style: "currency", currency: "INR", maximumFractionDigits: 0,
 }).format(value ?? 0);
@@ -183,7 +182,7 @@ export function BrandCampaignBuilder({
       const platforms = current.platforms.includes(platform)
         ? current.platforms.filter((item) => item !== platform)
         : [...current.platforms, platform];
-      const availableFormats = platforms.flatMap((item) => formats[item] ?? []);
+      const availableFormats = platforms.filter((item) => item === "INSTAGRAM").flatMap((item) => formats[item] ?? []);
       const deliverableQuantities = Object.fromEntries(
         Object.entries(current.deliverableQuantities).filter(([item]) => availableFormats.includes(item)),
       );
@@ -275,7 +274,7 @@ export function BrandCampaignBuilder({
       objectives: form.promotionType ? [form.promotionType.replaceAll("_", " ").toLowerCase()] : [],
       categories: form.category ? [form.category] : ["Other"],
       creatorCategories: form.creatorCategories,
-      platforms: form.platforms,
+      platforms: ["INSTAGRAM"],
       deliverables,
       contentFormats: form.contentFormats,
       deliverableQuantities: form.deliverableQuantities,
@@ -378,7 +377,7 @@ export function BrandCampaignBuilder({
       ...blankForm(),
       title: campaign.title,
       category: campaign.categories[0] ?? "",
-      platforms: campaign.platforms.filter((item) => ["INSTAGRAM", "YOUTUBE"].includes(item)),
+      platforms: ["INSTAGRAM"],
       promotionType: campaign.promotionType ?? "",
       promotionTarget: campaign.promotionTarget ?? "",
       promotionName: campaign.promotionName ?? "",
@@ -420,7 +419,7 @@ export function BrandCampaignBuilder({
           objectives: campaign.objectives ?? [],
           categories: campaign.categories,
           creatorCategories: campaign.creatorCategories ?? [],
-          platforms: campaign.platforms,
+          platforms: ["INSTAGRAM"],
           deliverables: campaign.deliverables ?? [],
           contentFormats: campaign.contentFormats ?? [],
           deliverableQuantities: campaign.deliverableQuantities ?? {},
@@ -527,10 +526,9 @@ export function BrandCampaignBuilder({
                 </Field>
               </div>
 
-              <Field label="Choose your platforms" hint="Select one or both. Content options adapt to your selection.">
+              <Field label="Choose your platforms" hint="Instagram campaigns are supported currently.">
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <PlatformCard selected={form.platforms.includes("INSTAGRAM")} title="Instagram" subtitle="Reels · Stories · Posts" onClick={() => togglePlatform("INSTAGRAM")} icon={<Instagram size={21} />} />
-                  <PlatformCard selected={form.platforms.includes("YOUTUBE")} title="YouTube" subtitle="Shorts · Videos" onClick={() => togglePlatform("YOUTUBE")} icon={<Youtube size={21} />} />
+                  <PlatformCard selected={form.platforms.includes("INSTAGRAM")} title="Instagram" subtitle="Reels · Stories · Posts" onClick={() => { if (!form.platforms.includes("INSTAGRAM")) togglePlatform("INSTAGRAM"); }} icon={<Instagram size={21} />} />
                 </div>
               </Field>
 
