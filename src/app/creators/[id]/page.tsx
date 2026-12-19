@@ -24,14 +24,9 @@ export default async function PublicCreatorProfilePage({ params }: Props) {
   ]);
   if (!profile) notFound();
   const isBrand = currentUser?.role === "BRAND";
-  const [reviews, ratingSummary, collaborationCount] = await Promise.all([
-    prisma.review.findMany({ where: { targetUserId: profile.userId, status: "PUBLISHED" }, orderBy: { createdAt: "desc" }, take: 12, select: { id: true, rating: true, title: true, comment: true, createdAt: true, reviewer: { select: { name: true } }, collaboration: { select: { campaign: { select: { title: true } } } } } }),
-    prisma.review.aggregate({ where: { targetUserId: profile.userId, status: "PUBLISHED" }, _avg: { rating: true }, _count: { _all: true } }),
-    prisma.collaboration.count({ where: { creatorProfileId: profile.id, status: { in: ["ACTIVE", "COMPLETED"] } } }),
-  ]);
+  const collaborationCount = await prisma.collaboration.count({ where: { creatorProfileId: profile.id, status: { in: ["ACTIVE", "COMPLETED"] } } });
   const instagram = profile.socialAccounts.find((account) => account.platform === "INSTAGRAM");
   const youtube = profile.socialAccounts.find((account) => account.platform === "YOUTUBE");
-  const rating = ratingSummary._avg.rating;
   return (
     <main className="min-h-screen bg-[#f5f7fc] px-3 py-5 text-slate-950 sm:px-6 sm:py-10">
       <div className="mx-auto max-w-6xl space-y-5">
@@ -49,10 +44,9 @@ export default async function PublicCreatorProfilePage({ params }: Props) {
                 {youtube && <a href={youtube.profileUrl} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:border-blue-200">YouTube ↗</a>}
               </div>
             </div>
-            <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3">
               <Summary label="Instagram followers" value={instagram?.followers == null ? "—" : number(instagram.followers)} />
               <Summary label="YouTube subscribers" value={youtube?.followers == null ? "—" : number(youtube.followers)} />
-              <Summary label="Brand rating" value={rating == null ? "—" : rating.toFixed(1) + " / 5"} />
               <Summary label="Collaborations" value={String(collaborationCount)} />
             </div>
           </div>
@@ -77,11 +71,7 @@ export default async function PublicCreatorProfilePage({ params }: Props) {
               <SectionTitle eyebrow="Social presence" title="Connected platforms"/>
               <div className="mt-4 space-y-3">{profile.socialAccounts.length ? profile.socialAccounts.map(account=><div key={account.id} className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50 p-3"><div className="min-w-0"><p className="text-sm font-semibold">{account.platform === "INSTAGRAM" ? "Instagram" : account.platform}</p><p className="truncate text-xs text-slate-500">@{account.handle.replace(/^@/,"")}</p></div><div className="text-right"><p className="text-sm font-bold">{account.followers == null ? "—" : number(account.followers)}</p><p className="text-[10px] text-slate-500">{account.platform === "YOUTUBE" ? "Subscribers" : "Followers"}</p></div></div>) : <Empty text="No social accounts linked."/>}</div>
             </section>
-            <section className="rounded-[24px] border border-slate-200/80 bg-white p-5">
-              <SectionTitle eyebrow="Brand feedback" title="Reviews" />
-              <div className="mt-3 flex items-end gap-2"><span className="text-3xl font-bold">{rating == null ? "—" : rating.toFixed(1)}</span><span className="pb-1 text-xs text-slate-500">/ 5 · {ratingSummary._count._all} reviews</span></div>
-              <div className="mt-4 space-y-3">{reviews.length ? reviews.map(review=><article key={review.id} className="border-t border-slate-100 pt-3"><div className="flex items-center justify-between gap-2"><p className="text-sm font-semibold">{review.reviewer.name || "Brand"}</p><p className="text-xs text-amber-500">{"★".repeat(review.rating)}<span className="text-slate-200">{"★".repeat(5-review.rating)}</span></p></div>{review.title && <p className="mt-1 text-sm font-semibold">{review.title}</p>}<p className="mt-1 text-xs leading-5 text-slate-600">{review.comment}</p><p className="mt-2 text-[10px] text-slate-400">{review.collaboration.campaign.title} · {new Date(review.createdAt).toLocaleDateString("en-IN")}</p></article>) : <Empty text="No completed-collaboration reviews yet."/>}</div>
-            </section>
+
           </aside>
         </div>
         <p className="px-1 text-[11px] leading-5 text-slate-400">Follower counts reflect the latest value synced to Buildin. Missing data is shown as unavailable, never as zero.</p>
