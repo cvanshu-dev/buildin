@@ -40,7 +40,6 @@ export function AdminWalletManager() {
   useEffect(() => { void load(); }, [load]);
 
   const isBrand = operation === "CREDIT_BRAND";
-  const isCredit = true;
   const owners = isBrand ? brands : creators;
   const selectedOwner = owners.find(owner => owner.id === ownerId);
   const actionLabel = isBrand ? "Credit brand wallet" : "Credit creator wallet";
