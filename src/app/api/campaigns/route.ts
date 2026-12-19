@@ -9,7 +9,7 @@ const schema = z.object({
  coverImagePublicId:z.string().min(1).max(240).nullable().optional(),
  objectives:z.array(z.string().trim().min(2).max(100)).max(10).default([]),
  categories:z.array(z.string().trim().min(1).max(50)).min(1).max(12),
- platforms:z.array(z.enum(["INSTAGRAM","YOUTUBE"])).min(1).max(2),
+ platforms:z.array(z.literal("INSTAGRAM")).min(1).max(1),
  deliverables:z.array(z.string().trim().min(2).max(300)).max(20).default([]),
  contentFormats:z.array(z.string().trim().min(1).max(80)).max(10).default([]),
  deliverableQuantities:z.record(z.string().trim().min(1).max(80),z.number().int().min(1).max(100)).default({}),
@@ -66,7 +66,7 @@ export async function POST(request:Request){
  const user=await getCurrentUser();if(!user)return NextResponse.json({error:"Unauthorized"},{status:401});
  if(user.role!=="BRAND")return NextResponse.json({error:"Brand account required."},{status:403});
  const parsed=schema.safeParse(await request.json().catch(()=>null));
- if(!parsed.success)return NextResponse.json({error:parsed.error.issues[0]?.message??"Invalid campaign."},{status:400});
+ if(!parsed.success){const issue=parsed.error.issues[0];return NextResponse.json({error:issue?.message??"Invalid campaign.",field:issue?.path.join(".")??null,issues:parsed.error.issues.map(item=>({field:item.path.join("."),message:item.message}))},{status:400});}
  const owner=await prisma.brandMember.findFirst({where:{userId:user.id,title:"Owner"},select:{brandId:true}});
  if(!owner)return NextResponse.json({error:"Only the brand owner can create campaigns."},{status:403});
  const d=parsed.data;
