@@ -23,7 +23,7 @@ export async function GET() {
     return NextResponse.json({
       role: "BRAND",
       ownerName: membership.brand.name,
-      wallet: { id: wallet.id, balance: wallet.balance, heldBalance: wallet.heldBalance, currency: wallet.currency },
+      wallet: { id: wallet.id, balance: wallet.balance, currency: wallet.currency },
       transactions: wallet.transactions,
     });
   }
@@ -41,15 +41,11 @@ export async function GET() {
       where: { walletId: wallet.id, direction: "CREDIT", type: "COLLABORATION_EARNED" },
       _sum: { amount: true },
     });
-    const paidOut = await prisma.walletTransaction.aggregate({
-      where: { walletId: wallet.id, direction: "DEBIT", type: "MANUAL_PAYOUT" },
-      _sum: { amount: true },
-    });
     return NextResponse.json({
       role: "CREATOR",
       wallet: {
         id: wallet.id, balance: wallet.balance, currency: wallet.currency,
-        lifetimeEarned: earned._sum.amount ?? 0, lifetimePaidOut: paidOut._sum.amount ?? 0,
+        lifetimeEarned: earned._sum.amount ?? 0,
       },
       transactions: wallet.transactions,
     });
