@@ -19,7 +19,7 @@ export async function GET() {
   const canViewTrustMetrics = ["ADMIN", "SUPER_ADMIN"].includes(user.role);
   const [
     users, activeUsers, suspendedUsers, brands, creators, campaigns, applications, collaborations, pendingVerifications,
-    pendingDisputes, pendingReviewReports, recentUsers, recentCampaigns, recentCollaborations, recentAudit, deliverables, committed,
+    pendingDisputes, recentUsers, recentCampaigns, recentCollaborations, recentAudit, deliverables, committed,
   ] = await Promise.all([
     prisma.user.count(),
     prisma.user.count({ where: { status: "ACTIVE" } }),
@@ -30,7 +30,6 @@ export async function GET() {
     prisma.collaboration.groupBy({ by: ["status"], where: collaborationScope, _count: { _all: true } }),
     prisma.verificationRequest.count({ where: { status: "PENDING" } }),
     canViewTrustMetrics ? prisma.collaborationDispute.count({ where: { status: { in: ["OPEN", "UNDER_REVIEW"] } } }) : 0,
-    canViewTrustMetrics ? prisma.reviewReport.count({ where: { status: "PENDING" } }) : 0,
     prisma.user.findMany({ orderBy: { createdAt: "desc" }, take: 6, select: { id: true, name: true, email: true, role: true, status: true, createdAt: true } }),
     prisma.campaign.findMany({ where: campaignScope, orderBy: { createdAt: "desc" }, take: 8, select: { id: true, title: true, status: true, managementMode: true, createdAt: true, brand: { select: { name: true } }, _count: { select: { applications: true } } } }),
     prisma.collaboration.findMany({ where: collaborationScope, orderBy: { updatedAt: "desc" }, take: 8, select: { id: true, status: true, agreedAmount: true, updatedAt: true, campaign: { select: { title: true, brand: { select: { name: true } } } }, creatorProfile: { select: { displayName: true } }, _count: { select: { deliverables: true, messages: true } } } }),
@@ -41,7 +40,7 @@ export async function GET() {
   const counts = (rows: { status: string; _count: { _all: number } }[]) => Object.fromEntries(rows.map(row => [row.status, row._count._all]));
   const financeOnly = user.role === "FINANCE_MANAGER";
   return NextResponse.json({
-    metrics: { users, activeUsers, suspendedUsers, brands, creators, pendingVerifications, pendingDisputes, pendingReviewReports, committedAmount: committed._sum.agreedAmount ?? 0 },
+    metrics: { users, activeUsers, suspendedUsers, brands, creators, pendingVerifications, pendingDisputes, committedAmount: committed._sum.agreedAmount ?? 0 },
     campaignCounts: counts(campaigns), applicationCounts: counts(applications), collaborationCounts: counts(collaborations), deliverableCounts: counts(deliverables),
     recentUsers: financeOnly ? [] : recentUsers,
     recentCampaigns: financeOnly ? [] : recentCampaigns,
