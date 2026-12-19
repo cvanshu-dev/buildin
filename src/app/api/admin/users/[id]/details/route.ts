@@ -79,8 +79,6 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
       },
       _count: {
         select: {
-          authoredReviews: true,
-          receivedReviews: true,
           openedDisputes: true,
         },
       },
@@ -89,7 +87,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
 
   if (!user) return NextResponse.json({ error: "User not found." }, { status: 404 });
 
-  const [recentAudit, recentReviews] = await Promise.all([
+  const recentAudit = await prisma.auditLog.findMany({
     prisma.auditLog.findMany({
       where: { entityType: "USER", entityId: id },
       orderBy: { createdAt: "desc" },
@@ -101,24 +99,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
         createdAt: true,
         actor: { select: { name: true, email: true } },
       },
-    }),
-    prisma.review.findMany({
-      where: { OR: [{ reviewerId: id }, { targetUserId: id }] },
-      orderBy: { createdAt: "desc" },
-      take: 5,
-      select: {
-        id: true,
-        rating: true,
-        title: true,
-        comment: true,
-        status: true,
-        createdAt: true,
-        reviewer: { select: { name: true } },
-        targetUser: { select: { name: true } },
-        collaboration: { select: { campaign: { select: { title: true } } } },
-      },
-    }),
-  ]);
+    });
 
-  return NextResponse.json({ user, recentAudit, recentReviews });
+  return NextResponse.json({ user, recentAudit });
 }
