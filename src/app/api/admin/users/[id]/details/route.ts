@@ -88,7 +88,6 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   if (!user) return NextResponse.json({ error: "User not found." }, { status: 404 });
 
   const recentAudit = await prisma.auditLog.findMany({
-    prisma.auditLog.findMany({
       where: { entityType: "USER", entityId: id },
       orderBy: { createdAt: "desc" },
       take: 10,
