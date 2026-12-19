@@ -11,21 +11,82 @@ export async function GET() {
   if (!actor) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!allowed.includes(actor.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-  const [brands, creators] = await Promise.all([
-    prisma.brand.findMany({
-      orderBy: { name: "asc" },
-      select: { id: true, name: true, wallet: { select: { id: true, balance: true, heldBalance: true, currency: true } } },
-    }),
-    prisma.creatorProfile.findMany({
-      orderBy: { displayName: "asc" },
-      select: { id: true, displayName: true, user: { select: { name: true, email: true } }, wallet: { select: { id: true, balance: true, currency: true } } },
-    }),
-  ]);
+  try {
+    // Load account records independently from wallet records. This keeps the
+    // account selectors usable even when a wallet migration has not yet run.
+    const [brands, creators] = await Promise.all([
+      prisma.brand.findMany({
+        orderBy: { name: "asc" },
+        select: {
+          id: true,
+          name: true,
+          members: {
+            take: 1,
+            orderBy: { createdAt: "asc" },
+            select: { user: { select: { name: true, email: true } } },
+          },
+        },
+      }),
+      prisma.creatorProfile.findMany({
+        orderBy: [{ displayName: "asc" }, { createdAt: "asc" }],
+        select: {
+          id: true,
+          displayName: true,
+          user: { select: { name: true, email: true } },
+        },
+      }),
+    ]);
 
-  return NextResponse.json({
-    brands: brands.map(brand => ({ ...brand, wallet: brand.wallet ?? { balance: 0, heldBalance: 0, currency: "INR" } })),
-    creators: creators.map(creator => ({ ...creator, wallet: creator.wallet ?? { balance: 0, currency: "INR" } })),
-  });
+    let wallets: Array<{
+      id: string;
+      brandId: string | null;
+      creatorProfileId: string | null;
+      balance: number;
+      heldBalance: number;
+      currency: string;
+    }> = [];
+
+    try {
+      wallets = await prisma.wallet.findMany({
+        where: {
+          OR: [
+            { brandId: { in: brands.map((brand) => brand.id) } },
+            { creatorProfileId: { in: creators.map((creator) => creator.id) } },
+          ],
+        },
+        select: {
+          id: true,
+          brandId: true,
+          creatorProfileId: true,
+          balance: true,
+          heldBalance: true,
+          currency: true,
+        },
+      });
+    } catch (walletError) {
+      // Missing/out-of-date wallet tables should not hide the underlying accounts.
+      console.error("[admin/wallets] Wallet balances could not be loaded:", walletError);
+    }
+
+    const brandWallets = new Map(wallets.filter((wallet) => wallet.brandId).map((wallet) => [wallet.brandId!, wallet]));
+    const creatorWallets = new Map(wallets.filter((wallet) => wallet.creatorProfileId).map((wallet) => [wallet.creatorProfileId!, wallet]));
+
+    return NextResponse.json({
+      brands: brands.map((brand) => ({
+        id: brand.id,
+        name: brand.name,
+        user: brand.members[0]?.user ?? null,
+        wallet: brandWallets.get(brand.id) ?? { balance: 0, heldBalance: 0, currency: "INR" },
+      })),
+      creators: creators.map((creator) => ({
+        ...creator,
+        wallet: creatorWallets.get(creator.id) ?? { balance: 0, heldBalance: 0, currency: "INR" },
+      })),
+    });
+  } catch (error) {
+    console.error("[admin/wallets] Failed to load wallet owners:", error);
+    return NextResponse.json({ error: "Unable to load wallet accounts. Check the server logs for the database error." }, { status: 500 });
+  }
 }
 
 const schema = z.object({
@@ -49,7 +110,7 @@ export async function POST(request: Request) {
   const { action, ownerId, amount, note, reference } = parsed.data;
 
   try {
-    await prisma.$transaction(async tx => {
+    await prisma.$transaction(async (tx) => {
       if (action === "CREDIT_BRAND") {
         const brand = await tx.brand.findUnique({ where: { id: ownerId }, select: { id: true } });
         if (!brand) throw new Error("OWNER_NOT_FOUND");
@@ -127,12 +188,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
+    console.error("[admin/wallets] Wallet operation failed:", error);
     return NextResponse.json({
       error: message === "OWNER_NOT_FOUND"
         ? "Wallet owner not found."
         : message === "INSUFFICIENT_BALANCE"
           ? "Payout exceeds the creator's wallet balance."
-          : "Unable to update wallet.",
+          : "Unable to update wallet. Check that the wallet database migrations are applied.",
     }, { status: 400 });
   }
 }
