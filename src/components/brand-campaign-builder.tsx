@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Clock3, ImagePlus, Instagram, Plus, Search, Layers3, Users, Wallet, Handshake, MoreHorizontal, FileText, Pencil, Copy, Pause, Play, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Clock3, ImagePlus, Instagram, Plus, Search, Layers3, Users, Wallet, Handshake, MoreHorizontal, FileText, Pencil, Copy, Pause, Play, CheckCircle2, Trash2 } from "lucide-react";
 import { MediaUploader } from "@/components/media-uploader";
 
 type Campaign = {
@@ -478,6 +478,25 @@ export function BrandCampaignBuilder({
     }
   }
 
+  async function deleteCampaign(campaign: Campaign) {
+    const confirmed = window.confirm(`Delete "${campaign.title}" permanently? This cannot be undone.`);
+    if (!confirmed) return;
+    setWorking(true);
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch(`/api/campaigns/${campaign.id}`, { method: "DELETE" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Unable to delete campaign.");
+      setMessage("Campaign deleted.");
+      await onReload();
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Unable to delete campaign.");
+    } finally {
+      setWorking(false);
+    }
+  }
+
   const availableFormats = form.platforms.flatMap((platform) => formats[platform] ?? []);
   const countByStatus = (status: string) => campaigns.filter((campaign) => campaign.status === status).length;
   const filteredCampaigns = campaigns.filter((campaign) => {
@@ -755,7 +774,7 @@ export function BrandCampaignBuilder({
           <div className="flex items-center gap-2 pb-2"><label className="relative"><Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input aria-label="Search campaigns" value={campaignQuery} onChange={(event) => setCampaignQuery(event.target.value)} placeholder="Search campaigns" className="w-40 rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs outline-none focus:border-slate-500 sm:w-48"/></label><span className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700">Newest</span></div>
         </div>
         {filteredCampaigns.length ? <div className="grid gap-3">
-          {filteredCampaigns.map((campaign) => <CampaignCard key={campaign.id} campaign={campaign} busy={working || busy} onApps={() => onLoadApps(campaign.id)} onEdit={() => editCampaign(campaign)} onDuplicate={() => void duplicateCampaign(campaign)} onAction={(status) => void onCampaignAction(campaign.id, status)} />)}
+          {filteredCampaigns.map((campaign) => <CampaignCard key={campaign.id} campaign={campaign} busy={working || busy} onApps={() => onLoadApps(campaign.id)} onEdit={() => editCampaign(campaign)} onDuplicate={() => void duplicateCampaign(campaign)} onDelete={() => void deleteCampaign(campaign)} onAction={(status) => void onCampaignAction(campaign.id, status)} />)}
         </div> : campaigns.length > 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center"><p className="font-semibold text-slate-900">No campaigns match these filters</p><p className="mt-1 text-sm text-slate-500">Try another search or choose a different status.</p><button type="button" onClick={() => { setCampaignQuery(""); setStatusFilter("ALL"); }} className="mt-4 text-sm font-semibold text-slate-900 hover:text-slate-950">Clear filters</button></div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center"><p className="font-semibold text-slate-900">Your campaign list starts here</p><p className="mt-1 text-sm text-slate-500">Create a draft to review your setup, then publish when you’re ready.</p></div>}
       </section>
     </div>
@@ -817,8 +836,8 @@ function PreviewLine({ label, value }: { label: string; value: string }) {
   return <div><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{label}</p><p className="mt-1 break-words text-sm font-medium text-slate-900">{value}</p></div>;
 }
 
-function CampaignCard({ campaign, busy, onApps, onEdit, onDuplicate, onAction }: {
-  campaign: Campaign; busy: boolean; onApps: () => void; onEdit: () => void; onDuplicate: () => void; onAction: (status: string) => void;
+function CampaignCard({ campaign, busy, onApps, onEdit, onDuplicate, onDelete, onAction }: {
+  campaign: Campaign; busy: boolean; onApps: () => void; onEdit: () => void; onDuplicate: () => void; onDelete: () => void; onAction: (status: string) => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const statusStyles: Record<string, string> = { PUBLISHED: "bg-slate-50 text-slate-900", DRAFT: "bg-slate-100 text-slate-600", PAUSED: "bg-slate-50 text-slate-900", CLOSED: "bg-slate-100 text-slate-600" };
@@ -829,7 +848,7 @@ function CampaignCard({ campaign, busy, onApps, onEdit, onDuplicate, onAction }:
   const menu = <><button type="button" aria-label="Close campaign actions" className="fixed inset-0 z-20 cursor-default" onClick={(event) => { event.stopPropagation(); setMenuOpen(false); }}/><div role="menu" onClick={(event) => event.stopPropagation()} aria-label={"Campaign actions for " + campaign.title} className="absolute right-0 top-11 z-30 min-w-[205px] overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 text-left shadow-[0_16px_45px_rgba(15,23,42,.16)]"><p className="px-3 pb-1.5 pt-2 text-[10px] font-bold uppercase tracking-[.14em] text-slate-400">Campaign actions</p>
     <MenuAction icon={<FileText size={15}/>} onClick={() => { setMenuOpen(false); onApps(); }}>View applications <span className="ml-auto text-[10px] text-slate-400">{applicationCount}</span></MenuAction>
     <MenuAction icon={<Pencil size={15}/>} onClick={() => { setMenuOpen(false); onEdit(); }}>Edit campaign</MenuAction>
-    <MenuAction icon={<Copy size={15}/>} onClick={() => { setMenuOpen(false); onDuplicate(); }}>Duplicate campaign</MenuAction><div className="my-1.5 border-t border-slate-100"/>
+    <MenuAction icon={<Copy size={15}/>} onClick={() => { setMenuOpen(false); onDuplicate(); }}>Duplicate campaign</MenuAction><MenuAction icon={<Trash2 size={15}/>} danger onClick={() => { setMenuOpen(false); onDelete(); }}>Delete campaign</MenuAction><div className="my-1.5 border-t border-slate-100"/>
     {campaign.status === "DRAFT" && <MenuAction icon={<Play size={15}/>} onClick={() => { setMenuOpen(false); onAction("PUBLISHED"); }}>Publish campaign</MenuAction>}
     {campaign.status === "PUBLISHED" && <MenuAction icon={<Pause size={15}/>} onClick={() => { setMenuOpen(false); onAction("PAUSED"); }}>Pause campaign</MenuAction>}
     {campaign.status === "PAUSED" && <MenuAction icon={<Play size={15}/>} onClick={() => { setMenuOpen(false); onAction("PUBLISHED"); }}>Resume campaign</MenuAction>}
@@ -867,7 +886,7 @@ function CampaignCard({ campaign, busy, onApps, onEdit, onDuplicate, onAction }:
   </article>;
 }
 function MenuAction({ children, onClick, danger = false, icon }: { children: React.ReactNode; onClick: () => void; danger?: boolean; icon?: React.ReactNode }) {
-  return <button role="menuitem" type="button" onClick={onClick} className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium transition ${danger ? "text-slate-900 hover:bg-slate-50" : "text-slate-700 hover:bg-slate-50"}`}><span className={danger ? "text-slate-600" : "text-slate-400"}>{icon}</span>{children}</button>;
+  return <button role="menuitem" type="button" onClick={onClick} className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium transition ${danger ? "text-red-600 hover:bg-red-50" : "text-slate-700 hover:bg-slate-50"}`}><span className={danger ? "text-slate-600" : "text-slate-400"}>{icon}</span>{children}</button>;
 }
 
 function MetricCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
