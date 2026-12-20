@@ -14,6 +14,7 @@ export default async function CampaignReviewPage({ params }: { params: Promise<{
     include: {
       assignedManager: { select: { id: true, name: true, email: true } },
       brand: { include: { members: { orderBy: { createdAt: "asc" }, take: 5, include: { user: { select: { id: true, name: true, email: true, contactPhone: true } } } } } },
+      briefAttachments: { orderBy: { createdAt: "desc" } },
       applications: {
         orderBy: { createdAt: "desc" },
         include: {
