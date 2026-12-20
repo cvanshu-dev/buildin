@@ -38,7 +38,7 @@ type WalletPayload = {
 const money = (n: number, currency = "INR") =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency, maximumFractionDigits: 0 }).format(n);
 const dateTime = (value: string) => new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
-const label = (value: string) => value.toLowerCase().replaceAll("_", " ").replace(/\\b\\w/g, c => c.toUpperCase());
+const label = (value: string) => value.toLowerCase().replaceAll("_", " ").split(" ").map(word => word ? word[0].toUpperCase() + word.slice(1) : "").join(" ");
 
 export function AdminWalletManager() {
   const [data, setData] = useState<WalletPayload>({ brands: [], creators: [], transactions: [], totals: {} });
