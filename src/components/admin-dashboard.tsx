@@ -17,7 +17,7 @@ type Overview = {
 const pretty = (s: string) => s.toLowerCase().replaceAll("_", " ").replace(/\b\w/g, c => c.toUpperCase());
 const money = (n: number | null | undefined) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n ?? 0);
 const date = (s: string) => new Date(s).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
-const tabs: Tab[] = ["Overview", "Users", "Campaigns", "Applications", "Verifications", "Collaborations", "Wallets", "Audit"];
+const tabs: Tab[] = ["Overview", "Users", "Verifications", "Collaborations", "Wallets", "Audit"];
 
 
 function Status({ value }: { value: string }) {
@@ -94,26 +94,6 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
     finally { setBusy(""); }
   }
 
-  async function activateCollaboration(id: string) {
-    const verified = window.confirm("Have you independently confirmed that the brand's payment was actually received in the payment provider or bank account, for the agreed amount? Do not approve based only on a screenshot or a reference supplied by the brand.");
-    if (!verified) return;
-    const paymentReference = window.prompt("Enter the transaction / bank reference you personally verified:");
-    if (!paymentReference?.trim()) return;
-    setBusy(id); setMessage("");
-    try {
-      const response = await fetch(`/api/admin/collaborations/${id}/activate`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ paymentReference: paymentReference.trim() }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error ?? "Could not activate collaboration.");
-      setMessage("Payment reference recorded and campaign activated.");
-      await load();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Activation failed.");
-    } finally { setBusy(""); }
-  }
-
   async function openUserDetails(userId: string) {
     setSelectedUser(null);
     setUserDetailLoading(true);
@@ -131,7 +111,6 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
   }
 
   const canUsers = role === "SUPER_ADMIN" || role === "ADMIN";
-  const canCampaigns = ["SUPER_ADMIN", "ADMIN", "CAMPAIGN_MANAGER"].includes(role);
   const canVerify = ["SUPER_ADMIN", "ADMIN"].includes(role);
   const canAudit = ["SUPER_ADMIN", "ADMIN"].includes(role);
   const visibleTabs = tabs.filter(t => {
@@ -140,7 +119,6 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
     if (t === "Audit") return canAudit;
     if (t === "Wallets") return ["ADMIN","SUPER_ADMIN","FINANCE_MANAGER"].includes(role);
     if (t === "Verifications") return canVerify;
-    if (t === "Campaigns" || t === "Applications") return canCampaigns;
     return true;
   });
 
@@ -189,7 +167,7 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
     {tab !== "Overview" && <div className="mt-6 flex flex-col gap-2 sm:flex-row">
       <input value={q} onChange={e=>{setQ(e.target.value);setPage(1);}} onKeyDown={e=>{if(e.key==="Enter")void load();}} placeholder="Search records…" className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm"/>
 
-      <select value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}} className="rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm text-slate-900"><option value="">All statuses</option>{(tab==="Campaigns"?["DRAFT","PENDING_REVIEW","PUBLISHED","PAUSED","REJECTED","CLOSED"]:tab==="Applications"?["SUBMITTED","SHORTLISTED","ACCEPTED","REJECTED"]:tab==="Collaborations"?["PENDING_START","AGREEMENT_PENDING","AWAITING_PAYMENT","ACTIVE","READY_FOR_PAYOUT","COMPLETED","CANCELLED"]:tab==="Verifications"?["PENDING","APPROVED","REJECTED"]:tab==="Audit"?[]:["ACTIVE","SUSPENDED"]).map(x=><option key={x} value={x}>{pretty(x)}</option>)}</select>
+      <select value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}} className="rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm text-slate-900"><option value="">All statuses</option>{(tab==="Campaigns"?["DRAFT","PENDING_REVIEW","PUBLISHED","PAUSED","REJECTED","CLOSED"]:tab==="Applications"?["SUBMITTED","SHORTLISTED","ACCEPTED","REJECTED"]:tab==="Collaborations"?["PENDING_START","AGREEMENT_PENDING","AWAITING_PAYMENT","READY_TO_START","ACTIVE","READY_FOR_PAYOUT","COMPLETED","CANCELLED"]:tab==="Verifications"?["PENDING","APPROVED","REJECTED"]:tab==="Audit"?[]:["ACTIVE","SUSPENDED"]).map(x=><option key={x} value={x}>{pretty(x)}</option>)}</select>
       <button onClick={()=>void load()} className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-zinc-950">Search</button>
     </div>}
 
@@ -217,7 +195,7 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
         </div>
         <details className="mt-3"><summary className="cursor-pointer text-xs font-semibold text-slate-600">Offer and acceptance history ({c.deal.history.length} events)</summary><div className="mt-2 space-y-1">{c.deal.history.map((event:Row)=><p key={event.id} className="text-xs text-slate-500">{pretty(event.action)} · {new Date(event.createdAt).toLocaleString("en-IN")}</p>)}</div></details>
       </section>}
-      <div className="mt-3 flex flex-wrap items-center gap-2">{c.status === "AWAITING_PAYMENT" && ["ADMIN","SUPER_ADMIN","FINANCE_MANAGER"].includes(role) && <ActionButton disabled={!!busy} onClick={() => void activateCollaboration(c.id)}>Verify payment & activate</ActionButton>}{c.status === "AWAITING_PAYMENT" && <p className="text-xs text-amber-800">Activation unlocks creator work. Verify the actual received amount against the provider/bank record before approving.</p>}{c.status === "ACTIVE" && <span className="text-xs font-semibold text-emerald-700">Payment marked verified · work unlocked</span>}</div></article>)}{!items.length&&<Empty>No collaborations match these filters.</Empty>}</div>}
+      <div className="mt-3 flex flex-wrap items-center gap-2">{c.status === "READY_TO_START" && <div className="mt-3 flex flex-wrap items-center gap-2"><p className="text-xs text-amber-800">Brand wallet escrow is secured. Assign a manager and start managed execution.</p><ActionButton disabled={!!busy} onClick={() => { window.location.href = "/dashboard/admin/operations/" + c.id; }}>Open operations workspace</ActionButton></div>}{c.status === "ACTIVE" && <span className="text-xs font-semibold text-emerald-700">Buildin manager-led execution is active</span>}</div></article>)}{!items.length&&<Empty>No collaborations match these filters.</Empty>}</div>}
 
     {tab === "Wallets" && <AdminWalletManager/>}
     {tab === "Audit" && <div className="mt-4 space-y-2">{items.map(a=><article key={a.id} className="flex flex-col justify-between gap-2 rounded-xl border border-slate-200 p-4 sm:flex-row"><div className="text-sm font-medium">{pretty(a.action)}<p className="mt-1 text-xs text-slate-500">{a.actor?.name ?? "System"} · {a.actor?.email ?? "—"} · {a.entityType} / {a.entityId}</p>{a.metadata&&<p className="mt-1 break-all text-xs text-zinc-600">{JSON.stringify(a.metadata)}</p>}</div><time className="text-xs text-slate-500">{new Date(a.createdAt).toLocaleString("en-IN")}</time></article>)}{!items.length&&<Empty>No audit events recorded.</Empty>}<p className="text-xs text-slate-500">Audit records are append-only; editing and deletion are not exposed.</p></div>}

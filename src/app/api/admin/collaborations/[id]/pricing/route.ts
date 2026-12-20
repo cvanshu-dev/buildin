@@ -42,8 +42,8 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
   });
   if (!collaboration) return NextResponse.json({ error: "Collaboration not found." }, { status: 404 });
   if (!collaboration.agreedAmount) return NextResponse.json({ error: "The creator compensation must be agreed before pricing is calculated." }, { status: 409 });
-  if (["ACTIVE", "COMPLETED"].includes(collaboration.status)) {
-    return NextResponse.json({ error: "Pricing is locked after campaign activation." }, { status: 409 });
+  if (!["PENDING_START", "AGREEMENT_PENDING"].includes(collaboration.status)) {
+    return NextResponse.json({ error: "Pricing is locked once the brand has approved and funded the collaboration." }, { status: 409 });
   }
 
   const calculated = calculateCollaborationPricing(collaboration.agreedAmount, parsed.data.managementFee);

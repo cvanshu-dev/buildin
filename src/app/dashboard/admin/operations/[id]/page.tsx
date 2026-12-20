@@ -24,7 +24,6 @@ export default async function CollaborationOperationsDetail({params}:{params:Pro
       pricing:true,
       logistics:true,
       deliverables:{orderBy:{createdAt:"asc"},include:{submissions:{orderBy:{version:"desc"},take:3,include:{attachments:true}}}},
-      agreement:{include:{versions:{orderBy:{version:"desc"},take:5}}},
     }
   });
   if(!item) notFound();
@@ -42,7 +41,7 @@ export default async function CollaborationOperationsDetail({params}:{params:Pro
       <div className="rounded-2xl border border-slate-200 bg-white p-5"><h2 className="font-semibold">Brand contact</h2><p className="mt-3 text-sm font-semibold">{item.campaign.brand.contactName||item.campaign.brand.members[0]?.user.name||item.campaign.brand.name}</p><p className="mt-1 text-sm text-slate-600">{item.campaign.brand.contactEmail||item.campaign.brand.members[0]?.user.email||"No email"}</p><p className="mt-1 text-sm">{item.campaign.brand.phone||item.campaign.brand.members[0]?.user.contactPhone?<a className="font-semibold text-blue-700 underline" href={"tel:"+(item.campaign.brand.phone||item.campaign.brand.members[0]?.user.contactPhone)}>{item.campaign.brand.phone||item.campaign.brand.members[0]?.user.contactPhone}</a>:"No phone number"}</p><p className="mt-1 text-xs text-slate-500">{[item.campaign.brand.address,item.campaign.brand.city,item.campaign.brand.state].filter(Boolean).join(", ")}</p></div>
       <div className="rounded-2xl border border-slate-200 bg-white p-5"><h2 className="font-semibold">Creator contact</h2><p className="mt-3 text-sm font-semibold">{creatorName}</p><p className="mt-1 text-sm text-slate-600">{item.creatorProfile.user.email}</p><p className="mt-1 text-sm">{item.creatorProfile.user.contactPhone?<a className="font-semibold text-blue-700 underline" href={"tel:"+item.creatorProfile.user.contactPhone}>{item.creatorProfile.user.contactPhone}</a>:"No phone number"}</p></div>
     </section>
-    <CollaborationOperationsControls collaborationId={id} canAssign={["ADMIN","SUPER_ADMIN"].includes(actor.role)} canSetPricing={isFinance} currentManagerId={item.assignment?.managerId??null} currentManagerName={item.assignment?.manager.name??null} agreedAmount={item.agreedAmount??0} />
+    <CollaborationOperationsControls collaborationId={id} canAssign={["ADMIN","SUPER_ADMIN"].includes(actor.role)} canSetPricing={isFinance&&["PENDING_START","AGREEMENT_PENDING"].includes(item.status)} canActivate={["ADMIN","SUPER_ADMIN"].includes(actor.role)||(actor.role==="CAMPAIGN_MANAGER"&&item.assignment?.managerId===actor.id)} currentStatus={item.status} currentManagerId={item.assignment?.managerId??null} currentManagerName={item.assignment?.manager.name??null} agreedAmount={item.agreedAmount??0} />
     <section className="grid gap-4 lg:grid-cols-2">
       <div className="rounded-2xl border border-slate-200 bg-white p-5">
         <h2 className="font-semibold">Assignment</h2>
@@ -64,7 +63,7 @@ export default async function CollaborationOperationsDetail({params}:{params:Pro
     <CollaborationActivityManager collaborationId={id} deliverables={item.deliverables.map(d => ({ id: d.id, title: d.title, status: d.status }))} />
     <section className="grid gap-4 lg:grid-cols-2">
       <div className="rounded-2xl border border-slate-200 bg-white p-5"><h2 className="font-semibold">Logistics</h2><p className="mt-3 text-sm text-slate-600">Location: {item.logistics?.shootLocation??"Not set"}</p><p className="mt-1 text-sm text-slate-600">Shoot: {item.logistics?.shootAt?.toLocaleString("en-IN")??"Not scheduled"}</p><p className="mt-1 text-sm text-slate-600">Product: {item.logistics?.shipmentStatus??"Not configured"}</p></div>
-      <div className="rounded-2xl border border-slate-200 bg-white p-5"><h2 className="font-semibold">Agreement</h2><p className="mt-3 text-sm text-slate-600">{item.agreement?.title??"Agreement not prepared"}</p><p className="mt-1 text-xs text-slate-500">Status: {item.agreement?.status??"Not started"}</p><p className="mt-1 text-xs text-slate-500">Version: {item.agreement?.currentVersion??"—"}</p><p className="mt-3 text-xs text-slate-400">Final agreement acceptance is required before payment activation.</p></div>
+      
     </section>
     <section className="rounded-2xl border border-slate-200 bg-white p-5">
       <h2 className="font-semibold">Deliverable history</h2>

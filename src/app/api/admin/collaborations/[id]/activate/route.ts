@@ -1,40 +1,48 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
 import { getCurrentUser } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
 
-const schema = z.object({ paymentReference: z.string().trim().min(4).max(160), brandConfirmed: z.literal(true) });
-
-export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
+export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) {
   const actor = await getCurrentUser();
   if (!actor) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (actor.role !== "ADMIN" && actor.role !== "SUPER_ADMIN") return NextResponse.json({ error: "Only administrators can activate paid collaborations." }, { status: 403 });
+  if (!["ADMIN", "SUPER_ADMIN", "CAMPAIGN_MANAGER"].includes(actor.role)) return NextResponse.json({ error: "Only Buildin operations staff can activate a managed collaboration." }, { status: 403 });
   const { id } = await context.params;
-  const parsed = schema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "A verified payment reference and explicit brand payment confirmation are required." }, { status: 400 });
-
   const collaboration = await prisma.collaboration.findUnique({
     where: { id },
-    select: { id: true, status: true, agreedAmount: true, campaign: { select: { title: true, brand: { select: { members: { select: { userId: true } } } } } }, creatorProfile: { select: { userId: true } } },
+    select: {
+      id: true, status: true, agreedAmount: true,
+      campaign: { select: { title: true, brand: { select: { id: true, members: { select: { userId: true } } } } } },
+      creatorProfile: { select: { id: true, userId: true } },
+      assignment: { select: { managerId: true } },
+    },
   });
   if (!collaboration) return NextResponse.json({ error: "Collaboration not found." }, { status: 404 });
-  if (collaboration.status !== "AWAITING_PAYMENT" || !collaboration.agreedAmount) return NextResponse.json({ error: "This collaboration is not approved and awaiting payment." }, { status: 409 });
-  const agreement = await prisma.collaborationAgreement.findUnique({ where: { collaborationId: id }, select: { status: true } });
-  if (agreement?.status !== "EXECUTED") return NextResponse.json({ error: "Both parties must accept the final agreement before payment activation." }, { status: 409 });
-  const [pricing, assignment] = await Promise.all([
-    prisma.collaborationPricing.findUnique({ where: { collaborationId: id }, select: { creatorCompensation: true, creatorPlatformFee: true } }),
-    prisma.collaborationAssignment.findUnique({ where: { collaborationId: id }, select: { id: true } }),
-  ]);
-  if (!pricing || pricing.creatorCompensation !== collaboration.agreedAmount) return NextResponse.json({ error: "Finance must calculate and save the final platform fees and management fee before activation." }, { status: 409 });
-  if (!assignment) return NextResponse.json({ error: "Assign a Buildin campaign manager before activation." }, { status: 409 });
-
+  if (actor.role === "CAMPAIGN_MANAGER" && collaboration.assignment?.managerId !== actor.id) return NextResponse.json({ error: "This collaboration is not assigned to you." }, { status: 403 });
+  if (collaboration.status !== "READY_TO_START" || !collaboration.agreedAmount) return NextResponse.json({ error: "This collaboration is not awaiting Buildin takeover." }, { status: 409 });
+  if (!collaboration.assignment) return NextResponse.json({ error: "Assign a Buildin manager before starting managed execution." }, { status: 409 });
+  const pricing = await prisma.collaborationPricing.findUnique({ where: { collaborationId: id }, select: { creatorCompensation: true, brandPlatformFee: true, managementFee: true } });
+  if (!pricing || pricing.creatorCompensation !== collaboration.agreedAmount) return NextResponse.json({ error: "Finalize collaboration pricing before starting managed execution." }, { status: 409 });
+  const expectedBrandFunding = pricing.creatorCompensation + pricing.brandPlatformFee + pricing.managementFee;
+  const brandWallet = await prisma.wallet.findUnique({ where: { brandId: collaboration.campaign.brand.id }, select: { id: true, heldBalance: true } });
+  if (!brandWallet) return NextResponse.json({ error: "Brand escrow wallet was not found. Do not start this collaboration." }, { status: 409 });
+  const hold = await prisma.walletTransaction.findFirst({
+    where: { walletId: brandWallet.id, collaborationId: id, type: "ESCROW_HOLD", direction: "DEBIT", status: "HELD" },
+    select: { id: true, amount: true },
+  });
+  if (!hold || hold.amount !== expectedBrandFunding || brandWallet.heldBalance < hold.amount) {
+    return NextResponse.json({ error: "The brand's escrow hold could not be verified against the agreed amount. Do not start this collaboration." }, { status: 409 });
+  }
   const result = await prisma.$transaction(async tx => {
-    const changed = await tx.collaboration.updateMany({ where: { id, status: collaboration.status }, data: { status: "ACTIVE" } });
+    const changed = await tx.collaboration.updateMany({ where: { id, status: "READY_TO_START" }, data: { status: "ACTIVE" } });
     if (changed.count !== 1) throw new Error("STATE_CHANGED");
-    await tx.collaborationEvent.create({ data: { collaborationId: id, actorId: actor.id, action: "PAYMENT_VERIFIED_AND_ACTIVATED", message: "Staff verified the brand payment and activated the campaign.", metadata: { paymentReference: parsed.data.paymentReference, agreedAmount: collaboration.agreedAmount } } });
-    await tx.auditLog.create({ data: { actorId: actor.id, action: "COLLABORATION_PAYMENT_VERIFIED_AND_ACTIVATED", entityType: "Collaboration", entityId: id, metadata: { paymentReference: parsed.data.paymentReference, agreedAmount: collaboration.agreedAmount } } });
+    await tx.collaborationEvent.create({ data: { collaborationId: id, actorId: actor.id, action: "BUILDiN_TAKEOVER_ACTIVATED", message: "Buildin verified the brand wallet escrow, assigned a manager and took operational control.", metadata: { escrowTransactionId: hold.id, escrowAmount: hold.amount, managerId: collaboration.assignment?.managerId } } });
+    await tx.auditLog.create({ data: { actorId: actor.id, action: "COLLABORATION_BUILDiN_TAKEOVER_ACTIVATED", entityType: "Collaboration", entityId: id, metadata: { escrowTransactionId: hold.id, escrowAmount: hold.amount, managerId: collaboration.assignment?.managerId } } });
     const recipients = [...new Set([collaboration.creatorProfile.userId, ...collaboration.campaign.brand.members.map(member => member.userId)])];
-    if (recipients.length) await tx.notification.createMany({ data: recipients.map(userId => ({ userId, type: "COLLABORATION_ACTIVATED", title: "Campaign activated", body: `Buildin verified payment and activated ${collaboration.campaign.title}.`, href: `/dashboard/${userId === collaboration.creatorProfile.userId ? "creator" : "brand"}/collaborations/${id}` })) });
+    if (recipients.length) await tx.notification.createMany({ data: recipients.map(userId => ({
+      userId, type: "COLLABORATION_ACTIVATED", title: "Buildin operations has taken over",
+      body: "Buildin has assigned a manager and started managed execution for " + collaboration.campaign.title + ".",
+      href: "/dashboard/" + (userId === collaboration.creatorProfile.userId ? "creator" : "brand") + "/collaborations/" + id,
+    })) });
     return tx.collaboration.findUnique({ where: { id }, select: { id: true, status: true, agreedAmount: true, updatedAt: true } });
   }).catch(error => {
     if (error instanceof Error && error.message === "STATE_CHANGED") return null;
