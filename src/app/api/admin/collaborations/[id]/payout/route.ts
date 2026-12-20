@@ -18,11 +18,13 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
       creatorProfile: { select: { userId: true, displayName: true } },
       campaign: { select: { title: true } },
       pricing: { select: { creatorCompensation: true, creatorPlatformFee: true } },
+      deliverables: { select: { id: true, assetUrl: true } },
     },
   });
   if (!collaboration) return NextResponse.json({ error: "Collaboration not found." }, { status: 404 });
   if (collaboration.status !== "READY_FOR_PAYOUT") return NextResponse.json({ error: "Record and finalize all deliverable URLs before paying the creator." }, { status: 409 });
   if (!collaboration.pricing) return NextResponse.json({ error: "Collaboration pricing has not been finalized." }, { status: 409 });
+  if (!collaboration.deliverables.length || collaboration.deliverables.some(item => !item.assetUrl)) return NextResponse.json({ error: "Every required deliverable must have a saved published URL before payout." }, { status: 409 });
 
   const gross = collaboration.pricing.creatorCompensation;
   const creatorFee = collaboration.pricing.creatorPlatformFee;
