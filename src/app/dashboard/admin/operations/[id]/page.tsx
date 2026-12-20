@@ -53,7 +53,6 @@ export default async function CollaborationOperationsDetail({params}:{params:Pro
         {!isFinance&&<p className="mt-3 text-xs text-slate-400">Pricing changes are restricted to finance staff and administrators.</p>}
       </div>
     </section>
-    <section className="rounded-2xl border border-slate-200 bg-white p-5">
     <CollaborationTaskManager collaborationId={id} />
     <CollaborationActivityManager collaborationId={id} deliverables={item.deliverables.map(d => ({ id: d.id, title: d.title, status: d.status }))} />
     <section className="grid gap-4 lg:grid-cols-2">
