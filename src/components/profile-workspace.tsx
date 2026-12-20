@@ -88,6 +88,7 @@ export function ProfileWorkspace({
   const [creatorSection, setCreatorSection] = useState<"profile" | "portfolio" | "social" | "verification">("profile");
   const [handle, setHandle] = useState("");
   const [socialProfileUrl, setSocialProfileUrl] = useState("");
+  const creatorCategoryOptions = ["Beauty & Skincare", "Fashion & Style", "Lifestyle", "Food & Beverage", "Travel", "Fitness & Wellness", "Technology", "Gaming", "Education", "Parenting", "Home & Decor", "Photography", "Art & Design", "Business & Finance", "Entertainment", "Automotive", "Sports", "Music", "Comedy", "Personal Care", "Luxury", "Pets", "Sustainability", "Other"];
 
   // Load profile and latest verification status.
   const load = useCallback(async () => {
@@ -434,7 +435,7 @@ export function ProfileWorkspace({
               {input("city", "City")}
               {input("state", "State")}
               {input("bio", "Bio")}
-              {input("categories", "Categories (comma separated)")}
+              <div className="block text-sm text-slate-600 md:col-span-2"><span className="font-medium">Creator categories</span><p className="mt-1 text-xs text-slate-500">Select every category that describes your content. These are used to match you with campaigns.</p><details className="group relative mt-2"><summary className="flex cursor-pointer list-none items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-900"><span>{(form.categories ?? "").split(",").map(value => value.trim()).filter(Boolean).length ? (form.categories ?? "").split(",").map(value => value.trim()).filter(Boolean).join(", ") : "Choose categories"}</span><span className="text-xs text-slate-500">Select multiple ▾</span></summary><div className="mt-2 grid max-h-64 gap-2 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 sm:grid-cols-2">{Array.from(new Set([...creatorCategoryOptions, ...(form.categories ?? "").split(",").map(value => value.trim()).filter(Boolean)])).map(category => { const selected = (form.categories ?? "").split(",").map(value => value.trim()).filter(Boolean); return <label key={category} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-slate-50"><input type="checkbox" checked={selected.includes(category)} onChange={event => updateField("categories", (event.target.checked ? [...selected, category] : selected.filter(value => value !== category)).join(", "))} className="size-4 rounded border-slate-300" /><span>{category}</span></label>; })}</div></details></div>
               {input("specialties", "Specialties (comma separated)")}
               {input("languages", "Languages (comma separated)")}
             </>
