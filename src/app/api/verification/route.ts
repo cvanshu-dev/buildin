@@ -8,16 +8,32 @@ const submitSchema = z.object({ note: z.string().trim().max(500).optional() });
 const reviewSchema = z.object({ id: z.string().min(1), decision: z.enum(["APPROVED", "REJECTED"]), reviewNote: z.string().trim().max(1000).optional() });
 const canReview = (role: string) => role === "ADMIN" || role === "SUPER_ADMIN";
 
-export async function GET() {
+export async function GET(request: Request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (isStaffRole(user.role)) {
     if (!canReview(user.role)) return NextResponse.json({ error: "Verification access is restricted to Admin and Super Admin." }, { status: 403 });
-    const requests = await prisma.verificationRequest.findMany({
-      orderBy: { createdAt: "asc" },
-      include: { applicant: { select: { id: true, name: true, email: true, role: true, creatorProfile: { select: { displayName: true, city: true, state: true, socialAccounts: { where: { platform: "INSTAGRAM" }, select: { id: true, handle: true, profileUrl: true } } } }, brandMemberships: { include: { brand: { select: { name: true } } } } } }, reviewer: { select: { name: true, email: true } } },
-    });
-    return NextResponse.json({ requests });
+    const url = new URL(request.url);
+    const status = url.searchParams.get("status") ?? "";
+    const q = (url.searchParams.get("q") ?? "").trim().slice(0, 100);
+    const page = Math.max(1, Math.min(1000, Number(url.searchParams.get("page")) || 1));
+    const where = {
+      ...(status ? { status } : {}),
+      ...(q ? { OR: [
+        { applicant: { name: { contains: q, mode: "insensitive" as const } } },
+        { applicant: { email: { contains: q, mode: "insensitive" as const } } },
+        { applicant: { creatorProfile: { displayName: { contains: q, mode: "insensitive" as const } } } },
+      ] } : {}),
+    };
+    const [requests, total] = await Promise.all([
+      prisma.verificationRequest.findMany({
+        where, orderBy: [{ status: "asc" }, { createdAt: "asc" }],
+        skip: (page - 1) * 20, take: 20,
+        include: { applicant: { select: { id: true, name: true, email: true, role: true, creatorProfile: { select: { displayName: true, city: true, state: true, socialAccounts: { where: { platform: "INSTAGRAM" }, select: { id: true, handle: true, profileUrl: true } } } }, brandMemberships: { include: { brand: { select: { name: true } } } } } }, reviewer: { select: { name: true, email: true } } },
+      }),
+      prisma.verificationRequest.count({ where }),
+    ]);
+    return NextResponse.json({ requests, total, page, pageSize: 20 });
   }
   const item = await prisma.verificationRequest.findFirst({ where: { userId: user.id }, orderBy: { createdAt: "desc" } });
   return NextResponse.json({ item });
