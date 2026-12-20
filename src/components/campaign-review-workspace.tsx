@@ -62,7 +62,7 @@ export function CampaignReviewWorkspace({ campaign: initial, canAssignManager }:
   const [savingManager, setSavingManager] = useState(false);
   const selected = useMemo(() => (campaign.applications ?? []).filter((a: Row) => a.collaboration && ["READY_TO_START", "ACTIVE", "ON_HOLD", "READY_FOR_PAYOUT", "COMPLETED"].includes(a.collaboration.status)), [campaign.applications]);
   const update = (key: string, value: string) => setForm(old => ({ ...old, [key]: value }));
-  useEffect(() => { if (canAssignManager) fetch("/api/admin/staff", { cache: "no-store" }).then(r => r.json()).then(d => setManagers(d.staff ?? [])).catch(() => setManagers([])); }, [canAssignManager]);
+  useEffect(() => { if (canAssignManager) fetch("/api/admin/staff", { cache: "no-store" }).then(r => r.json()).then(d => setManagers((d.staff ?? []).filter((manager: Row) => manager.role === "CAMPAIGN_MANAGER" && manager.status === "ACTIVE"))).catch(() => setManagers([])); }, [canAssignManager]);
 
   async function save(event?: FormEvent) {
     event?.preventDefault();

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-type Manager = { id: string; name: string; email: string };
+type Manager = { id: string; name: string; email: string; role?: string; status?: string };
 export function CollaborationOperationsControls({
   collaborationId, canAssign, canSetPricing, canActivate, currentStatus, currentManagerId, currentManagerName, agreedAmount,
 }: {
@@ -17,7 +17,7 @@ export function CollaborationOperationsControls({
   const [message,setMessage]=useState("");
   const [quote,setQuote]=useState<{brandPlatformFee:number;creatorPlatformFee:number;managementFee:number;brandTotalBeforeTaxes:number;creatorNetBeforeTaxes:number}|null>(null);
   const money=(n:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(n);
-  useEffect(()=>{if(canAssign)fetch("/api/admin/staff",{cache:"no-store"}).then(r=>r.json()).then(d=>setManagers(d.staff??[])).catch(()=>setManagers([]));},[canAssign]);
+  useEffect(()=>{if(canAssign)fetch("/api/admin/staff",{cache:"no-store"}).then(r=>r.json()).then(d=>setManagers((d.staff??[]).filter((staff:Manager)=>staff.role==="CAMPAIGN_MANAGER"&&staff.status==="ACTIVE")) ).catch(()=>setManagers([]));},[canAssign]);
   useEffect(()=>{fetch("/api/admin/collaborations/"+collaborationId+"/pricing",{cache:"no-store"}).then(r=>r.json()).then(d=>{if(d.pricing){setManagementFee(String(d.pricing.managementFee));setManagementFeeNote(d.pricing.managementFeeNote??"");setQuote({brandPlatformFee:d.pricing.brandPlatformFee,creatorPlatformFee:d.pricing.creatorPlatformFee,managementFee:d.pricing.managementFee,brandTotalBeforeTaxes:d.pricing.creatorCompensation+d.pricing.brandPlatformFee+d.pricing.managementFee,creatorNetBeforeTaxes:d.pricing.creatorCompensation-d.pricing.creatorPlatformFee});}}).catch(()=>{});},[collaborationId]);
   async function saveAssignment(){
     setBusy(true);setMessage("");
