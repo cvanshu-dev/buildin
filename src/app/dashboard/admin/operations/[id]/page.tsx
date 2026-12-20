@@ -22,7 +22,7 @@ export default async function CollaborationOperationsDetail({params}:{params:Pro
       assignment:{include:{manager:{select:{id:true,name:true,email:true}}}},
       pricing:true,
       logistics:true,
-      deliverables:{orderBy:{createdAt:"asc"},include:{submissions:{orderBy:{version:"desc"},take:3}}},
+      deliverables:{orderBy:{createdAt:"asc"},include:{submissions:{orderBy:{version:"desc"},take:3,include:{attachments:true}}}},
       agreement:{include:{versions:{orderBy:{version:"desc"},take:5}}},
     }
   });
@@ -61,7 +61,7 @@ export default async function CollaborationOperationsDetail({params}:{params:Pro
     </section>
     <section className="rounded-2xl border border-slate-200 bg-white p-5">
       <h2 className="font-semibold">Deliverables and submissions</h2>
-      {item.deliverables.length?<div className="mt-3 space-y-3">{item.deliverables.map(d=><div key={d.id} className="rounded-xl bg-slate-50 p-3"><div className="flex justify-between gap-3"><b className="text-sm">{d.title}</b><span className="text-xs">{d.status}</span></div><p className="mt-1 text-xs text-slate-500">{d.submissions.length} recent submission version(s)</p></div>)}</div>:<p className="mt-3 text-sm text-slate-500">No deliverables recorded.</p>}
+      {item.deliverables.length?<div className="mt-3 space-y-3">{item.deliverables.map(d=><div key={d.id} className="rounded-xl border border-slate-200 p-4"><div className="flex flex-wrap justify-between gap-3"><b className="text-sm">{d.title}</b><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs">{d.status.replaceAll("_"," ")}</span></div><p className="mt-1 text-xs text-slate-500">{d.submissions.length} recent submission version(s)</p>{d.submissions.map(sub=><div key={sub.id} className="mt-3 rounded-lg bg-slate-50 p-3"><div className="flex flex-wrap justify-between gap-2 text-xs text-slate-500"><span>Version {sub.version}</span><span>{sub.createdAt.toLocaleString("en-IN")}</span></div>{sub.note&&<p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">{sub.note}</p>}<a href={sub.assetUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm font-semibold text-blue-700 underline">Open submitted deliverable</a>{sub.attachments.length>0&&<div className="mt-2 flex flex-wrap gap-2">{sub.attachments.map(file=><a key={file.id} href={file.url} target="_blank" rel="noreferrer" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700">{file.fileName} · Open</a>)}</div>}</div>)}</div>)}</div>:<p className="mt-3 text-sm text-slate-500">No deliverables recorded.</p>}
     </section>
   </main>;
 }
