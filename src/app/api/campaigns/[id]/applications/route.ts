@@ -64,6 +64,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         id: true,
         platforms: true,
         creatorCategories: true,
+        categories: true,
         minimumFollowers: true,
         audienceLocation: true,
         slots: true,
@@ -81,12 +82,17 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (campaign._count.applications >= campaign.slots) {
     return NextResponse.json({ error: "All creator slots for this campaign have been filled." }, { status: 409 });
   }
-  const creatorCategories = new Set([...profile.categories, ...profile.specialties].map((value) => value.trim().toLowerCase()));
-  if (campaign.creatorCategories.length && !campaign.creatorCategories.some((value) => {
-    const required = value.trim().toLowerCase();
-    return [...creatorCategories].some((category) => category.includes(required) || required.includes(category));
-  })) {
-    return NextResponse.json({ error: "Your creator categories don’t match this campaign’s requirements." }, { status: 403 });
+  // Match the creator's saved profile categories against the campaign's
+  // creator-fit categories. Older campaigns may only have general categories,
+  // so use those as a fallback instead of rejecting an otherwise matching profile.
+  const normalizeCategory = (value: string) => value.normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const profileCategories = profile.categories.map(normalizeCategory).filter(Boolean);
+  const requiredCategories = (campaign.creatorCategories.length ? campaign.creatorCategories : campaign.categories).map(normalizeCategory).filter(Boolean);
+  const categoryMatches = requiredCategories.length === 0 || requiredCategories.some((required) =>
+    profileCategories.some((category) => category === required || category.includes(required) || required.includes(category))
+  );
+  if (!categoryMatches) {
+    return NextResponse.json({ error: "Your saved profile categories do not match this campaign’s creator requirements. Update your categories in your profile and try again." }, { status: 403 });
   }
   const socialAccounts = new Map(profile.socialAccounts.map((account) => [account.platform.toUpperCase(), account.followers]));
   const minimumFollowers = campaign.minimumFollowers as Record<string, number>;
