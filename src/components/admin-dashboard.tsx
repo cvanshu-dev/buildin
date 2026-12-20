@@ -169,6 +169,7 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
           ["Campaigns", Object.values(overview.campaignCounts).reduce((a,b)=>a+b,0), `${overview.campaignCounts.PUBLISHED ?? 0} published`],
           ["Collaborations", Object.values(overview.collaborationCounts).reduce((a,b)=>a+b,0), `${overview.collaborationCounts.ACTIVE ?? 0} active`],
           ["Awaiting payment", overview.collaborationCounts.AWAITING_PAYMENT ?? 0, "Accepted deals awaiting verification"],
+          ...(canVerify ? [["Pending verifications", overview.metrics.pendingVerifications, "Creator and brand checks awaiting review"] as const] : []),
           ["Committed value", money(overview.metrics.committedAmount), "Agreed amounts, not cash received or paid"],
           ["Active accounts", overview.metrics.activeUsers, "Accounts currently enabled"],
           ["Suspended accounts", overview.metrics.suspendedUsers, "Accounts blocked from access"],
@@ -188,7 +189,7 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
     {tab !== "Overview" && <div className="mt-6 flex flex-col gap-2 sm:flex-row">
       <input value={q} onChange={e=>{setQ(e.target.value);setPage(1);}} onKeyDown={e=>{if(e.key==="Enter")void load();}} placeholder="Search records…" className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm"/>
 
-      <select value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}} className="rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm text-slate-900"><option value="">All statuses</option>{(tab==="Campaigns"?["DRAFT","PUBLISHED","PAUSED","CLOSED"]:tab==="Applications"?["SUBMITTED","SHORTLISTED","ACCEPTED","REJECTED"]:tab==="Collaborations"?["AWAITING_PAYMENT","ACTIVE","COMPLETED","CANCELLED"]:tab==="Verifications"?["PENDING","APPROVED","REJECTED"]:tab==="Audit"?[]:["ACTIVE","SUSPENDED"]).map(x=><option key={x} value={x}>{pretty(x)}</option>)}</select>
+      <select value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}} className="rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm text-slate-900"><option value="">All statuses</option>{(tab==="Campaigns"?["DRAFT","PUBLISHED","PAUSED","CLOSED"]:tab==="Applications"?["SUBMITTED","SHORTLISTED","ACCEPTED","REJECTED"]:tab==="Collaborations"?["PENDING_START","AGREEMENT_PENDING","AWAITING_PAYMENT","ACTIVE","COMPLETED","CANCELLED"]:tab==="Verifications"?["PENDING","APPROVED","REJECTED"]:tab==="Audit"?[]:["ACTIVE","SUSPENDED"]).map(x=><option key={x} value={x}>{pretty(x)}</option>)}</select>
       <button onClick={()=>void load()} className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-zinc-950">Search</button>
     </div>}
 
