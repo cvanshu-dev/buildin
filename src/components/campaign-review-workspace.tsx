@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 
 type Row = Record<string, any>;
 type Campaign = Row;
@@ -46,7 +46,7 @@ function Status({ value }: { value: string }) {
   return <span className={"rounded-full px-3 py-1 text-xs font-semibold " + tone}>{pretty(value)}</span>;
 }
 
-export function CampaignReviewWorkspace({ campaign: initial }: { campaign: Campaign }) {
+export function CampaignReviewWorkspace({ campaign: initial, canAssignManager }: { campaign: Campaign; canAssignManager: boolean }) {
   const [campaign, setCampaign] = useState(initial);
   const [form, setForm] = useState(() => makeForm(initial));
   const [tab, setTab] = useState<"overview" | "applicants" | "selected" | "activity" | "notes">("overview");
@@ -56,8 +56,12 @@ export function CampaignReviewWorkspace({ campaign: initial }: { campaign: Campa
   const [note, setNote] = useState("");
   const [noteCategory, setNoteCategory] = useState("BRAND_CALL");
   const [savingNote, setSavingNote] = useState(false);
+  const [managers, setManagers] = useState<Row[]>([]);
+  const [managerId, setManagerId] = useState(initial.assignedManagerId ?? "");
+  const [savingManager, setSavingManager] = useState(false);
   const selected = useMemo(() => (campaign.applications ?? []).filter((a: Row) => a.collaboration && ["READY_TO_START", "ACTIVE", "ON_HOLD", "READY_FOR_PAYOUT", "COMPLETED"].includes(a.collaboration.status)), [campaign.applications]);
   const update = (key: string, value: string) => setForm(old => ({ ...old, [key]: value }));
+  useEffect(() => { if (canAssignManager) fetch("/api/admin/staff", { cache: "no-store" }).then(r => r.json()).then(d => setManagers(d.staff ?? [])).catch(() => setManagers([])); }, [canAssignManager]);
 
   async function save(event?: FormEvent) {
     event?.preventDefault();
@@ -95,6 +99,19 @@ export function CampaignReviewWorkspace({ campaign: initial }: { campaign: Campa
       setEditing(false); setNotice("Campaign changes saved and audit history recorded.");
     } catch (error) { setNotice(error instanceof Error ? error.message : "Could not save campaign."); }
     finally { setBusy(false); }
+  }
+
+  async function saveManager() {
+    setSavingManager(true); setNotice("");
+    try {
+      const response = await fetch("/api/admin/campaigns/" + campaign.id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ assignedManagerId: managerId || null }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Could not assign campaign manager.");
+      const assigned = managers.find((manager: Row) => manager.id === managerId) ?? null;
+      setCampaign((old: Campaign) => ({ ...old, ...data.campaign, assignedManager: assigned }));
+      setNotice(managerId ? "Campaign manager assigned." : "Campaign manager assignment cleared.");
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Could not assign campaign manager."); }
+    finally { setSavingManager(false); }
   }
 
   async function saveNote(event: FormEvent) {
@@ -217,6 +234,7 @@ export function CampaignReviewWorkspace({ campaign: initial }: { campaign: Campa
         <section className="rounded-3xl border border-slate-200 bg-white p-5"><h2 className="font-bold text-slate-950">Brand details</h2><p className="mt-3 text-lg font-semibold">{brand.name ?? "Unknown brand"}</p><p className="text-xs text-slate-500">{brand.industry ?? "Industry not specified"}</p>
           <div className="mt-4 space-y-3 text-sm"><div><p className="text-xs text-slate-400">Contact person</p><p>{brand.contactName || brand.members?.[0]?.user?.name || "Not provided"}</p></div><div><p className="text-xs text-slate-400">Phone number</p>{brand.phone || brand.members?.[0]?.user?.contactPhone ? <a className="font-semibold text-blue-700 underline" href={"tel:" + (brand.phone || brand.members?.[0]?.user?.contactPhone)}>{brand.phone || brand.members?.[0]?.user?.contactPhone}</a> : <p>Not provided</p>}</div><div><p className="text-xs text-slate-400">Email</p><p>{brand.contactEmail || brand.members?.[0]?.user?.email || "Not provided"}</p></div><div><p className="text-xs text-slate-400">Website</p>{brand.website ? <a className="break-all text-blue-700 underline" href={brand.website} target="_blank" rel="noreferrer">{brand.website}</a> : <p>Not provided</p>}</div><div><p className="text-xs text-slate-400">Address</p><p>{[brand.address,brand.city,brand.state].filter(Boolean).join(", ") || "Not provided"}</p></div><div><p className="text-xs text-slate-400">GSTIN</p><p>{brand.gstin || "Not provided"}</p></div><div><p className="text-xs text-slate-400">Brand account owner</p><p>{brand.members?.[0]?.user?.name ?? "Not available"} · {brand.members?.[0]?.user?.email ?? "—"}</p></div></div>
         </section>
+        <section className="rounded-3xl border border-slate-200 bg-white p-5"><h2 className="font-bold text-slate-950">Campaign manager</h2><p className="mt-2 text-xs text-slate-500">Assign a Buildin team member to handle brand clarification and campaign follow-up.</p>{canAssignManager ? <><select value={managerId} onChange={e => setManagerId(e.target.value)} className="mt-3 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm"><option value="">Unassigned</option>{managers.map((manager: Row) => <option key={manager.id} value={manager.id}>{manager.name} · {manager.email}</option>)}</select><button disabled={savingManager || managerId === (campaign.assignedManagerId ?? "")} onClick={() => void saveManager()} className="mt-3 rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{savingManager ? "Saving…" : "Save manager assignment"}</button></> : <p className="mt-3 text-sm font-semibold text-slate-800">{campaign.assignedManager?.name ?? "Not assigned"}</p>}</section>
         <section className="rounded-3xl border border-slate-200 bg-white p-5"><h2 className="font-bold text-slate-950">Review summary</h2><div className="mt-4 space-y-3 text-sm"><div className="flex justify-between"><span className="text-slate-500">Applications</span><b>{campaign.applications?.length ?? 0}</b></div><div className="flex justify-between"><span className="text-slate-500">Brand-approved</span><b>{selected.length}</b></div><div className="flex justify-between"><span className="text-slate-500">Funded collaborations</span><b>{selected.length}</b></div><div className="flex justify-between"><span className="text-slate-500">Creator slots</span><b>{campaign.slots}</b></div><div className="flex justify-between"><span className="text-slate-500">Budget</span><b>{money(campaign.totalBudget)}</b></div></div><p className="mt-4 text-xs leading-5 text-slate-500">Only campaigns with status Published are returned by creator discovery. Approval is recorded against this campaign version.</p></section>
       </aside>
     </section>

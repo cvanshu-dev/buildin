@@ -12,6 +12,7 @@ export default async function CampaignReviewPage({ params }: { params: Promise<{
   const campaign = await prisma.campaign.findFirst({
     where: { id, ...(actor.role === "CAMPAIGN_MANAGER" ? { assignedManagerId: actor.id } : {}) },
     include: {
+      assignedManager: { select: { id: true, name: true, email: true } },
       brand: { include: { members: { orderBy: { createdAt: "asc" }, take: 5, include: { user: { select: { id: true, name: true, email: true, contactPhone: true } } } } } },
       applications: {
         orderBy: { createdAt: "desc" },
@@ -26,5 +27,5 @@ export default async function CampaignReviewPage({ params }: { params: Promise<{
   });
   if (!campaign) notFound();
   const auditEvents = await prisma.auditLog.findMany({ where: { entityType: "CAMPAIGN", entityId: id }, orderBy: { createdAt: "desc" }, take: 100, include: { actor: { select: { name: true, email: true } } } });
-  return <CampaignReviewWorkspace campaign={{ ...campaign, auditEvents }} />;
+  return <CampaignReviewWorkspace campaign={{ ...campaign, auditEvents }} canAssignManager={["ADMIN", "SUPER_ADMIN"].includes(actor.role)} />;
 }
