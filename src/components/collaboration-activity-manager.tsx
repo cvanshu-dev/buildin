@@ -79,7 +79,7 @@ export function CollaborationActivityManager({ collaborationId, deliverables }: 
   const title = (value: string) => value.toLowerCase().replaceAll("_", " ").split(" ").map(part => part ? part[0].toUpperCase() + part.slice(1) : "").join(" ");
 
   return <section className="rounded-2xl border border-slate-200 bg-white p-5">
-    <div><h2 className="font-semibold text-slate-950">Contact & execution log</h2><p className="mt-1 text-xs text-slate-500">Record real calls, messages, internal checks and the brand's actual response. These records do not change customer-facing statuses.</p></div>
+    <div><h2 className="font-semibold text-slate-950">Contact & execution log</h2><p className="mt-1 text-xs text-slate-500">Record real calls, messages, internal checks and the brand&apos;s actual response. These records do not change customer-facing statuses.</p></div>
     {notice && <p role="status" className="mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">{notice}</p>}
     <form onSubmit={submit} className="mt-4 grid gap-3 md:grid-cols-2">
       <label className="text-xs font-semibold text-slate-600 md:col-span-2">Activity type<select value={action} onChange={e => setAction(e.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm">{actionOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
