@@ -17,7 +17,7 @@ type Overview = {
 const pretty = (s: string) => s.toLowerCase().replaceAll("_", " ").replace(/\b\w/g, c => c.toUpperCase());
 const money = (n: number | null | undefined) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n ?? 0);
 const date = (s: string) => new Date(s).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
-const tabs: Tab[] = ["Overview", "Users", "Campaigns", "Applications", "Verifications", "Collaborations", "Wallets", "Audit"];
+const tabs: Tab[] = ["Overview", "Users", "Campaigns", "Applications", "Collaborations", "Wallets", "Audit"];
 
 
 function Status({ value }: { value: string }) {
@@ -149,7 +149,7 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
       <div className="mb-5 flex h-12 items-center justify-center whitespace-nowrap px-2 group-hover/adminnav:justify-start"><span className="text-lg font-black text-slate-950">B<span className="text-blue-600">.</span></span><span className="ml-2 hidden text-sm font-extrabold text-slate-950 group-hover/adminnav:inline">BUILDIN ADMIN</span></div>
       <p className="mb-2 hidden px-3 text-[10px] font-bold uppercase tracking-[.16em] text-slate-400 group-hover/adminnav:block">Operations</p>
       <nav aria-label="Admin navigation" className="space-y-1">
-        {visibleTabs.map((t) => <button key={t} title={t} aria-label={t} onClick={() => { setTab(t); setPage(1); setStatus(""); setQ(""); }} className={`flex w-full items-center justify-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition group-hover/adminnav:justify-start ${tab === t ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}><span className="w-5 shrink-0 text-center text-base">{({"Overview":"⌂","Users":"♙","Campaigns":"▤","Applications":"↗","Verifications":"✓","Collaborations":"◇","Audit":"≡"} as Record<string,string>)[t]}</span><span className="hidden whitespace-nowrap group-hover/adminnav:inline">{t}</span></button>)}
+        {visibleTabs.map((t) => <button key={t} title={t} aria-label={t} onClick={() => { setTab(t); setPage(1); setStatus(""); setQ(""); }} className={`flex w-full items-center justify-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition group-hover/adminnav:justify-start ${tab === t ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}><span className="w-5 shrink-0 text-center text-base">{({"Overview":"⌂","Users":"♙","Campaigns":"▤","Applications":"↗","Verifications":"✓","Collaborations":"◇","Wallets":"₹","Audit":"≡"} as Record<string,string>)[t]}</span><span className="hidden whitespace-nowrap group-hover/adminnav:inline">{t === "Users" ? "Accounts" : t}</span></button>)}
       </nav>
       <div className="absolute bottom-3 left-2 right-2 hidden rounded-xl border border-slate-200 p-3 group-hover/adminnav:block"><p className="text-xs font-semibold text-slate-800">Admin console</p><p className="mt-1 text-[11px] leading-5 text-slate-500">{pretty(role)} · Protected operations</p></div>
     </div></aside>
@@ -158,7 +158,7 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
       <div><p className="text-sm text-slate-600">Signed in as {name}</p><h2 className="mt-1 text-2xl font-semibold">Platform operations</h2><p className="mt-1 text-sm text-slate-500">{pretty(role)} access · protected operational controls</p></div>
       <button onClick={() => void load()} className="rounded-full border border-slate-200 px-4 py-2 text-sm">Refresh data</button>
     </div>
-    <nav className="mt-6 flex gap-2 overflow-x-auto pb-2 lg:hidden">{visibleTabs.map(t => <button key={t} onClick={() => { setTab(t); setPage(1); setStatus(""); setQ(""); }} className={`whitespace-nowrap rounded-full px-4 py-2 text-sm ${tab === t ? "bg-blue-600 font-semibold text-zinc-950" : "border border-slate-200 text-slate-700"}`}>{t}</button>)}</nav>
+    <nav className="mt-6 flex gap-2 overflow-x-auto pb-2 lg:hidden">{visibleTabs.map(t => <button key={t} onClick={() => { setTab(t); setPage(1); setStatus(""); setQ(""); }} className={`whitespace-nowrap rounded-full px-4 py-2 text-sm ${tab === t ? "bg-blue-600 font-semibold text-zinc-950" : "border border-slate-200 text-slate-700"}`}>{t === "Users" ? "Accounts" : t}</button>)}</nav>
     {message && <p className="mt-4 rounded-xl border border-amber-300/20 bg-amber-300/5 px-4 py-3 text-sm text-amber-100">{message}</p>}
     {loading && <p className="py-5 text-sm text-slate-500">Loading {tab.toLowerCase()}…</p>}
 
@@ -166,7 +166,6 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
           ["Accounts", overview.metrics.users, `${overview.metrics.brands} brands · ${overview.metrics.creators} creators`],
-          ["Pending verification", overview.metrics.pendingVerifications, "Awaiting review"],
           ["Campaigns", Object.values(overview.campaignCounts).reduce((a,b)=>a+b,0), `${overview.campaignCounts.PUBLISHED ?? 0} published`],
           ["Collaborations", Object.values(overview.collaborationCounts).reduce((a,b)=>a+b,0), `${overview.collaborationCounts.ACTIVE ?? 0} active`],
           ["Awaiting payment", overview.collaborationCounts.AWAITING_PAYMENT ?? 0, "Accepted deals awaiting verification"],
