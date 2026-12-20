@@ -54,14 +54,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid campaign update." }, { status: 400 });
 
-  const current = await prisma.campaign.findUnique({
-    where: { id },
-    select: { id: true, status: true, assignedManagerId: true, applicationDeadline: true, startDate: true, endDate: true, budgetMin: true, budgetMax: true, totalBudget: true, slots: true, promotionType: true, promotionTarget: true, promotionName: true, creatorType: true, creatorCategories: true, platforms: true, minimumFollowers: true, compensationType: true, deliverables: true, deliverableQuantities: true, contentFormats: true },
-  });
+  const current = await prisma.campaign.findUnique({ where: { id } });
   if (!current) return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
   if (actor.role === "CAMPAIGN_MANAGER") {
     if (current.assignedManagerId !== actor.id) return NextResponse.json({ error: "This campaign is not assigned to you." }, { status: 403 });
-    if (parsed.data.assignedManagerId !== undefined || parsed.data.status) return NextResponse.json({ error: "Only an administrator can publish, reject or reassign campaigns." }, { status: 403 });
+    if (parsed.data.assignedManagerId !== undefined) return NextResponse.json({ error: "Only an administrator can reassign campaign managers." }, { status: 403 });
   }
   if (parsed.data.assignedManagerId !== undefined && !["ADMIN", "SUPER_ADMIN"].includes(actor.role)) return NextResponse.json({ error: "Only administrators can assign campaign managers." }, { status: 403 });
   if (parsed.data.assignedManagerId) {
@@ -113,7 +110,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       const accepted = await tx.campaignApplication.count({ where: { campaignId: id, status: "ACCEPTED" } });
       if (d.slots !== undefined && d.slots < accepted) throw new Error("SLOTS_BELOW_ACCEPTED");
       const saved = await tx.campaign.update({ where: { id }, data: updateData });
-      await tx.auditLog.create({ data: { actorId: actor.id, action: d.status === "PUBLISHED" ? "CAMPAIGN_APPROVED_AND_PUBLISHED" : d.status === "REJECTED" ? "CAMPAIGN_REJECTED" : "CAMPAIGN_ADMIN_EDITED", entityType: "CAMPAIGN", entityId: id, metadata: { previousStatus: current.status, nextStatus: saved.status, changedFields: Object.keys(d), previousCampaign: { title: current.id, status: current.status }, editorRole: actor.role } } });
+      await tx.auditLog.create({ data: { actorId: actor.id, action: d.status === "PUBLISHED" ? "CAMPAIGN_APPROVED_AND_PUBLISHED" : d.status === "REJECTED" ? "CAMPAIGN_REJECTED" : "CAMPAIGN_ADMIN_EDITED", entityType: "CAMPAIGN", entityId: id, metadata: { previousStatus: current.status, nextStatus: saved.status, changedFields: Object.keys(d), previousCampaign: { title: current.title, status: current.status }, previousValues: Object.fromEntries(Object.keys(d).map(key => { const value = (current as unknown as Record<string, unknown>)[key]; return [key, value instanceof Date ? value.toISOString() : value]; })), nextValues: Object.fromEntries(Object.entries(d)), editorRole: actor.role } } });
       return saved;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     return NextResponse.json({ campaign: updated });

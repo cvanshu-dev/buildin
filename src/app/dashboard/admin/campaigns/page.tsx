@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
-import { isStaffRole } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
 const statuses = ["ALL", "PENDING_REVIEW", "DRAFT", "PUBLISHED", "PAUSED", "REJECTED", "CLOSED"];
@@ -11,7 +10,7 @@ const money = (n: number | null | undefined) => new Intl.NumberFormat("en-IN", {
 
 export default async function CampaignManagementPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const actor = await getCurrentUser();
-  if (!actor || !isStaffRole(actor.role) || actor.role === "FINANCE_MANAGER") redirect("/dashboard");
+  if (!actor || !["ADMIN", "SUPER_ADMIN", "CAMPAIGN_MANAGER"].includes(actor.role)) redirect("/dashboard");
   const params = await searchParams;
   const status = statuses.includes(params.status ?? "ALL") ? params.status ?? "ALL" : "ALL";
   const where = { ...(status !== "ALL" ? { status } : {}), ...(actor.role === "CAMPAIGN_MANAGER" ? { assignedManagerId: actor.id } : {}) };

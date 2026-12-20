@@ -49,10 +49,13 @@ function Status({ value }: { value: string }) {
 export function CampaignReviewWorkspace({ campaign: initial }: { campaign: Campaign }) {
   const [campaign, setCampaign] = useState(initial);
   const [form, setForm] = useState(() => makeForm(initial));
-  const [tab, setTab] = useState<"overview" | "applicants" | "selected" | "activity">("overview");
+  const [tab, setTab] = useState<"overview" | "applicants" | "selected" | "activity" | "notes">("overview");
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [note, setNote] = useState("");
+  const [noteCategory, setNoteCategory] = useState("BRAND_CALL");
+  const [savingNote, setSavingNote] = useState(false);
   const selected = useMemo(() => (campaign.applications ?? []).filter((a: Row) => a.status === "ACCEPTED" || a.collaboration), [campaign.applications]);
   const update = (key: string, value: string) => setForm(old => ({ ...old, [key]: value }));
 
@@ -94,6 +97,24 @@ export function CampaignReviewWorkspace({ campaign: initial }: { campaign: Campa
     finally { setBusy(false); }
   }
 
+  async function saveNote(event: FormEvent) {
+    event.preventDefault();
+    if (note.trim().length < 2) return;
+    setSavingNote(true); setNotice("");
+    try {
+      const response = await fetch("/api/admin/campaigns/" + campaign.id + "/notes", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ category: noteCategory, note: note.trim() }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Could not save internal note.");
+      setCampaign((old: Campaign) => ({ ...old, auditEvents: [data.event, ...(old.auditEvents ?? [])] }));
+      setNote("");
+      setNotice("Internal note saved to campaign history.");
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Could not save note."); }
+    finally { setSavingNote(false); }
+  }
+
   async function changeStatus(status: string) {
     const action = status === "PUBLISHED" ? "approve and publish" : status.toLowerCase();
     if (!window.confirm("Are you sure you want to " + action + " this campaign?")) return;
@@ -109,7 +130,7 @@ export function CampaignReviewWorkspace({ campaign: initial }: { campaign: Campa
   }
 
   const brand = campaign.brand ?? {};
-  const nav = [["overview", "Overview"], ["applicants", "All applicants (" + (campaign.applications?.length ?? 0) + ")"], ["selected", "Brand-approved (" + selected.length + ")"], ["activity", "Activity history"]] as const;
+  const nav = [["overview", "Overview"], ["applicants", "All applicants (" + (campaign.applications?.length ?? 0) + ")"], ["selected", "Brand-approved (" + selected.length + ")"], ["activity", "Activity history"], ["notes", "Internal notes & calls"]] as const;
 
   return <main className="mx-auto max-w-7xl space-y-6 px-4 py-7 sm:px-8">
     <Link href="/dashboard/admin/campaigns" className="text-sm font-semibold text-slate-600 hover:text-slate-950">← Campaign management</Link>
@@ -179,6 +200,18 @@ export function CampaignReviewWorkspace({ campaign: initial }: { campaign: Campa
         </article>)}{!campaign.applications?.length && <p className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">No creators have applied yet.</p>}</div>}
         {tab === "selected" && <div className="mt-5 space-y-3">{selected.map((app: Row) => <article key={app.id} className="rounded-2xl border border-slate-200 p-4"><div className="flex flex-wrap justify-between gap-2"><div><h3 className="font-semibold text-slate-950">{app.creatorProfile?.displayName || app.creatorProfile?.user?.name || "Creator"}</h3><p className="mt-1 text-xs text-slate-500">{app.creatorProfile?.user?.email} · {app.creatorProfile?.user?.contactPhone || "No phone"}</p></div><Status value={app.collaboration?.status ?? app.status}/></div><div className="mt-3 grid gap-2 sm:grid-cols-3"><div><p className="text-xs text-slate-400">Final agreed amount</p><p className="font-semibold">{money(app.collaboration?.agreedAmount ?? app.negotiationOffers?.find((o: Row) => o.status === "ACCEPTED")?.amount)}</p></div><div><p className="text-xs text-slate-400">Collaboration ID</p><p className="break-all text-xs font-medium">{app.collaboration?.id ?? "Not created"}</p></div><div><p className="text-xs text-slate-400">Operational owner</p><p className="text-sm">{app.collaboration?.assignment?.manager?.name ?? "Awaiting assignment"}</p></div></div><details className="mt-3"><summary className="cursor-pointer text-xs font-semibold text-slate-600">Negotiation history</summary><div className="mt-2 space-y-1">{(app.negotiationOffers ?? []).map((o: Row) => <p key={o.id} className="text-xs text-slate-500">{pretty(o.proposedByRole)} · {money(o.amount)} · {pretty(o.status)}</p>)}</div></details></article>)}{!selected.length && <p className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">No brand-approved creators yet.</p>}</div>}
         {tab === "activity" && <div className="mt-5 space-y-3">{(campaign.auditEvents ?? []).map((event: Row) => <div key={event.id} className="border-b border-slate-100 pb-3"><div className="flex flex-wrap justify-between gap-2"><b className="text-sm">{pretty(event.action)}</b><time className="text-xs text-slate-500">{new Date(event.createdAt).toLocaleString("en-IN")}</time></div><p className="mt-1 text-xs text-slate-500">{event.actor?.name ?? "System"} · {event.entityType}</p>{event.metadata && <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-50 p-2 text-[11px] text-slate-600">{JSON.stringify(event.metadata, null, 2)}</pre>}</div>)}{!campaign.auditEvents?.length && <p className="text-sm text-slate-500">No campaign activity recorded.</p>}</div>}
+        {tab === "notes" && <div className="mt-5 space-y-5">
+          <form onSubmit={saveNote} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <h3 className="font-semibold text-slate-950">Record a brand call or internal note</h3>
+            <p className="mt-1 text-xs text-slate-500">Record what was confirmed, what Buildin changed, and any follow-up needed. These notes are visible only to authorized Buildin staff.</p>
+            <select value={noteCategory} onChange={e => setNoteCategory(e.target.value)} className="mt-3 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm sm:max-w-xs">
+              <option value="BRAND_CALL">Brand call</option><option value="CAMPAIGN_REVIEW">Campaign review</option><option value="FOLLOW_UP">Follow-up</option><option value="OTHER">Other internal note</option>
+            </select>
+            <textarea value={note} onChange={e => setNote(e.target.value)} minLength={2} maxLength={2000} required placeholder="Call summary, confirmed campaign changes, next action…" className="mt-3 min-h-28 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-slate-500"/>
+            <button disabled={savingNote || note.trim().length < 2} className="mt-3 rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{savingNote ? "Saving…" : "Save internal note"}</button>
+          </form>
+          <div className="space-y-3">{(campaign.auditEvents ?? []).filter((event: Row) => event.action === "CAMPAIGN_INTERNAL_NOTE_ADDED").map((event: Row) => <article key={event.id} className="rounded-xl border border-slate-200 p-4"><div className="flex flex-wrap justify-between gap-2"><b className="text-sm">{pretty(event.metadata?.category ?? "OTHER")}</b><time className="text-xs text-slate-500">{new Date(event.createdAt).toLocaleString("en-IN")}</time></div><p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">{event.metadata?.note}</p><p className="mt-2 text-xs text-slate-400">Added by {event.actor?.name ?? "Buildin staff"}</p></article>)}{!(campaign.auditEvents ?? []).some((event: Row) => event.action === "CAMPAIGN_INTERNAL_NOTE_ADDED") && <p className="text-sm text-slate-500">No internal notes or call records yet.</p>}</div>
+        </div>}
       </div>
       <aside className="space-y-4">
         <section className="rounded-3xl border border-slate-200 bg-white p-5"><h2 className="font-bold text-slate-950">Brand details</h2><p className="mt-3 text-lg font-semibold">{brand.name ?? "Unknown brand"}</p><p className="text-xs text-slate-500">{brand.industry ?? "Industry not specified"}</p>
