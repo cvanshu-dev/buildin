@@ -48,6 +48,28 @@ export async function GET() {
     const brandWallets = new Map(wallets.filter((wallet) => wallet.brandId).map((wallet) => [wallet.brandId!, wallet]));
     const creatorWallets = new Map(wallets.filter((wallet) => wallet.creatorProfileId).map((wallet) => [wallet.creatorProfileId!, wallet]));
 
+    const [transactions, totals] = await Promise.all([
+      prisma.walletTransaction.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 100,
+        include: {
+          wallet: {
+            select: {
+              id: true,
+              brand: { select: { id: true, name: true } },
+              creatorProfile: { select: { id: true, displayName: true, user: { select: { name: true, email: true } } } },
+            },
+          },
+          actor: { select: { id: true, name: true, email: true } },
+        },
+      }),
+      prisma.walletTransaction.groupBy({
+        by: ["direction"],
+        _sum: { amount: true },
+        _count: { _all: true },
+      }),
+    ]);
+
     return NextResponse.json({
       brands: brands.map((brand) => ({
         id: brand.id,
@@ -59,6 +81,8 @@ export async function GET() {
         ...creator,
         wallet: creatorWallets.get(creator.id) ?? { balance: 0, currency: "INR" },
       })),
+      transactions,
+      totals: Object.fromEntries(totals.map((row) => [row.direction, { amount: row._sum.amount ?? 0, count: row._count._all }])),
     });
   } catch (error) {
     console.error("[admin/wallets] Failed to load wallet accounts:", error);
