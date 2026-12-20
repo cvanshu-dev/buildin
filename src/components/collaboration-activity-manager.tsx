@@ -49,7 +49,7 @@ export function CollaborationActivityManager({ collaborationId, deliverables }: 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (message.trim().length < 3) return;
-    if (action === "INTERNAL_REVIEW_COMPLETED" && !deliverableId) return;
+    if (["INTERNAL_REVIEW_COMPLETED", "DELIVERABLES_SENT_TO_BRAND", "BRAND_APPROVAL_RECORDED", "BRAND_CHANGES_REQUESTED"].includes(action) && !deliverableId) return;
     setBusy(true);
     setNotice("");
     try {
@@ -60,7 +60,7 @@ export function CollaborationActivityManager({ collaborationId, deliverables }: 
           action,
           message: message.trim(),
           ...(action === "CONTACT_LOGGED" ? { contactParty: party, channel, outcome, ...(followUpAt ? { followUpAt: new Date(followUpAt).toISOString() } : {}) } : {}),
-          ...(action === "INTERNAL_REVIEW_COMPLETED" ? { deliverableId } : {}),
+          ...(["INTERNAL_REVIEW_COMPLETED", "DELIVERABLES_SENT_TO_BRAND", "BRAND_APPROVAL_RECORDED", "BRAND_CHANGES_REQUESTED"].includes(action) ? { deliverableId } : {}),
         }),
       });
       const result = await response.json();
@@ -89,9 +89,9 @@ export function CollaborationActivityManager({ collaborationId, deliverables }: 
         <label className="text-xs font-semibold text-slate-600">Outcome<select value={outcome} onChange={e => setOutcome(e.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm"><option value="REACHED">Reached</option><option value="NO_ANSWER">No answer</option><option value="CONFIRMED">Confirmed</option><option value="FOLLOW_UP_REQUIRED">Follow-up required</option></select></label>
         <label className="text-xs font-semibold text-slate-600">Next follow-up<input type="datetime-local" value={followUpAt} onChange={e => setFollowUpAt(e.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm"/></label>
       </>}
-      {action === "INTERNAL_REVIEW_COMPLETED" && <label className="text-xs font-semibold text-slate-600 md:col-span-2">Deliverable reviewed<select value={deliverableId} onChange={e => setDeliverableId(e.target.value)} required className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm"><option value="">Select deliverable</option>{deliverables.map(item => <option key={item.id} value={item.id}>{item.title} · {item.status}</option>)}</select></label>}
+      {["INTERNAL_REVIEW_COMPLETED", "DELIVERABLES_SENT_TO_BRAND", "BRAND_APPROVAL_RECORDED", "BRAND_CHANGES_REQUESTED"].includes(action) && <label className="text-xs font-semibold text-slate-600 md:col-span-2">Deliverable reviewed<select value={deliverableId} onChange={e => setDeliverableId(e.target.value)} required className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm"><option value="">Select deliverable</option>{deliverables.map(item => <option key={item.id} value={item.id}>{item.title} · {item.status}</option>)}</select></label>}
       <label className="text-xs font-semibold text-slate-600 md:col-span-2">Notes / confirmation details<textarea required minLength={3} maxLength={2000} rows={3} value={message} onChange={e => setMessage(e.target.value)} placeholder="Record what actually happened, who confirmed it and any next steps…" className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal"/></label>
-      <div className="md:col-span-2"><button disabled={busy || message.trim().length < 3 || (action === "INTERNAL_REVIEW_COMPLETED" && !deliverableId)} className="rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40">{busy ? "Saving…" : "Record activity"}</button></div>
+      <div className="md:col-span-2"><button disabled={busy || message.trim().length < 3 || (["INTERNAL_REVIEW_COMPLETED", "DELIVERABLES_SENT_TO_BRAND", "BRAND_APPROVAL_RECORDED", "BRAND_CHANGES_REQUESTED"].includes(action) && !deliverableId)} className="rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40">{busy ? "Saving…" : "Record activity"}</button></div>
     </form>
     <div className="mt-6 border-t border-slate-100 pt-4"><h3 className="text-sm font-semibold text-slate-900">Activity history</h3><div className="mt-3 divide-y divide-slate-100">{events.map(item => <article key={item.id} className="py-3"><div className="flex flex-wrap justify-between gap-2"><p className="text-sm font-semibold text-slate-800">{title(item.action)}</p><time className="text-xs text-slate-500">{new Date(item.createdAt).toLocaleString("en-IN")}</time></div><p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{item.message}</p><p className="mt-1 text-xs text-slate-400">Recorded by {item.actor?.name ?? "Former staff account"}{item.metadata?.contactParty ? ` · ${String(item.metadata.contactParty)}` : ""}{item.metadata?.channel ? ` · ${String(item.metadata.channel)}` : ""}{item.metadata?.outcome ? ` · ${String(item.metadata.outcome)}` : ""}</p></article>)}{!events.length && <p className="py-5 text-sm text-slate-500">No execution activity recorded yet.</p>}</div></div>
   </section>;
