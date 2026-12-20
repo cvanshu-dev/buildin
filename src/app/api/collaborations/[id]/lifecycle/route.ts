@@ -34,7 +34,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     prisma.deliverable.count({ where: { collaborationId: id } }),
     prisma.deliverable.count({ where: { collaborationId: id, status: "APPROVED" } }),
   ]);
-  const amountToReserve = collab.agreedAmount == null ? null : collab.pricing ? collab.pricing.creatorCompensation + collab.pricing.brandPlatformFee + collab.pricing.managementFee : collab.agreedAmount + Math.round(collab.agreedAmount * 0.05);
+  const amountToReserve = collab.agreedAmount == null ? null : collab.agreedAmount + Math.round(collab.agreedAmount * 0.05) + (collab.pricing?.managementFee ?? 0);
   return NextResponse.json({ status: collab.status, agreedAmount: collab.agreedAmount, amountToReserve, events, deliverableCount, approvedDeliverables, allDeliverablesApproved: deliverableCount > 0 && deliverableCount === approvedDeliverables });
 }
 
@@ -76,7 +76,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         if (amountToSave <= 0) throw new Error("PRICE_MUST_BE_POSITIVE");
         const existingPricing = await tx.collaborationPricing.findUnique({ where: { collaborationId: id } });
         if (existingPricing && existingPricing.creatorCompensation !== amountToSave) throw new Error("PRICE_MISMATCH");
-        const brandPlatformFee = existingPricing?.brandPlatformFee ?? Math.round(amountToSave * 0.05);
+        const brandPlatformFee = Math.round(amountToSave * 0.05);
         const creatorPlatformFee = Math.round(amountToSave * 0.05);
         const managementFee = existingPricing?.managementFee ?? 0;
         const brandTotal = amountToSave + brandPlatformFee + managementFee;
@@ -88,7 +88,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         const brandWallet = await tx.wallet.upsert({ where: { brandId: collab.campaign.brand.id }, create: { brandId: collab.campaign.brand.id }, update: {} });
         const existingHold = await tx.walletTransaction.findFirst({ where: { walletId: brandWallet.id, collaborationId: id, type: "ESCROW_HOLD", direction: "DEBIT", status: "HELD" } });
         if (existingHold) {
-          if (existingHold.amount !== brandTotal) throw new Error("ESCROW_MISMATCH");
+          if (existingHold.amount !== brandTotal || brandWallet.heldBalance < existingHold.amount) throw new Error("ESCROW_MISMATCH");
         } else {
           const reserved = await tx.wallet.updateMany({ where: { id: brandWallet.id, balance: { gte: brandTotal } }, data: { balance: { decrement: brandTotal }, heldBalance: { increment: brandTotal } } });
           if (reserved.count !== 1) throw new Error("INSUFFICIENT_WALLET_BALANCE");

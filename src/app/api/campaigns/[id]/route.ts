@@ -34,7 +34,7 @@ export async function PATCH(request:Request,context:{params:Promise<{id:string}>
  const campaign=await prisma.campaign.findFirst({where:{id,brand:{members:{some:{userId:user.id,title:"Owner"}}}}});
  if(!campaign)return NextResponse.json({error:"Campaign not found."},{status:404});
  const d=parsed.data;
- const savedStatus=d.status==="PUBLISHED"?"PENDING_REVIEW":d.status;
+ const savedStatus=d.status==="PUBLISHED"||(campaign.status==="PUBLISHED"&&Object.keys(d).some(key=>key!=="status"))?"PENDING_REVIEW":d.status;
  const {coverImagePublicId,status:_requestedStatus,...restUpdateData}=d;
  const updateData={...restUpdateData,...(savedStatus!==undefined?{status:savedStatus}:{})};
  const nextMin=d.budgetMin!==undefined?d.budgetMin:campaign.budgetMin,nextMax=d.budgetMax!==undefined?d.budgetMax:campaign.budgetMax;

@@ -48,6 +48,7 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
         status: "COMPLETED", note: "Held campaign funds settled after Buildin verified deliverables",
         reference: id, collaborationId: id, actorId: actor.id,
       }, select: { id: true } });
+      await tx.walletTransaction.update({ where: { id: hold.id }, data: { status: "RELEASED" } });
       const wallet = await tx.wallet.upsert({
         where: { creatorProfileId: collaboration.creatorProfileId },
         create: { creatorProfileId: collaboration.creatorProfileId, balance: payout },
