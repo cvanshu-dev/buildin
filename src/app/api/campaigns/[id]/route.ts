@@ -16,7 +16,7 @@ const updateSchema=z.object({
  startDate:z.string().datetime().nullable().optional(),endDate:z.string().datetime().nullable().optional(),
  status:z.enum(["DRAFT","PUBLISHED","PAUSED","CLOSED"]).optional()
 }).refine(v=>Object.keys(v).length>0,"Provide at least one field to update.");
-const transitions:Record<string,string[]>={DRAFT:["PUBLISHED"],PUBLISHED:["PAUSED","CLOSED"],PAUSED:["PUBLISHED","CLOSED"],CLOSED:[]};
+const transitions:Record<string,string[]>={DRAFT:["PENDING_REVIEW"],PENDING_REVIEW:["PENDING_REVIEW"],PUBLISHED:["PENDING_REVIEW","PAUSED","CLOSED"],PAUSED:["PENDING_REVIEW","PUBLISHED","CLOSED"],CLOSED:[]};
 function stringArray(value:Prisma.JsonValue):string[]{
  return Array.isArray(value)?value.filter((item):item is string=>typeof item==="string"):[];
 }
@@ -34,7 +34,9 @@ export async function PATCH(request:Request,context:{params:Promise<{id:string}>
  const campaign=await prisma.campaign.findFirst({where:{id,brand:{members:{some:{userId:user.id,title:"Owner"}}}}});
  if(!campaign)return NextResponse.json({error:"Campaign not found."},{status:404});
  const d=parsed.data;
+ const savedStatus=d.status==="PUBLISHED"?"PENDING_REVIEW":d.status;
  const {coverImagePublicId,...updateData}=d;
+ if(savedStatus!==undefined)updateData.status=savedStatus;
  const nextMin=d.budgetMin!==undefined?d.budgetMin:campaign.budgetMin,nextMax=d.budgetMax!==undefined?d.budgetMax:campaign.budgetMax;
  if(nextMin!=null&&nextMax!=null&&nextMax<nextMin)return NextResponse.json({error:"Maximum budget must be greater than minimum."},{status:400});
  const totalBudget=d.totalBudget??campaign.totalBudget;
@@ -42,7 +44,7 @@ export async function PATCH(request:Request,context:{params:Promise<{id:string}>
  const start=d.startDate!==undefined?(d.startDate?new Date(d.startDate):null):campaign.startDate;
  const end=d.endDate!==undefined?(d.endDate?new Date(d.endDate):null):campaign.endDate;
  if(start&&end&&end<start)return NextResponse.json({error:"Campaign end date must be after its start date."},{status:400});
- if(d.status&&d.status!==campaign.status&&!transitions[campaign.status]?.includes(d.status))return NextResponse.json({error:"This campaign status transition is not allowed."},{status:409});
+ if(savedStatus&&savedStatus!==campaign.status&&!transitions[campaign.status]?.includes(savedStatus))return NextResponse.json({error:"This campaign status transition is not allowed. Brand submissions are queued for admin review."},{status:409});
  const deadline=d.applicationDeadline!==undefined?(d.applicationDeadline?new Date(d.applicationDeadline):null):campaign.applicationDeadline;
  if(d.status==="PUBLISHED"&&deadline&&deadline<=new Date())return NextResponse.json({error:"Set a future application deadline before publishing."},{status:400});
  if(deadline&&start&&deadline>start)return NextResponse.json({error:"Application deadline must be on or before the campaign start date."},{status:400});
