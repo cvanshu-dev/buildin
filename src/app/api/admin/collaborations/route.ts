@@ -29,7 +29,7 @@ export async function GET(request: Request) {
   };
   const [items, total] = await Promise.all([
     prisma.collaboration.findMany({ where, orderBy: { updatedAt: "desc" }, skip: (page - 1) * 20, take: 20,
-      select: { id: true, status: true, agreedAmount: true, updatedAt: true, campaign: { select: { id: true, title: true, managementMode: true, brand: { select: { name: true } } } }, creatorProfile: { select: { displayName: true, user: { select: { name: true, email: true } } } }, _count: { select: { deliverables: true, messages: true } }, deliverables: { select: { status: true } } },
+      select: { id: true, status: true, agreedAmount: true, updatedAt: true, campaign: { select: { id: true, title: true, managementMode: true, brand: { select: { name: true, phone: true, contactName: true, contactEmail: true } } } }, creatorProfile: { select: { displayName: true, user: { select: { name: true, email: true, contactPhone: true } } } }, assignment: { select: { manager: { select: { id: true, name: true, email: true } } } }, pricing: { select: { creatorCompensation: true, brandPlatformFee: true, creatorPlatformFee: true, managementFee: true } }, _count: { select: { deliverables: true, messages: true } }, deliverables: { select: { status: true, assetUrl: true } } },
     }),
     prisma.collaboration.count({ where }),
   ]);

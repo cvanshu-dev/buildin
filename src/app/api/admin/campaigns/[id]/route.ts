@@ -103,7 +103,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   }
 
   const { applicationDeadline, startDate, endDate, ...rest } = d;
-  const updateData: Prisma.CampaignUpdateInput = {
+  const updateData: Prisma.CampaignUncheckedUpdateInput = {
     ...rest,
     ...(applicationDeadline !== undefined ? { applicationDeadline: applicationDeadline ? new Date(applicationDeadline) : null } : {}),
     ...(startDate !== undefined ? { startDate: startDate ? new Date(startDate) : null } : {}),

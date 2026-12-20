@@ -25,7 +25,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     prisma.collaborationPricing.findUnique({ where: { collaborationId: id }, select: { creatorCompensation: true, creatorPlatformFee: true } }),
     prisma.collaborationAssignment.findUnique({ where: { collaborationId: id }, select: { id: true } }),
   ]);
-  if (!pricing || pricing.creatorCompensation !== collaboration.agreedAmount || pricing.creatorPlatformFee !== 0) return NextResponse.json({ error: "Finance must calculate and save the brand-only platform fee and management fee before activation." }, { status: 409 });
+  if (!pricing || pricing.creatorCompensation !== collaboration.agreedAmount) return NextResponse.json({ error: "Finance must calculate and save the final platform fees and management fee before activation." }, { status: 409 });
   if (!assignment) return NextResponse.json({ error: "Assign a Buildin campaign manager before activation." }, { status: 409 });
 
   const result = await prisma.$transaction(async tx => {
