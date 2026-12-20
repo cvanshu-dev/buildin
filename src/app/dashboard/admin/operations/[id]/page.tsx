@@ -1,3 +1,4 @@
+import { CollaborationActivityManager } from "@/components/collaboration-activity-manager";
 import { CollaborationTaskManager } from "@/components/collaboration-task-manager";
 import Link from "next/link";
 import { CollaborationOperationsControls } from "@/components/collaboration-operations-controls";
@@ -54,6 +55,7 @@ export default async function CollaborationOperationsDetail({params}:{params:Pro
     </section>
     <section className="rounded-2xl border border-slate-200 bg-white p-5">
     <CollaborationTaskManager collaborationId={id} />
+    <CollaborationActivityManager collaborationId={id} deliverables={item.deliverables.map(d => ({ id: d.id, title: d.title, status: d.status }))} />
     <section className="grid gap-4 lg:grid-cols-2">
       <div className="rounded-2xl border border-slate-200 bg-white p-5"><h2 className="font-semibold">Logistics</h2><p className="mt-3 text-sm text-slate-600">Location: {item.logistics?.shootLocation??"Not set"}</p><p className="mt-1 text-sm text-slate-600">Shoot: {item.logistics?.shootAt?.toLocaleString("en-IN")??"Not scheduled"}</p><p className="mt-1 text-sm text-slate-600">Product: {item.logistics?.shipmentStatus??"Not configured"}</p><p className="mt-3 text-xs text-slate-400">Manage through PUT /api/admin/collaborations/{id}/logistics.</p></div>
       <div className="rounded-2xl border border-slate-200 bg-white p-5"><h2 className="font-semibold">Agreement</h2><p className="mt-3 text-sm text-slate-600">{item.agreement?.title??"Agreement not prepared"}</p><p className="mt-1 text-xs text-slate-500">Status: {item.agreement?.status??"Not started"}</p><p className="mt-1 text-xs text-slate-500">Version: {item.agreement?.currentVersion??"—"}</p><p className="mt-3 text-xs text-slate-400">Final agreement acceptance is required before payment activation.</p></div>
