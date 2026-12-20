@@ -3,7 +3,6 @@ import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { getCurrentUser } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
-import { writeAuditLog } from "@/lib/audit";
 
 const schema = z.object({
   title: z.string().trim().min(4).max(120).optional(),

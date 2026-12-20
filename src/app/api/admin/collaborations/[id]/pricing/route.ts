@@ -50,8 +50,8 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
   const pricing = await prisma.$transaction(async tx => {
     const saved = await tx.collaborationPricing.upsert({
       where: { collaborationId: id },
-      create: { collaborationId: id, creatorCompensation: calculated.creatorCompensation, brandPlatformFee: calculated.brandPlatformFee, creatorPlatformFee: calculated.creatorPlatformFee, managementFee: calculated.managementFee, feeRateBasisPoints: calculated.feeRateBasisPoints, managementFeeNote: parsed.data.managementFeeNote },
-      update: { creatorCompensation: calculated.creatorCompensation, brandPlatformFee: calculated.brandPlatformFee, creatorPlatformFee: calculated.creatorPlatformFee, managementFee: calculated.managementFee, feeRateBasisPoints: calculated.feeRateBasisPoints, managementFeeNote: parsed.data.managementFeeNote },
+      create: { collaborationId: id, creatorCompensation: calculated.creatorCompensation, brandPlatformFee: calculated.brandPlatformFee, creatorPlatformFee: 0, managementFee: calculated.managementFee, feeRateBasisPoints: calculated.feeRateBasisPoints, managementFeeNote: parsed.data.managementFeeNote },
+      update: { creatorCompensation: calculated.creatorCompensation, brandPlatformFee: calculated.brandPlatformFee, creatorPlatformFee: 0, managementFee: calculated.managementFee, feeRateBasisPoints: calculated.feeRateBasisPoints, managementFeeNote: parsed.data.managementFeeNote },
     });
     await tx.auditLog.create({ data: { actorId: actor.id, action: "COLLABORATION_PRICING_SET", entityType: "Collaboration", entityId: id, metadata: calculated } });
     return saved;

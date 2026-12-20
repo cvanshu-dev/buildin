@@ -35,8 +35,8 @@ export async function PATCH(request:Request,context:{params:Promise<{id:string}>
  if(!campaign)return NextResponse.json({error:"Campaign not found."},{status:404});
  const d=parsed.data;
  const savedStatus=d.status==="PUBLISHED"?"PENDING_REVIEW":d.status;
- const {coverImagePublicId,...updateData}=d;
- if(savedStatus!==undefined)updateData.status=savedStatus;
+ const {coverImagePublicId,status:_requestedStatus,...restUpdateData}=d;
+ const updateData={...restUpdateData,...(savedStatus!==undefined?{status:savedStatus}:{})};
  const nextMin=d.budgetMin!==undefined?d.budgetMin:campaign.budgetMin,nextMax=d.budgetMax!==undefined?d.budgetMax:campaign.budgetMax;
  if(nextMin!=null&&nextMax!=null&&nextMax<nextMin)return NextResponse.json({error:"Maximum budget must be greater than minimum."},{status:400});
  const totalBudget=d.totalBudget??campaign.totalBudget;
@@ -89,7 +89,7 @@ export async function PATCH(request:Request,context:{params:Promise<{id:string}>
   const updated=await prisma.$transaction(async tx=>{
    const current=await tx.campaign.findUnique({where:{id},select:{status:true,slots:true}});
    if(!current)throw new Error("NOT_FOUND");
-   if(d.status&&d.status!==current.status&&!transitions[current.status]?.includes(d.status))throw new Error("STATUS_CONFLICT");
+   if(savedStatus&&savedStatus!==current.status&&!transitions[current.status]?.includes(savedStatus))throw new Error("STATUS_CONFLICT");
    const accepted=await tx.campaignApplication.count({where:{campaignId:id,status:"ACCEPTED"}});
    if((d.slots??current.slots)<accepted)throw new Error("SLOTS_BELOW_ACCEPTED");
    const result=await tx.campaign.update({where:{id},data:{...updateData,...(d.applicationDeadline!==undefined?{applicationDeadline:deadline}:{}),...(d.startDate!==undefined?{startDate:start}:{}),...(d.endDate!==undefined?{endDate:end}:{})}});
