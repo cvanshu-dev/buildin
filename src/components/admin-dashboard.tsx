@@ -17,6 +17,7 @@ type Overview = {
 const pretty = (s: string) => s.toLowerCase().replaceAll("_", " ").replace(/\b\w/g, c => c.toUpperCase());
 const money = (n: number | null | undefined) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n ?? 0);
 const date = (s: string) => new Date(s).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const canCampaigns = false; // Campaign review and applications live in the dedicated Campaign Management workspace.
 const tabs: Tab[] = ["Overview", "Users", "Verifications", "Collaborations", "Wallets", "Audit"];
 
 

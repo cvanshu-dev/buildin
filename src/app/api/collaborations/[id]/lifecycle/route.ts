@@ -109,48 +109,12 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         return { status: "READY_TO_START" };
       }
 
-      if (action === "START") {
-        if (!isCreator) throw new Error("CREATOR_ONLY");
-        if (collab.status !== "READY_TO_START") throw new Error("INVALID_TRANSITION");
-        const updated = await tx.collaboration.updateMany({ where: { id, status: "READY_TO_START" }, data: { status: "ACTIVE" } });
-        if (updated.count !== 1) throw new Error("STATUS_CONFLICT");
-        await tx.collaborationEvent.create({ data: { collaborationId: id, actorId: user.id, action, message: message ?? "Creator started the campaign.", metadata: { from: "READY_TO_START", to: "ACTIVE" } } });
-        await tx.notification.createMany({ data: brandRecipients.map(userId => ({
-          userId, type: "COLLABORATION_STARTED", title: "Creator started the campaign",
-          body: `${user.name} started work on ${collab.campaign.title}.`,
-          href: `/dashboard/brand/collaborations/${id}`,
-        })) });
-        return { status: "ACTIVE" };
-      }
-
       if (isCreator && action !== "CANCEL") throw new Error("BRAND_ONLY");
       const allowed: Record<string, string[]> = {
-        PAUSE: ["ACTIVE"], RESUME: ["ON_HOLD"], COMPLETE: ["ACTIVE"],
+        PAUSE: ["ACTIVE"], RESUME: ["ON_HOLD"],
         CANCEL: ["PENDING_START", "AGREEMENT_PENDING", "READY_TO_START", "NEGOTIATING", "AWAITING_PAYMENT", "ACTIVE", "ON_HOLD"],
       };
       if (!allowed[action].includes(collab.status)) throw new Error("INVALID_TRANSITION");
-
-      if (action === "COMPLETE") {
-        const [deliverableCount, unfinishedDeliverables] = await Promise.all([
-          tx.deliverable.count({ where: { collaborationId: id } }),
-          tx.deliverable.count({ where: { collaborationId: id, status: { not: "APPROVED" } } }),
-        ]);
-        if (deliverableCount === 0 || unfinishedDeliverables > 0) throw new Error("WORK_REMAINS");
-        const brandWallet = await tx.wallet.findUnique({ where: { brandId: collab.campaign.brand.id } });
-        const hold = brandWallet ? await tx.walletTransaction.findFirst({ where: { walletId: brandWallet.id, collaborationId: id, type: "ESCROW_HOLD", direction: "DEBIT" } }) : null;
-        if (brandWallet && hold) {
-          const alreadyReleased = await tx.walletTransaction.findFirst({ where: { walletId: brandWallet.id, collaborationId: id, type: "ESCROW_RELEASE", direction: "CREDIT" } });
-          if (!alreadyReleased) {
-            const released = await tx.wallet.updateMany({ where: { id: brandWallet.id, heldBalance: { gte: hold.amount } }, data: { heldBalance: { decrement: hold.amount } } });
-            if (released.count !== 1) throw new Error("ESCROW_BALANCE_MISMATCH");
-            const creatorWallet = await tx.wallet.upsert({ where: { creatorProfileId: collab.creatorProfile.id }, create: { creatorProfileId: collab.creatorProfile.id }, update: {} });
-            await tx.wallet.update({ where: { id: creatorWallet.id }, data: { balance: { increment: hold.amount } } });
-            await tx.walletTransaction.create({ data: { walletId: brandWallet.id, amount: hold.amount, direction: "DEBIT", type: "ESCROW_RELEASE", status: "COMPLETED", collaborationId: id, actorId: user.id, note: "Held campaign funds released after completion approval" } });
-            await tx.walletTransaction.create({ data: { walletId: creatorWallet.id, amount: hold.amount, direction: "CREDIT", type: "COLLABORATION_EARNED", status: "COMPLETED", collaborationId: id, actorId: user.id, note: "Campaign payment released for " + collab.campaign.title } });
-            await tx.notification.create({ data: { userId: collab.creatorProfile.userId, type: "WALLET_CREDITED", title: "Campaign payment released", body: "₹" + hold.amount.toLocaleString("en-IN") + " is now available in your Buildin wallet for " + collab.campaign.title + ". Buildin will transfer it to your bank account manually.", href: "/dashboard/creator" } });
-          }
-        }
-      }
 
       if (action === "CANCEL") {
         const brandWallet = await tx.wallet.findUnique({ where: { brandId: collab.campaign.brand.id } });
