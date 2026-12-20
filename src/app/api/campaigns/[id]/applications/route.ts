@@ -87,7 +87,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   // so use those as a fallback instead of rejecting an otherwise matching profile.
   const normalizeCategory = (value: string) => value.normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const profileCategories = profile.categories.map(normalizeCategory).filter(Boolean);
-  const requiredCategories = (campaign.creatorCategories.length ? campaign.creatorCategories : campaign.categories).map(normalizeCategory).filter(Boolean);
+  const requiredCategories = [...campaign.creatorCategories, ...campaign.categories].map(normalizeCategory).filter(Boolean);
   const categoryMatches = requiredCategories.length === 0 || requiredCategories.some((required) =>
     profileCategories.some((category) => category === required || category.includes(required) || required.includes(category))
   );
