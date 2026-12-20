@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 type Staff = { id: string; name: string; email: string; role: string; status: string; createdAt: string };
 type Payload = { staff: Staff[]; eligibleUsers: Staff[] };
-const pretty = (value: string) => value.toLowerCase().replaceAll("_", " ").replace(/\\b\\w/g, c => c.toUpperCase());
+const pretty = (value: string) => value.toLowerCase().replaceAll("_", " ").split(" ").map(word => word ? word[0].toUpperCase() + word.slice(1) : "").join(" ");
 
 export function AdminStaffManager() {
   const [data, setData] = useState<Payload>({ staff: [], eligibleUsers: [] });
