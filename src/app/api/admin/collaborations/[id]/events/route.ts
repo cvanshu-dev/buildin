@@ -54,8 +54,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (parsed.data.action === "CONTACT_LOGGED" && (!parsed.data.contactParty || !parsed.data.channel || !parsed.data.outcome)) {
     return NextResponse.json({ error: "Contact party, channel and outcome are required for a contact log." }, { status: 400 });
   }
-  if (parsed.data.action === "INTERNAL_REVIEW_COMPLETED" && !parsed.data.deliverableId) {
-    return NextResponse.json({ error: "Select the deliverable that was reviewed." }, { status: 400 });
+  if (["INTERNAL_REVIEW_COMPLETED", "DELIVERABLES_SENT_TO_BRAND", "BRAND_APPROVAL_RECORDED", "BRAND_CHANGES_REQUESTED"].includes(parsed.data.action) && !parsed.data.deliverableId) {
+    return NextResponse.json({ error: "Select the deliverable related to this review or brand response." }, { status: 400 });
   }
   if (parsed.data.deliverableId) {
     const deliverable = await prisma.deliverable.findFirst({ where: { id: parsed.data.deliverableId, collaborationId: id }, select: { id: true } });
