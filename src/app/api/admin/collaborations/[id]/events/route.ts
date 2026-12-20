@@ -36,9 +36,11 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     where: { collaborationId: id, action: { in: ["CONTACT_LOGGED", "INTERNAL_REVIEW_COMPLETED", "DELIVERABLES_SENT_TO_BRAND", "BRAND_APPROVAL_RECORDED", "BRAND_CHANGES_REQUESTED", "OPERATIONS_NOTE"] } },
     orderBy: { createdAt: "desc" },
     take: 100,
-    include: { actor: { select: { id: true, name: true, email: true } } },
   });
-  return NextResponse.json({ events });
+  const actorIds = [...new Set(events.map(event => event.actorId).filter((value): value is string => Boolean(value)))];
+  const actors = actorIds.length ? await prisma.user.findMany({ where: { id: { in: actorIds } }, select: { id: true, name: true, email: true } }) : [];
+  const actorMap = new Map(actors.map(user => [user.id, user]));
+  return NextResponse.json({ events: events.map(event => ({ ...event, actor: event.actorId ? actorMap.get(event.actorId) ?? null : null })) });
 }
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -69,12 +71,11 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const event = await prisma.$transaction(async tx => {
     const saved = await tx.collaborationEvent.create({
       data: { collaborationId: id, actorId: actor.id, action: parsed.data.action, message: parsed.data.message, metadata },
-      include: { actor: { select: { id: true, name: true, email: true } } },
     });
     await tx.auditLog.create({
       data: { actorId: actor.id, action: `COLLABORATION_${parsed.data.action}`, entityType: "Collaboration", entityId: id, metadata: { ...metadata, message: parsed.data.message } },
     });
-    return saved;
+    return { ...saved, actor: { id: actor.id, name: actor.name, email: actor.email } };
   });
   return NextResponse.json({ event }, { status: 201 });
 }
