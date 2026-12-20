@@ -17,7 +17,7 @@ type Overview = {
 const pretty = (s: string) => s.toLowerCase().replaceAll("_", " ").replace(/\b\w/g, c => c.toUpperCase());
 const money = (n: number | null | undefined) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n ?? 0);
 const date = (s: string) => new Date(s).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
-const tabs: Tab[] = ["Overview", "Users", "Campaigns", "Applications", "Collaborations", "Wallets", "Audit"];
+const tabs: Tab[] = ["Overview", "Users", "Campaigns", "Applications", "Verifications", "Collaborations", "Wallets", "Audit"];
 
 
 function Status({ value }: { value: string }) {
@@ -70,11 +70,11 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
         };
         const params = new URLSearchParams();
         if (q) params.set("q", q);
-        if (status) params.set(tab === "Verifications" ? "status" : "status", status);
-        if (tab !== "Verifications") params.set("page", String(page));
+        if (status) params.set("status", status);
+        params.set("page", String(page));
         const r = await fetch(`${endpoints[tab]}?${params.toString()}`, { cache: "no-store" });
         const d = await r.json(); if (!r.ok) throw new Error(d.error ?? `Could not load ${tab.toLowerCase()}`);
-        if (tab === "Verifications") { setItems(d.requests ?? []); setTotal((d.requests ?? []).length); setPageSize(Math.max(1, (d.requests ?? []).length)); }
+        if (tab === "Verifications") { setItems(d.requests ?? []); setTotal(d.total ?? 0); setPageSize(d.pageSize ?? 20); }
         else { setItems(d.items ?? []); setTotal(d.total ?? 0); setPageSize(d.pageSize ?? 20); }
         setManagers(d.managers ?? []);
       }
@@ -158,8 +158,8 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
       <div><p className="text-sm text-slate-600">Signed in as {name}</p><h2 className="mt-1 text-2xl font-semibold">Platform operations</h2><p className="mt-1 text-sm text-slate-500">{pretty(role)} access · protected operational controls</p></div>
       <button onClick={() => void load()} className="rounded-full border border-slate-200 px-4 py-2 text-sm">Refresh data</button>
     </div>
-    <nav className="mt-6 flex gap-2 overflow-x-auto pb-2 lg:hidden">{visibleTabs.map(t => <button key={t} onClick={() => { setTab(t); setPage(1); setStatus(""); setQ(""); }} className={`whitespace-nowrap rounded-full px-4 py-2 text-sm ${tab === t ? "bg-blue-600 font-semibold text-zinc-950" : "border border-slate-200 text-slate-700"}`}>{t === "Users" ? "Accounts" : t}</button>)}</nav>
-    {message && <p className="mt-4 rounded-xl border border-amber-300/20 bg-amber-300/5 px-4 py-3 text-sm text-amber-100">{message}</p>}
+    <nav className="mt-6 flex gap-2 overflow-x-auto pb-2 lg:hidden">{visibleTabs.map(t => <button key={t} onClick={() => { setTab(t); setPage(1); setStatus(""); setQ(""); }} className={`whitespace-nowrap rounded-full px-4 py-2 text-sm ${tab === t ? "bg-blue-600 font-semibold text-white" : "border border-slate-200 text-slate-700"}`}>{t === "Users" ? "Accounts" : t}</button>)}</nav>
+    {message && <p className="mt-4 rounded-xl border border-amber-300/20 bg-amber-50 px-4 py-3 text-sm text-amber-900">{message}</p>}
     {loading && <p className="py-5 text-sm text-slate-500">Loading {tab.toLowerCase()}…</p>}
 
     {tab === "Overview" && overview && <section className="mt-6 space-y-5">
@@ -185,10 +185,10 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
       <Panel title="Recent campaigns">{overview.recentCampaigns.map(c => <div key={c.id} className="flex justify-between gap-3 border-b border-white/5 py-3 text-sm"><div>{c.title}<p className="text-xs text-slate-500">{c.brand?.name ?? "Unknown brand"} · {c._count.applications} applications</p></div><Status value={c.status}/></div>)}{!overview.recentCampaigns.length && <Empty>No recent campaigns.</Empty>}</Panel>
     </section>}
 
-    {tab !== "Overview" && tab !== "Verifications" && <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+    {tab !== "Overview" && <div className="mt-6 flex flex-col gap-2 sm:flex-row">
       <input value={q} onChange={e=>{setQ(e.target.value);setPage(1);}} onKeyDown={e=>{if(e.key==="Enter")void load();}} placeholder="Search records…" className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm"/>
 
-      <select value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}} className="rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm text-slate-900"><option value="">All statuses</option>{(tab==="Campaigns"?["DRAFT","PUBLISHED","PAUSED","CLOSED"]:tab==="Applications"?["SUBMITTED","SHORTLISTED","ACCEPTED","REJECTED"]:tab==="Collaborations"?["AWAITING_PAYMENT","ACTIVE","COMPLETED","CANCELLED"]:tab==="Audit"?[]:["ACTIVE","SUSPENDED"]).map(x=><option key={x} value={x}>{pretty(x)}</option>)}</select>
+      <select value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}} className="rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm text-slate-900"><option value="">All statuses</option>{(tab==="Campaigns"?["DRAFT","PUBLISHED","PAUSED","CLOSED"]:tab==="Applications"?["SUBMITTED","SHORTLISTED","ACCEPTED","REJECTED"]:tab==="Collaborations"?["AWAITING_PAYMENT","ACTIVE","COMPLETED","CANCELLED"]:tab==="Verifications"?["PENDING","APPROVED","REJECTED"]:tab==="Audit"?[]:["ACTIVE","SUSPENDED"]).map(x=><option key={x} value={x}>{pretty(x)}</option>)}</select>
       <button onClick={()=>void load()} className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-zinc-950">Search</button>
     </div>}
 
@@ -243,7 +243,7 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
       </div>
     </div>}
 
-    {tab !== "Overview" && tab !== "Verifications" && total > pageSize && <div className="mt-5 flex items-center justify-between text-sm text-slate-600"><span>{total.toLocaleString("en-IN")} records · Page {page} of {Math.ceil(total/pageSize)}</span><div className="flex gap-2"><button disabled={page<=1} onClick={()=>setPage(p=>Math.max(1,p-1))} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-30">Previous</button><button disabled={page>=Math.ceil(total/pageSize)} onClick={()=>setPage(p=>p+1)} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-30">Next</button></div></div>}
+    {tab !== "Overview" && total > pageSize && <div className="mt-5 flex items-center justify-between text-sm text-slate-600"><span>{total.toLocaleString("en-IN")} records · Page {page} of {Math.ceil(total/pageSize)}</span><div className="flex gap-2"><button disabled={page<=1} onClick={()=>setPage(p=>Math.max(1,p-1))} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-30">Previous</button><button disabled={page>=Math.ceil(total/pageSize)} onClick={()=>setPage(p=>p+1)} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-30">Next</button></div></div>}
     </div></main>
   </div>;
 }
