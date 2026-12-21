@@ -22,13 +22,6 @@ type SocialAccount = {
   source?: string;
 };
 
-type VerificationItem = {
-  id: string;
-  status: "PENDING" | "APPROVED" | "REJECTED";
-  reviewNote: string | null;
-  reviewedAt: string | null;
-};
-
 type ProfileData = {
   id?: string;
   name?: string;
@@ -59,11 +52,6 @@ type ProfileResponse = {
   error?: string;
 };
 
-type VerificationResponse = {
-  item: VerificationItem | null;
-  error?: string;
-};
-
 type FormValues = Record<string, string>;
 
 export function ProfileWorkspace({
@@ -72,9 +60,6 @@ export function ProfileWorkspace({
   type: "CREATOR" | "BRAND";
 }) {
   const [profile, setProfile] = useState<ProfileData | null>(null);
-  const [verification, setVerification] =
-    useState<VerificationItem | null>(null);
-
   const [form, setForm] = useState<FormValues>({});
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -85,42 +70,23 @@ export function ProfileWorkspace({
   const [portfolioPublicId, setPortfolioPublicId] = useState("");
   const [portfolioResourceType, setPortfolioResourceType] = useState<"image" | "video" | "raw" | "">("");
   const [platform, setPlatform] = useState("INSTAGRAM");
-  const [creatorSection, setCreatorSection] = useState<"profile" | "portfolio" | "social" | "verification">("profile");
+  const [creatorSection, setCreatorSection] = useState<"profile" | "portfolio" | "social">("profile");
   const [handle, setHandle] = useState("");
   const [socialProfileUrl, setSocialProfileUrl] = useState("");
   const creatorCategoryOptions = ["Beauty & Skincare", "Fashion & Style", "Lifestyle", "Food & Beverage", "Travel", "Fitness & Wellness", "Technology", "Gaming", "Education", "Parenting", "Home & Decor", "Photography", "Art & Design", "Business & Finance", "Entertainment", "Automotive", "Sports", "Music", "Comedy", "Personal Care", "Luxury", "Pets", "Sustainability", "Other"];
 
-  // Load profile and latest verification status.
+  // Load profile data.
   const load = useCallback(async () => {
     try {
-      const [profileResponse, verificationResponse] = await Promise.all([
-        fetch("/api/profile", { cache: "no-store" }),
-        fetch("/api/verification", { cache: "no-store" }),
-      ]);
-
-      const profileData =
-        (await profileResponse.json()) as ProfileResponse;
-
-      const verificationData =
-        (await verificationResponse.json()) as VerificationResponse;
+      const profileResponse = await fetch("/api/profile", { cache: "no-store" });
+      const profileData = (await profileResponse.json()) as ProfileResponse;
 
       if (!profileResponse.ok) {
-        throw new Error(
-          profileData.error ?? "Unable to load profile."
-        );
-      }
-
-      if (!verificationResponse.ok) {
-        throw new Error(
-          verificationData.error ??
-            "Unable to load verification status."
-        );
+        throw new Error(profileData.error ?? "Unable to load profile.");
       }
 
       const current = profileData.profile;
-
       setProfile(current);
-      setVerification(verificationData.item ?? null);
 
       if (!current) return;
 
@@ -336,53 +302,6 @@ export function ProfileWorkspace({
     }
   }
 
-  // Submit or resubmit verification.
-  async function requestVerification() {
-    setBusy(true);
-    setMessage("");
-
-    try {
-      const response = await fetch("/api/verification", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({}),
-      });
-
-      const data = (await response.json()) as {
-        error?: string;
-        item?: VerificationItem;
-      };
-
-      if (!response.ok) {
-        throw new Error(
-          data.error ??
-            "Unable to submit verification request."
-        );
-      }
-
-      if (data.item) {
-        setVerification(data.item);
-      } else {
-        await load();
-      }
-
-      setMessage("Verification request submitted.");
-    } catch (error) {
-      setMessage(
-        error instanceof Error
-          ? error.message
-          : "Unable to submit verification request."
-      );
-
-      // Refresh in case the server already has a pending request.
-      await load();
-    } finally {
-      setBusy(false);
-    }
-  }
-
   const panel =
     "rounded-2xl border border-slate-200 bg-white p-5";
 
@@ -397,7 +316,7 @@ export function ProfileWorkspace({
   return (
     <div className="mt-8 space-y-6">
       {type === "CREATOR" && <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-2">
-        {([{id:"profile",label:"Profile details"},{id:"portfolio",label:"Portfolio"},{id:"social",label:"Social accounts"},{id:"verification",label:"Verification"}] as const).map(tab => <button key={tab.id} type="button" onClick={() => setCreatorSection(tab.id)} className={"rounded-xl px-4 py-2.5 text-sm font-semibold transition " + (creatorSection === tab.id ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-100")}>{tab.label}</button>)}
+        {([{id:"profile",label:"Profile details"},{id:"portfolio",label:"Portfolio"},{id:"social",label:"Social accounts"}] as const).map(tab => <button key={tab.id} type="button" onClick={() => setCreatorSection(tab.id)} className={"rounded-xl px-4 py-2.5 text-sm font-semibold transition " + (creatorSection === tab.id ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-100")}>{tab.label}</button>)}
       </div>}
       {type === "CREATOR" && creatorSection === "profile" && <section className={panel}>
         <h2 className="mb-2 text-lg font-semibold">Instagram profile photo</h2>
@@ -509,7 +428,7 @@ export function ProfileWorkspace({
           </section>}
 
           {creatorSection === "social" && <section className={panel}>
-            <h2 className="font-semibold">Social accounts</h2><p className="mt-1 text-xs text-slate-600">Add public profile links manually, or connect an Instagram professional account to fetch verified profile and performance data.</p>
+            <h2 className="font-semibold">Social accounts</h2><p className="mt-1 text-xs text-slate-600">Add public profile links manually, or connect an Instagram professional account to fetch profile and performance data.</p>
             <Link href="/dashboard/creator/analytics" className="mt-3 inline-flex rounded-xl bg-gradient-to-r from-fuchsia-600 to-orange-500 px-4 py-2.5 text-sm font-semibold text-white">Connect Instagram and view analytics</Link>
 
             <div className="mt-4 grid gap-3 md:grid-cols-2">
@@ -569,72 +488,6 @@ export function ProfileWorkspace({
         </>
       )}
 
-      {/* Verification */}
-      {(type === "BRAND" || creatorSection === "verification") && <section className={panel}>
-        <h2 className="font-semibold">Verification</h2>
-
-        {verification?.status === "APPROVED" ? (
-          <div className="mt-3">
-            <p className="font-medium text-emerald-700">
-              ✓ Your {type === "BRAND" ? "brand" : "creator"} is verified
-            </p>
-
-            <p className="mt-1 text-sm text-slate-600">
-              Your verification request has been approved.
-            </p>
-
-            {verification.reviewedAt && (
-              <p className="mt-2 text-xs text-slate-500">
-                Approved on{" "}
-                {new Date(
-                  verification.reviewedAt
-                ).toLocaleDateString()}
-              </p>
-            )}
-          </div>
-        ) : verification?.status === "PENDING" ? (
-          <div className="mt-3">
-            <p className="font-medium text-amber-700">
-              Verification pending
-            </p>
-
-            <p className="mt-1 text-sm text-slate-600">
-              Your profile is currently under manual review.
-            </p>
-          </div>
-        ) : (
-          <div className="mt-3">
-            {verification?.status === "REJECTED" && (
-              <div className="mb-3">
-                <p className="font-medium text-red-700">
-                  Verification rejected
-                </p>
-
-                {verification.reviewNote && (
-                  <p className="mt-1 text-sm text-slate-600">
-                    Reason: {verification.reviewNote}
-                  </p>
-                )}
-              </div>
-            )}
-
-            <p className="text-sm text-slate-600">
-              Submit your profile for manual review. Do not upload
-              passwords or payment details.
-            </p>
-
-            <button
-              disabled={busy}
-              onClick={requestVerification}
-              className="mt-3 rounded-full border border-lime-300/40 px-5 py-2 text-sm text-blue-700 disabled:opacity-50"
-            >
-              {verification?.status === "REJECTED"
-                ? "Resubmit verification"
-                : "Request verification"}
-            </button>
-          </div>
-        )}
-      </section>}
 
 <>
         {type === "CREATOR" && creatorSection === "profile" && <section className={panel}>
