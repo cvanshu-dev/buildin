@@ -219,7 +219,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         return { application: updated, collaboration };
       }
       return { application: updated };
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    }, {
+      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+      maxWait: 10_000,
+      timeout: 30_000,
+    });
 
     return NextResponse.json(result);
   } catch (error) {
