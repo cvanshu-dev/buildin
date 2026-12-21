@@ -1,5 +1,3 @@
-import { CollaborationActivityManager } from "@/components/collaboration-activity-manager";
-import { CollaborationTaskManager } from "@/components/collaboration-task-manager";
 import { CollaborationPayoutPanel } from "@/components/collaboration-payout-panel";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -31,7 +29,7 @@ export default async function CollaborationOperationsDetail({params}:{params:Pro
   const creatorName=item.creatorProfile.displayName||item.creatorProfile.user.name;
   const creatorPayable=(item.pricing?.creatorCompensation??item.agreedAmount??0)-(item.pricing?.creatorPlatformFee??0);
   return <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-8">
-    <Link href="/dashboard/admin/operations" className="text-sm font-semibold text-blue-700">← Operations queue</Link>
+    <Link href="/dashboard/admin/operations" className="text-sm font-semibold text-blue-700 hover:text-blue-800">← Operations queue</Link>
     <header className="rounded-2xl border border-slate-200 bg-white p-6">
       <p className="text-xs font-bold uppercase tracking-wider text-blue-600">Managed collaboration</p>
       <h1 className="mt-2 text-2xl font-bold text-slate-950">{item.campaign.title}</h1>
@@ -42,28 +40,19 @@ export default async function CollaborationOperationsDetail({params}:{params:Pro
       <div className="rounded-2xl border border-slate-200 bg-white p-5"><h2 className="font-semibold">Creator contact</h2><p className="mt-3 text-sm font-semibold">{creatorName}</p><p className="mt-1 text-sm text-slate-600">{item.creatorProfile.user.email}</p><p className="mt-1 text-sm">{item.creatorProfile.user.contactPhone?<a className="font-semibold text-blue-700 underline" href={"tel:"+item.creatorProfile.user.contactPhone}>{item.creatorProfile.user.contactPhone}</a>:"No phone number"}</p></div>
     </section>
     <CollaborationOperationsControls collaborationId={id} canAssign={["ADMIN","SUPER_ADMIN"].includes(actor.role)} canSetPricing={isFinance&&["PENDING_START","AGREEMENT_PENDING"].includes(item.status)} canActivate={["ADMIN","SUPER_ADMIN"].includes(actor.role)||(actor.role==="CAMPAIGN_MANAGER"&&item.assignment?.managerId===actor.id)} currentStatus={item.status} currentManagerId={item.assignment?.managerId??null} currentManagerName={item.assignment?.manager.name??null} agreedAmount={item.agreedAmount??0} />
-    <section className="grid gap-4 lg:grid-cols-2">
-      <div className="rounded-2xl border border-slate-200 bg-white p-5">
-        <h2 className="font-semibold">Assignment</h2>
-        <p className="mt-2 text-sm text-slate-600">{item.assignment?.manager.name??"No campaign manager assigned"}</p>
-      </div>
-      <div className="rounded-2xl border border-slate-200 bg-white p-5">
-        <h2 className="font-semibold">Pricing breakdown</h2>
-        <div className="mt-3 space-y-2 text-sm">
-          <div className="flex justify-between"><span className="text-slate-500">Creator compensation</span><b>{money(item.pricing?.creatorCompensation??item.agreedAmount)}</b></div>
-          <div className="flex justify-between"><span className="text-slate-500">Brand platform fee</span><b>{money(item.pricing?.brandPlatformFee)}</b></div>
-          <div className="flex justify-between"><span className="text-slate-500">Creator platform fee</span><b>{money(item.pricing?.creatorPlatformFee)}</b></div>
-          <div className="flex justify-between"><span className="text-slate-500">Management fee</span><b>{money(item.pricing?.managementFee)}</b></div>
-          <div className="mt-3 border-t border-slate-100 pt-3 flex justify-between text-base"><b>Brand total before taxes</b><b>{money((item.pricing?.creatorCompensation??item.agreedAmount??0)+(item.pricing?.brandPlatformFee??0)+(item.pricing?.managementFee??0))}</b></div>
-          <div className="flex justify-between text-sm"><span className="text-slate-500">Creator wallet payout</span><b>{money(creatorPayable)}</b></div>
-        </div>
+    <section className="rounded-2xl border border-slate-200 bg-white p-5">
+      <h2 className="font-semibold">Pricing breakdown</h2>
+      <div className="mt-3 max-w-xl space-y-2 text-sm">
+        <div className="flex justify-between"><span className="text-slate-500">Creator compensation</span><b>{money(item.pricing?.creatorCompensation??item.agreedAmount)}</b></div>
+        <div className="flex justify-between"><span className="text-slate-500">Brand platform fee</span><b>{money(item.pricing?.brandPlatformFee)}</b></div>
+        <div className="flex justify-between"><span className="text-slate-500">Creator platform fee</span><b>{money(item.pricing?.creatorPlatformFee)}</b></div>
+        <div className="flex justify-between"><span className="text-slate-500">Management fee</span><b>{money(item.pricing?.managementFee)}</b></div>
+        <div className="mt-3 border-t border-slate-100 pt-3 flex justify-between text-base"><b>Brand total before taxes</b><b>{money((item.pricing?.creatorCompensation??item.agreedAmount??0)+(item.pricing?.brandPlatformFee??0)+(item.pricing?.managementFee??0))}</b></div>
+        <div className="flex justify-between text-sm"><span className="text-slate-500">Creator wallet payout</span><b>{money(creatorPayable)}</b></div>
       </div>
     </section>
-    <CollaborationTaskManager collaborationId={id} />
-    <CollaborationActivityManager collaborationId={id} deliverables={item.deliverables.map(d => ({ id: d.id, title: d.title, status: d.status }))} />
     <section className="grid gap-4 lg:grid-cols-2">
       <div className="rounded-2xl border border-slate-200 bg-white p-5"><h2 className="font-semibold">Logistics</h2><p className="mt-3 text-sm text-slate-600">Location: {item.logistics?.shootLocation??"Not set"}</p><p className="mt-1 text-sm text-slate-600">Shoot: {item.logistics?.shootAt?.toLocaleString("en-IN")??"Not scheduled"}</p><p className="mt-1 text-sm text-slate-600">Product: {item.logistics?.shipmentStatus??"Not configured"}</p></div>
-      
     </section>
     <section className="rounded-2xl border border-slate-200 bg-white p-5">
       <h2 className="font-semibold">Deliverable history</h2>
