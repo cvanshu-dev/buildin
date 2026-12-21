@@ -64,19 +64,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
           },
         },
       },
-      verificationRequests: {
-        orderBy: { createdAt: "desc" },
-        take: 10,
-        select: {
-          id: true,
-          status: true,
-          note: true,
-          reviewNote: true,
-          createdAt: true,
-          reviewedAt: true,
-          reviewer: { select: { name: true, email: true } },
-        },
-      },
+
       _count: {
         select: {
           openedDisputes: true,
