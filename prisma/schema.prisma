@@ -24,8 +24,6 @@ model User {
   accounts             Account[]
   brandMemberships     BrandMember[]
   creatorProfile       CreatorProfile?
-  verificationRequests VerificationRequest[] @relation("VerificationApplicant")
-  reviews              VerificationRequest[] @relation("VerificationReviewer")
   sentMessages         CollaborationMessage[]
   notifications        Notification[]
   auditEvents          AuditLog[]
@@ -179,22 +177,6 @@ model SocialAccount {
   @@index([creatorProfileId])
 }
 
-
-model VerificationRequest {
-  id           String    @id @default(cuid())
-  userId       String
-  status       String    @default("PENDING")
-  note         String?
-  reviewNote   String?
-  reviewedById String?
-  reviewedAt   DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-  applicant    User      @relation("VerificationApplicant", fields: [userId], references: [id], onDelete: Cascade)
-  reviewer     User?     @relation("VerificationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
-  @@index([status, createdAt])
-  @@index([userId, createdAt])
-}
 
 model Campaign {
   id             String   @id @default(cuid())
