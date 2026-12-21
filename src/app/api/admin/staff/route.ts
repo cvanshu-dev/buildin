@@ -12,7 +12,7 @@ export async function GET() {
   if (!["ADMIN", "SUPER_ADMIN"].includes(actor.role)) return NextResponse.json({ error: "Only the administrator can manage operational staff." }, { status: 403 });
   const select = { id: true, name: true, email: true, role: true, status: true, createdAt: true } as const;
   const [staff, eligibleUsers] = await Promise.all([
-    prisma.user.findMany({ where: { role: { in: [...staffRoles] } }, orderBy: [{ role: "asc" }, { name: "asc" }], select }),
+    prisma.user.findMany({ where: { role: { in: ["CAMPAIGN_MANAGER", "FINANCE_MANAGER", "ADMIN", "SUPER_ADMIN"] } }, orderBy: [{ role: "asc" }, { name: "asc" }], select }),
     prisma.user.findMany({ where: { role: "PENDING", status: "ACTIVE", creatorProfile: null, brandMemberships: { none: {} } }, orderBy: { name: "asc" }, take: 100, select }),
   ]);
   return NextResponse.json({ staff, eligibleUsers });
