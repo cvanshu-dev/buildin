@@ -26,10 +26,11 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
   const collaboration = await prisma.collaboration.findFirst({
     where: { id, ...(actor.role === "CAMPAIGN_MANAGER" ? { assignment: { managerId: actor.id } } : {}) },
-    include: { deliverables: true },
+    include: { deliverables: true, assignment: { select: { managerId: true } } },
   });
   if (!collaboration) return NextResponse.json({ error: "Collaboration not found or not assigned to you." }, { status: 404 });
-  if (collaboration.status !== "ACTIVE") return NextResponse.json({ error: "Deliverable URLs can only be finalized for an active collaboration." }, { status: 409 });
+  if (!collaboration.assignment?.managerId) return NextResponse.json({ error: "Assign an operational manager before recording deliverable URLs." }, { status: 409 });
+  if (!["READY_TO_START", "ACTIVE"].includes(collaboration.status)) return NextResponse.json({ error: "Deliverable URLs can only be finalized after brand approval." }, { status: 409 });
 
   const existingIds = new Set(collaboration.deliverables.map(item => item.id));
   const submittedIds = parsed.data.submissions.filter(item => item.deliverableId).map(item => item.deliverableId as string);
@@ -59,9 +60,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       await tx.deliverableSubmission.create({ data: { deliverableId, version, assetUrl: submission.url, submittedById: actor.id, note: "Published deliverable URL recorded by Buildin operations." } });
       saved.push({ deliverableId, title: submission.title, url: submission.url, version });
     }
-    const changed = await tx.collaboration.updateMany({ where: { id, status: "ACTIVE" }, data: { status: "READY_FOR_PAYOUT" } });
+    const changed = await tx.collaboration.updateMany({ where: { id, status: { in: ["READY_TO_START", "ACTIVE"] } }, data: { status: "READY_FOR_PAYOUT" } });
     if (changed.count !== 1) throw new Error("STATE_CHANGED");
-    await tx.collaborationEvent.create({ data: { collaborationId: id, actorId: actor.id, action: "DELIVERABLE_URLS_RECORDED", message: "Buildin operations recorded the published deliverable URLs and marked the collaboration ready for payout.", metadata: { submissions: saved } } });
+    await tx.collaborationEvent.create({ data: { collaborationId: id, actorId: actor.id, action: "DELIVERABLE_URLS_RECORDED", message: "Buildin operations recorded the published deliverable URLs and marked the brand-approved collaboration ready for payout.", metadata: { submissions: saved } } });
     await tx.auditLog.create({ data: { actorId: actor.id, action: "COLLABORATION_DELIVERABLE_URLS_RECORDED", entityType: "Collaboration", entityId: id, metadata: { submissions: saved } } });
     return saved;
   }).catch(error => {
