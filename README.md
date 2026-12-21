@@ -33,10 +33,9 @@ Public account types are **BRAND** and **CREATOR**. Modelling, UGC and other dis
 - `npm run db:studio` — Prisma Studio
 
 ## Authentication
-- `/sign-up`, `/sign-in`, `/forgot-password`, `/reset-password`, `/verify-email`
+- `/sign-up`, `/sign-in`, `/forgot-password`, `/reset-password`
 - Better Auth API: `/api/auth/[...all]`
-- Email verification is required for email/password sign-in.
-- Password reset and verification emails use the Resend HTTP API.
+- Password reset emails use the Resend HTTP API.
 - Google OAuth is optional and only shown when configured.
 - The Better Auth secret must be a unique, random secret in every deployed environment. Never commit `.env`.
 
@@ -62,19 +61,19 @@ Home, About, For Brands, For Creators, How It Works, Managed Campaigns, Marketpl
 
 ## Current implementation status
 
-The repository already contains the main marketplace foundation: authentication, role-aware onboarding, creator and brand profiles, creator portfolios and social links, campaign creation and discovery, applications, invitations, brand shortlists, collaborations, deliverables and versioned submissions, collaboration messaging, agreement records and versions, verification requests, notifications, audit logs, staff administration, and the Phase 5 Cloudinary media workflow.
+The repository already contains the main marketplace foundation: authentication, role-aware onboarding, creator and brand profiles, creator portfolios and social links, campaign creation and discovery, applications, invitations, brand shortlists, collaborations, deliverables and versioned submissions, collaboration messaging, agreement records and versions, notifications, audit logs, staff administration, and the Phase 5 Cloudinary media workflow.
 
 The presence of a database model or API route does not by itself prove that every end-to-end workflow is complete or production-ready. Validate each flow in staging before marking it complete.
 
 ## Roadmap and remaining work
 
 ### Implemented foundation — verify end to end
-- Authentication, email verification, password reset and optional Google sign-in.
+- Authentication, password reset and optional Google sign-in.
 - Brand/creator onboarding and role restrictions.
 - Creator profiles, brand profiles, portfolios and social username fields.
 - Campaigns, applications, invitations and shortlists.
 - Collaboration records, messages, agreements and deliverable submissions.
-- Verification queue, notifications, audit records and staff administration.
+- Notifications, audit records and staff administration.
 
 ### Phase 5 — Media management (current)
 - Finish and validate Cloudinary signed upload flows for avatars, logos, portfolio items, campaign covers/briefs and deliverable attachments.
@@ -101,9 +100,7 @@ The presence of a database model or API route does not by itself prove that ever
 - Complete collaboration messaging, unread counts, read states and attachment handling.
 - Add moderation/reporting controls and message retention rules.
 
-### Phase 9 — Verification, trust and safety
-- Complete manual creator/brand verification and reviewer workflows.
-- Add evidence upload and review where needed, with clear status and audit history.
+### Phase 9 — Trust and safety
 - Add reporting, blocking, account suspension and appeal workflows.
 - Instagram Business Login and creator analytics are available through the official Meta API. Avoid scraping or third-party Instagram data providers.
 
