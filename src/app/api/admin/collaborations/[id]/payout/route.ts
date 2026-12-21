@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
 
-const allowed = ["ADMIN", "SUPER_ADMIN", "FINANCE_MANAGER"];
+const allowed = ["ADMIN", "SUPER_ADMIN", "FINANCE_MANAGER", "CAMPAIGN_MANAGER"];
 
 export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) {
   const actor = await getCurrentUser();
@@ -19,9 +19,11 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
       campaign: { select: { title: true, brand: { select: { id: true } } } },
       pricing: { select: { creatorCompensation: true, creatorPlatformFee: true, brandPlatformFee: true, managementFee: true } },
       deliverables: { select: { id: true, assetUrl: true } },
+      assignment: { select: { managerId: true } },
     },
   });
   if (!collaboration) return NextResponse.json({ error: "Collaboration not found." }, { status: 404 });
+  if (actor.role === "CAMPAIGN_MANAGER" && collaboration.assignment?.managerId !== actor.id) return NextResponse.json({ error: "Only the assigned manager can pay out this collaboration." }, { status: 403 });
   if (collaboration.status !== "READY_FOR_PAYOUT") return NextResponse.json({ error: "Record and finalize all deliverable URLs before paying the creator." }, { status: 409 });
   if (!collaboration.pricing) return NextResponse.json({ error: "Collaboration pricing has not been finalized." }, { status: 409 });
   if (!collaboration.deliverables.length || collaboration.deliverables.some(item => !item.assetUrl)) return NextResponse.json({ error: "Every required deliverable must have a saved published URL before payout." }, { status: 409 });
