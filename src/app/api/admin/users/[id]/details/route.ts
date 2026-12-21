@@ -18,7 +18,6 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
       id: true,
       name: true,
       email: true,
-      emailVerified: true,
       image: true,
       role: true,
       status: true,
