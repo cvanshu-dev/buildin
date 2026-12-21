@@ -3,21 +3,21 @@
 import { useCallback, useEffect, useState } from "react";
 import { AdminWalletManager } from "@/components/admin-wallet-manager";
 
-type Tab = "Overview" | "Users" | "Verifications" | "Wallets" | "Audit";
+type Tab = "Overview" | "Users" | "Wallets" | "Audit";
 // API payloads are heterogeneous across the admin tables; keep this boundary explicit.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = Record<string, any>;
 type Overview = {
-  metrics: { users: number; activeUsers: number; suspendedUsers: number; brands: number; creators: number; pendingVerifications: number; pendingDisputes: number; committedAmount: number };
+  metrics: { users: number; activeUsers: number; suspendedUsers: number; brands: number; creators: number; pendingDisputes: number; committedAmount: number };
   campaignCounts: Record<string, number>; applicationCounts: Record<string, number>;
   collaborationCounts: Record<string, number>; deliverableCounts: Record<string, number>;
   recentUsers: Row[]; recentCampaigns: Row[]; recentCollaborations: Row[]; recentAudit: Row[];
-  permissions: { canManageUsers: boolean; canManageCampaigns: boolean; canReviewVerification: boolean; canViewAudit: boolean; canViewUsers: boolean };
+  permissions: { canManageUsers: boolean; canManageCampaigns: boolean; canViewAudit: boolean; canViewUsers: boolean };
 };
 const pretty = (s: string) => s.toLowerCase().replaceAll("_", " ").replace(/\b\w/g, c => c.toUpperCase());
 const money = (n: number | null | undefined) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n ?? 0);
 const date = (s: string) => new Date(s).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
-const tabs: Tab[] = ["Overview", "Users", "Verifications", "Wallets", "Audit"];
+const tabs: Tab[] = ["Overview", "Users", "Wallets", "Audit"];
 
 
 function Status({ value }: { value: string }) {
@@ -65,7 +65,7 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
         setOverview(d);
       } else {
         const endpoints: Partial<Record<Tab, string>> = {
-          Users: "/api/admin/users", Verifications: "/api/verification", Wallets: "/api/admin/wallets", Audit: "/api/admin/audit",
+          Users: "/api/admin/users", Wallets: "/api/admin/wallets", Audit: "/api/admin/audit",
         };
         const params = new URLSearchParams();
         if (q) params.set("q", q);
@@ -73,8 +73,7 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
         params.set("page", String(page));
         const r = await fetch(`${endpoints[tab]}?${params.toString()}`, { cache: "no-store" });
         const d = await r.json(); if (!r.ok) throw new Error(d.error ?? `Could not load ${tab.toLowerCase()}`);
-        if (tab === "Verifications") { setItems(d.requests ?? []); setTotal(d.total ?? 0); setPageSize(d.pageSize ?? 20); }
-        else { setItems(d.items ?? []); setTotal(d.total ?? 0); setPageSize(d.pageSize ?? 20); }
+        setItems(d.items ?? []); setTotal(d.total ?? 0); setPageSize(d.pageSize ?? 20);
         setManagers(d.managers ?? []);
       }
     } catch (e) { setMessage(e instanceof Error ? e.message : "Request failed"); }
@@ -110,14 +109,12 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
   }
 
   const canUsers = role === "SUPER_ADMIN" || role === "ADMIN";
-  const canVerify = ["SUPER_ADMIN", "ADMIN"].includes(role);
   const canAudit = ["SUPER_ADMIN", "ADMIN"].includes(role);
   const visibleTabs = tabs.filter(t => {
     if (t === "Users") return canUsers;
     
     if (t === "Audit") return canAudit;
     if (t === "Wallets") return ["ADMIN","SUPER_ADMIN","FINANCE_MANAGER"].includes(role);
-    if (t === "Verifications") return canVerify;
     return true;
   });
 
@@ -126,7 +123,7 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
       <div className="mb-5 flex h-12 items-center justify-center whitespace-nowrap px-2 group-hover/adminnav:justify-start"><span className="text-lg font-black text-slate-950">B<span className="text-blue-600">.</span></span><span className="ml-2 hidden text-sm font-extrabold text-slate-950 group-hover/adminnav:inline">BUILDIN ADMIN</span></div>
       <p className="mb-2 hidden px-3 text-[10px] font-bold uppercase tracking-[.16em] text-slate-400 group-hover/adminnav:block">Operations</p>
       <nav aria-label="Admin navigation" className="space-y-1">
-        {visibleTabs.map((t) => <button key={t} title={t} aria-label={t} onClick={() => { setTab(t); setPage(1); setStatus(""); setQ(""); }} className={`flex w-full items-center justify-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition group-hover/adminnav:justify-start ${tab === t ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}><span className="w-5 shrink-0 text-center text-base">{({"Overview":"⌂","Users":"♙","Verifications":"✓","Wallets":"₹","Audit":"≡"} as Record<string,string>)[t]}</span><span className="hidden whitespace-nowrap group-hover/adminnav:inline">{t === "Users" ? "Accounts" : t}</span></button>)}
+        {visibleTabs.map((t) => <button key={t} title={t} aria-label={t} onClick={() => { setTab(t); setPage(1); setStatus(""); setQ(""); }} className={`flex w-full items-center justify-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition group-hover/adminnav:justify-start ${tab === t ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}><span className="w-5 shrink-0 text-center text-base">{({"Overview":"⌂","Users":"♙","Wallets":"₹","Audit":"≡"} as Record<string,string>)[t]}</span><span className="hidden whitespace-nowrap group-hover/adminnav:inline">{t === "Users" ? "Accounts" : t}</span></button>)}
       </nav>
       <div className="absolute bottom-3 left-2 right-2 hidden rounded-xl border border-slate-200 p-3 group-hover/adminnav:block"><p className="text-xs font-semibold text-slate-800">Admin console</p><p className="mt-1 text-[11px] leading-5 text-slate-500">{pretty(role)} · Protected operations</p></div>
     </div></aside>
@@ -145,8 +142,7 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
           ["Accounts", overview.metrics.users, `${overview.metrics.brands} brands · ${overview.metrics.creators} creators`],
           ["Campaigns", Object.values(overview.campaignCounts).reduce((a,b)=>a+b,0), `${overview.campaignCounts.PUBLISHED ?? 0} published`],
           ["Collaborations", Object.values(overview.collaborationCounts).reduce((a,b)=>a+b,0), `${overview.collaborationCounts.ACTIVE ?? 0} active`],
-          ["Awaiting payment", overview.collaborationCounts.AWAITING_PAYMENT ?? 0, "Accepted deals awaiting verification"],
-          ...(canVerify ? [["Pending verifications", overview.metrics.pendingVerifications, "Creator and brand checks awaiting review"] as const] : []),
+          ["Awaiting payment", overview.collaborationCounts.AWAITING_PAYMENT ?? 0, "Accepted deals awaiting payment"],
           ["Committed value", money(overview.metrics.committedAmount), "Agreed amounts, not cash received or paid"],
           ["Active accounts", overview.metrics.activeUsers, "Accounts currently enabled"],
           ["Suspended accounts", overview.metrics.suspendedUsers, "Accounts blocked from access"],
@@ -164,17 +160,11 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
     {tab !== "Overview" && <div className="mt-6 flex flex-col gap-2 sm:flex-row">
       <input value={q} onChange={e=>{setQ(e.target.value);setPage(1);}} onKeyDown={e=>{if(e.key==="Enter")void load();}} placeholder="Search records…" className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm"/>
 
-      <select value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}} className="rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm text-slate-900"><option value="">All statuses</option>{(tab==="Verifications"?["PENDING","APPROVED","REJECTED"]:tab==="Audit"?[]:["ACTIVE","SUSPENDED"]).map(x=><option key={x} value={x}>{pretty(x)}</option>)}</select>
+      <select value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}} className="rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm text-slate-900"><option value="">All statuses</option>{(tab==="Audit"?[]:["ACTIVE","SUSPENDED"]).map(x=><option key={x} value={x}>{pretty(x)}</option>)}</select>
       <button onClick={()=>void load()} className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-zinc-950">Search</button>
     </div>}
 
     {tab === "Users" && <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>{["Account","Role","Brand / Creator","Joined","Status","Action"].map(x=><th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody>{items.map(u=><tr key={u.id} className="border-t border-white/5"><td className="px-4 py-4">{u.name}<p className="text-xs text-slate-500">{u.email}</p></td><td className="px-4 py-4"><span className="font-medium text-slate-800">{pretty(u.role)}</span></td><td className="px-4 py-4 text-slate-600">{u.brandMemberships?.[0]?.brand.name ?? u.creatorProfile?.displayName ?? [u.creatorProfile?.city,u.creatorProfile?.state].filter(Boolean).join(", ") ?? "—"}</td><td className="px-4 py-4 text-slate-600">{date(u.createdAt)}</td><td className="px-4 py-4"><Status value={u.status}/></td><td className="px-4 py-4"><div className="flex flex-wrap gap-2">{canUsers && <ActionButton disabled={userDetailLoading} onClick={()=>void openUserDetails(u.id)}>View details</ActionButton>}{["ADMIN","SUPER_ADMIN"].includes(role) && <ActionButton danger={u.status==="ACTIVE"} disabled={busy.includes(u.id)} onClick={()=>{const next=u.status==="ACTIVE"?"SUSPENDED":"ACTIVE";if(window.confirm(`${next==="SUSPENDED"?"Suspend":"Reactivate"} ${u.name}?`))void mutate(`/api/admin/users/${u.id}`,{status:next},"Account status updated.");}}>{u.status==="ACTIVE"?"Suspend":"Reactivate"}</ActionButton>}</div></td></tr>)}</tbody></table>{!items.length&&<Empty>No matching users.</Empty>}</div>}
-
-    {tab === "Verifications" && <div className="mt-4 space-y-3">
-      <p className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">Review creator profiles and submitted Instagram usernames. Buildin does not automatically collect Instagram metrics.</p>
-      {items.map(v=><article key={v.id} className="rounded-2xl border border-slate-200 p-5"><div className="flex flex-wrap justify-between gap-3"><div className="font-medium">{v.applicant.creatorProfile?.displayName || v.applicant.name}<p className="text-xs text-slate-500">{v.applicant.email} · {pretty(v.applicant.role)} · {date(v.createdAt)}</p><p className="text-xs text-slate-500">{[v.applicant.creatorProfile?.city,v.applicant.creatorProfile?.state].filter(Boolean).join(", ")}</p></div><Status value={v.status}/></div>{v.note&&<p className="mt-3 text-sm text-slate-700">{v.note}</p>}
-      {v.applicant.role === "CREATOR" && <p className="mt-3 text-sm text-slate-600">Instagram username: {(v.applicant.creatorProfile?.socialAccounts ?? []).find((social:Row) => social.platform === "INSTAGRAM")?.handle ?? "Not provided"}</p>}
-      {v.reviewNote&&<p className="mt-2 text-xs text-slate-500">Review note: {v.reviewNote}</p>}{v.status==="PENDING"&&<div className="mt-4 flex gap-2"><ActionButton disabled={!!busy} onClick={()=>{const note=window.prompt("Optional review note:");if(note!==null)void mutate("/api/verification",{id:v.id,decision:"APPROVED",reviewNote:note},"Verification approved.");}}>Approve</ActionButton><ActionButton danger disabled={!!busy} onClick={()=>{const note=window.prompt("Reason for rejection:");if(note!==null)void mutate("/api/verification",{id:v.id,decision:"REJECTED",reviewNote:note},"Verification rejected.");}}>Reject</ActionButton></div>}</article>)}{!items.length&&<Empty>No verification requests.</Empty>}</div>}
 
     {tab === "Wallets" && <AdminWalletManager/>}
     {tab === "Audit" && <div className="mt-4 space-y-2">{items.map(a=><article key={a.id} className="flex flex-col justify-between gap-2 rounded-xl border border-slate-200 p-4 sm:flex-row"><div className="text-sm font-medium">{pretty(a.action)}<p className="mt-1 text-xs text-slate-500">{a.actor?.name ?? "System"} · {a.actor?.email ?? "—"} · {a.entityType} / {a.entityId}</p>{a.metadata&&<p className="mt-1 break-all text-xs text-zinc-600">{JSON.stringify(a.metadata)}</p>}</div><time className="text-xs text-slate-500">{new Date(a.createdAt).toLocaleString("en-IN")}</time></article>)}{!items.length&&<Empty>No audit events recorded.</Empty>}<p className="text-xs text-slate-500">Audit records are append-only; editing and deletion are not exposed.</p></div>}
@@ -195,7 +185,6 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
           <Panel title="Social accounts">{selectedUser.user.creatorProfile?.socialAccounts?.length ? selectedUser.user.creatorProfile.socialAccounts.map((social:Row)=><div key={social.platform} className="border-b border-slate-100 py-2 text-sm last:border-0"><p className="font-medium">{social.platform} · @{social.handle}</p><p className="text-xs text-slate-500">{social.followers == null ? "Follower count not provided" : social.followers.toLocaleString("en-IN")+" followers"} · {social.source}</p></div>) : <Empty>No social accounts.</Empty>}</Panel>
         </div>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
-          <Panel title="Verification history">{selectedUser.user.verificationRequests?.length ? selectedUser.user.verificationRequests.map((request:Row)=><div key={request.id} className="border-b border-slate-100 py-2 text-sm last:border-0"><div className="flex justify-between gap-2"><Status value={request.status}/><span className="text-xs text-slate-500">{date(request.createdAt)}</span></div>{request.note && <p className="mt-1 text-slate-600">{request.note}</p>}{request.reviewNote && <p className="mt-1 text-xs text-slate-500">Review: {request.reviewNote}</p>}</div>) : <Empty>No verification requests.</Empty>}</Panel>
         </div>
         <div className="mt-4"><Panel title="Recent account audit events">{selectedUser.recentAudit?.length ? selectedUser.recentAudit.map((event:Row)=><div key={event.id} className="flex flex-wrap justify-between gap-2 border-b border-slate-100 py-2 text-sm last:border-0"><div>{pretty(event.action)}<p className="text-xs text-slate-500">{event.actor?.name ?? "System"}</p></div><time className="text-xs text-slate-500">{new Date(event.createdAt).toLocaleString("en-IN")}</time></div>) : <Empty>No account-specific audit events.</Empty>}</Panel></div>
       </div>
