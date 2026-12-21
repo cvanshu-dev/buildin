@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 
 type Manager = { id: string; name: string; email: string; role?: string; status?: string };
 export function CollaborationOperationsControls({
-  collaborationId, canAssign, canSetPricing, canActivate, currentStatus, currentManagerId, currentManagerName, agreedAmount,
+  collaborationId, canAssign, canSetPricing, currentManagerId, currentManagerName, agreedAmount,
 }: {
-  collaborationId: string; canAssign: boolean; canSetPricing: boolean; canActivate: boolean; currentStatus: string;
+  collaborationId: string; canAssign: boolean; canSetPricing: boolean;
   currentManagerId: string | null; currentManagerName: string | null; agreedAmount: number;
 }) {
   const [managers,setManagers]=useState<Manager[]>([]);
