@@ -5,7 +5,7 @@ import { useState } from "react";
 type DeliverableRow = { id?: string; title: string; url: string };
 const money = (n: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n);
 
-export function CollaborationPayoutPanel({ collaborationId, initialStatus, creatorName, creatorPayable, deliverables, canPay }: {
+export function CollaborationPayoutPanel({ collaborationId, initialStatus, creatorName, creatorPayable, deliverables, canPay, hasAssignedManager }: {
   collaborationId: string; initialStatus: string; creatorName: string; creatorPayable: number;
   deliverables: { id: string; title: string; assetUrl: string | null; latestSubmissionUrl?: string | null }[];
   canPay: boolean; hasAssignedManager: boolean;
